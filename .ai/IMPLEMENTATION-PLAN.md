@@ -121,7 +121,7 @@ object EelmooDestinations {
 - Produces: `class EelmooApp : Application { lateinit var container: AppContainer }`, `class AppContainer(context: Context)`, placeholder `MainActivity`.
 - Produces dependency catalog coordinates consumed by all later tasks.
 
-- [ ] **Step 1: Install toolchain user-space**
+- [x] **Step 1: Install toolchain user-space**
 
 Run:
 ```bash
@@ -133,7 +133,7 @@ android sdk install platforms/android-36 build-tools/36.0.0 platform-tools
 ```
 Install a current user-space JDK 17+ if `java -version` fails; do not use Windows `fnm`/`/mnt/c` shims for Gradle. Verify `command -v java` and `java -version`.
 
-- [ ] **Step 2: Write a failing smoke test**
+- [x] **Step 2: Write a failing smoke test**
 
 `app/src/test/java/id/eelmoo/app/AppInfoTest.kt`:
 ```kotlin
@@ -148,7 +148,7 @@ class AppInfoTest {
 ```
 Run `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.AppInfoTest'`; expected: task failure because the module does not exist yet.
 
-- [ ] **Step 3: Create Gradle project and build config**
+- [x] **Step 3: Create Gradle project and build config**
 
 Use an `android create empty-activity` template if it produces a clean Compose project, then align it to these files and package names:
 - `settings.gradle.kts`: include `:app`; repositories `google()`, `mavenCentral()`.
@@ -157,7 +157,7 @@ Use an `android create empty-activity` template if it produces a clean Compose p
 - `app/build.gradle.kts`: namespace/applicationId `id.eelmoo.app`; compile/target 36; min 26; `buildConfig = true`; Java/Kotlin 17; Compose enabled; KSP for Room; debug signing default; unit tests include resources; test options `unitTests.isIncludeAndroidResources = true`.
 - Configure `unitTests.returnDefaultValues = true` only if a test needs shims; prefer Robolectric for logger/Android classes.
 
-- [ ] **Step 4: Manifest, backup rules, Application, placeholder host**
+- [x] **Step 4: Manifest, backup rules, Application, placeholder host**
 
 - `AndroidManifest.xml`: `INTERNET`, `ACCESS_NETWORK_STATE`, `POST_NOTIFICATIONS`; `android:name=".EelmooApp"`; `android:allowBackup="true"`, `android:fullBackupContent="@xml/backup_rules"`, `android:dataExtractionRules="@xml/data_extraction_rules"`, `android:usesCleartextTraffic="false"`; launcher `MainActivity` with `exported=true`. Do not request boot permission; WorkManager handles rescheduling internally.
 - `backup_rules.xml` and `data_extraction_rules.xml`: exclude `datastore/secure_credentials.preferences_pb` and `datastore/keyset*` (or the actual Tink keyset file name chosen in Task 3); document the exact paths in a comment.
@@ -167,7 +167,7 @@ Use an `android create empty-activity` template if it produces a clean Compose p
 - `themes.xml`: minimal Material 3 dark-capable host theme; `strings.xml`: `app_name = Eelmoo`.
 - Move the three JSON files to `data/`; fix `updates.json.apk_url` to `https://github.com/Alfar0nt/Eelmoo/releases/latest` (plain URL, no Markdown); add a `sistem-informasi` prodi entry to `data/academic_roadmap.json` using honest placeholder summaries; keep `data/announcements.json` valid.
 
-- [ ] **Step 5: Run the smoke test and build**
+- [x] **Step 5: Run the smoke test and build**
 
 Run:
 ```bash
@@ -176,7 +176,7 @@ Run:
 ```
 Expected: both PASS.
 
-- [ ] **Step 6: Device smoke**
+- [x] **Step 6: Device smoke**
 
 ```bash
 ADB=/mnt/d/Dhata/Down/scrcpy-win64-v5.2/adb.exe
