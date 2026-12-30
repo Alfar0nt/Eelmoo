@@ -24,14 +24,14 @@ Planner writes task ordering and integration notes. Workers edit only their own 
 
 ## Worker 2
 
-- [ ] Task 0 — FigCraft UI prototype (design gate, no wiring)
+- [x] Task 0 — FigCraft UI prototype (design gate, no wiring)
 - [ ] Task 7 — Design system, theme, navigation shell, Beranda, settings, offline banner
 - [ ] Task 8 — Spike 0: Ilmu2 Google SSO on real WebView
 - [ ] Task 9 — Jadwal, weekly schedule editing, KRS import confirmation, pairing UI
 - [ ] Task 10 — Portal WebView, origin guard, bridge, injection, autofill, extraction
 - [ ] Task 11 — Akademik: profile, semester wizard/archive, announcements, updates, roadmap
 
-**Notes:** (commands + results + Spike 0 evidence)
+**Notes:** Task 0 complete; user rejected the first prototype and selected direction **B — Malam** with a complete light mode. Final reference: `design/eelmoo-ui-b/eelmoo-ui-b.figcraft` (pages `B — Malam` + `B — Terang`, 9 frames each, 390×844), `design/eelmoo-ui-b/screens/*.png` (18 exports), `design/eelmoo-ui-b/tokens.md`, `design/eelmoo-ui-b/README.md`. Screens: Beranda, Jadwal, Portal, Akademik, Profil, Impor KRS, Semester Wizard, Pengumuman popup, Pengaturan & Izin. Uses Android system font Roboto, dark true-black + amber accent, light system-gray + darker amber accent, grouped surfaces, sentence-case section labels, no UI wiring. Earlier `design/eelmoo-ui-prototype/` and `design/eelmoo-ui-options/` remain historical only. No Compose/code files changed. Remaining risk: visual reference only; motion/translucency notes in tokens are implementation guidance, not wired.
 
 ## Planner
 
