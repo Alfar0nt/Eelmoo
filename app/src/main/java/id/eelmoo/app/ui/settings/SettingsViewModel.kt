@@ -1,0 +1,139 @@
+package id.eelmoo.app.ui.settings
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import id.eelmoo.app.AppContainer
+import id.eelmoo.app.data.prefs.SecureCredentialStore
+import id.eelmoo.app.data.prefs.SettingsRepository
+import id.eelmoo.app.domain.model.ThemeMode
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+data class SettingsUiState(
+    val themeMode: ThemeMode = ThemeMode.DARK,
+    val dynamicColor: Boolean = true,
+    val notificationsEnabled: Boolean = true,
+    val classReminderOffset: Int = 15,
+    val reminderOffsetDraft: Int = 15,
+    val siamikAutofillEnabled: Boolean = false,
+    val hasCredentials: Boolean = false,
+    val consentNeverShowAgain: Boolean = false,
+)
+
+class SettingsViewModel(
+    private val settingsRepository: SettingsRepository,
+    private val credentialStore: SecureCredentialStore,
+) : ViewModel() {
+    private val draft = MutableStateFlow<Int?>(null)
+
+    private val settingsState: Flow<BaseSettings> = combine(
+        settingsRepository.themeMode,
+        settingsRepository.dynamicColor,
+        settingsRepository.notificationsEnabled,
+        settingsRepository.classReminderOffsetMinutes,
+        settingsRepository.siamikAutofillEnabled,
+    ) { theme, dynamic, notifications, offset, autofill ->
+        BaseSettings(theme, dynamic, notifications, offset, autofill)
+    }
+
+    private val metaState: Flow<MetaState> = combine(
+        settingsRepository.consentNeverShowAgain,
+        credentialStore.hasCredentials,
+        draft,
+    ) { consent, hasCredentials, draftOffset ->
+        MetaState(consent, hasCredentials, draftOffset)
+    }
+
+    val uiState: StateFlow<SettingsUiState> = combine(settingsState, metaState) { base, meta ->
+        SettingsUiState(
+            themeMode = base.themeMode,
+            dynamicColor = base.dynamicColor,
+            notificationsEnabled = base.notificationsEnabled,
+            classReminderOffset = base.classReminderOffset,
+            reminderOffsetDraft = (meta.draftOffset ?: base.classReminderOffset).coerceIn(5, 60),
+            siamikAutofillEnabled = base.siamikAutofillEnabled,
+            hasCredentials = meta.hasCredentials,
+            consentNeverShowAgain = meta.consentNeverShowAgain,
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = SettingsUiState(),
+    )
+
+    fun setThemeMode(mode: ThemeMode) {
+        viewModelScope.launch { settingsRepository.setThemeMode(mode) }
+    }
+
+    fun setDynamicColor(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setDynamicColor(enabled) }
+    }
+
+    fun setNotificationsEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setNotificationsEnabled(enabled) }
+    }
+
+    fun setReminderOffsetDraft(minutes: Int) {
+        draft.value = minutes.coerceIn(5, 60)
+    }
+
+    fun saveReminderOffset() {
+        val value = (draft.value ?: uiState.value.classReminderOffset).coerceIn(5, 60)
+        draft.value = value
+        viewModelScope.launch { settingsRepository.setClassReminderOffsetMinutes(value) }
+    }
+
+    fun setAutofillEnabled(enabled: Boolean, consentAccepted: Boolean) {
+        if (enabled) {
+            if (!consentAccepted) return
+            viewModelScope.launch { settingsRepository.setSiamikAutofillEnabled(true) }
+        } else {
+            viewModelScope.launch {
+                credentialStore.clear()
+                settingsRepository.setSiamikAutofillEnabled(false)
+            }
+        }
+    }
+
+    fun setConsentNeverShowAgain(never: Boolean) {
+        viewModelScope.launch { settingsRepository.setConsentNeverShowAgain(never) }
+    }
+
+    fun saveCredentials(npm: String, password: String, consentAccepted: Boolean) {
+        if (!consentAccepted || npm.isBlank() || password.isBlank()) return
+        viewModelScope.launch {
+            credentialStore.save(npm.trim(), password)
+            settingsRepository.setSiamikAutofillEnabled(true)
+        }
+    }
+
+    private data class BaseSettings(
+        val themeMode: ThemeMode,
+        val dynamicColor: Boolean,
+        val notificationsEnabled: Boolean,
+        val classReminderOffset: Int,
+        val siamikAutofillEnabled: Boolean,
+    )
+
+    private data class MetaState(
+        val consentNeverShowAgain: Boolean,
+        val hasCredentials: Boolean,
+        val draftOffset: Int?,
+    )
+
+    companion object {
+        fun factory(container: AppContainer): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T = SettingsViewModel(
+                settingsRepository = container.settingsRepository,
+                credentialStore = container.credentialStore,
+            ) as T
+        }
+    }
+}

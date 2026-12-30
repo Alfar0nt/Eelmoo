@@ -1,0 +1,34 @@
+package id.eelmoo.app.ui.home
+
+data class NextClassUi(
+    val courseName: String,
+    val timeLabel: String,
+    val room: String,
+    val startsAtMinutes: Int,
+)
+
+data class DeadlineUi(
+    val id: Long,
+    val title: String,
+    val dueLabel: String,
+    val overdue: Boolean,
+)
+
+data class AnnouncementUi(
+    val id: String,
+    val title: String,
+    val body: String,
+    val publishedAt: Long,
+)
+
+data class BerandaUiState(
+    val nextClass: NextClassUi? = null,
+    val nearestDeadline: DeadlineUi? = null,
+    val announcements: List<AnnouncementUi> = emptyList(),
+    val offline: Boolean = false,
+    val profilePrompt: Boolean = true,
+    val isRefreshing: Boolean = false,
+    val nextClassEmptyMessage: String = "Tidak ada kelas lagi hari ini",
+    val deadlineEmptyMessage: String = "Belum ada tenggat",
+    val announcementEmptyMessage: String = "Belum ada pengumuman",
+)

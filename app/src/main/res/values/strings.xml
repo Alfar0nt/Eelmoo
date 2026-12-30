@@ -1,4 +1,69 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Eelmoo</string>
+
+    <string name="nav_beranda">Beranda</string>
+    <string name="nav_jadwal">Jadwal</string>
+    <string name="nav_portal">Portal</string>
+    <string name="nav_akademik">Akademik</string>
+
+    <string name="offline_banner">Mode Offline — menampilkan data tersimpan</string>
+
+    <string name="common_settings">Pengaturan</string>
+    <string name="common_back">Kembali</string>
+    <string name="common_save">Simpan</string>
+    <string name="common_cancel">Batal</string>
+    <string name="common_refresh">Segarkan data</string>
+    <string name="common_open_settings">Buka pengaturan</string>
+    <string name="common_view_all">Lihat semua</string>
+
+    <string name="beranda_title">Beranda</string>
+    <string name="beranda_next_class">Kelas berikutnya</string>
+    <string name="beranda_no_class_today">Tidak ada kelas lagi hari ini</string>
+    <string name="beranda_view_schedule">Lihat jadwal</string>
+    <string name="beranda_nearest_deadline">Tenggat terdekat</string>
+    <string name="beranda_no_deadline">Belum ada tenggat</string>
+    <string name="beranda_mark_done">Tandai selesai</string>
+    <string name="beranda_overdue">Terlambat</string>
+    <string name="beranda_announcements">Pengumuman</string>
+    <string name="beranda_no_announcements">Belum ada pengumuman</string>
+    <string name="beranda_profile_prompt_title">Lengkapi profilmu</string>
+    <string name="beranda_profile_prompt_body">Isi nama, NPM, dan program studi agar data akademik lebih mudah diakses.</string>
+    <string name="beranda_profile_prompt_action">Lengkapi profil</string>
+    <string name="beranda_room">Ruang %1$s</string>
+    <string name="beranda_settings_desc">Buka pengaturan</string>
+
+    <string name="jadwal_title">Jadwal</string>
+    <string name="jadwal_placeholder">Jadwal mingguan dan impor KRS akan hadir di sini.</string>
+    <string name="portal_title">Portal</string>
+    <string name="portal_placeholder">Tautan Ilmu2 dan SIAMIK akan hadir di sini.</string>
+    <string name="akademik_title">Akademik</string>
+    <string name="akademik_placeholder">Profil, semester, dan roadmap akademik akan hadir di sini.</string>
+
+    <string name="settings_title">Pengaturan</string>
+    <string name="settings_section_appearance">Tampilan</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_theme_dark">Gelap</string>
+    <string name="settings_theme_light">Terang</string>
+    <string name="settings_theme_system">Sistem</string>
+    <string name="settings_dynamic_color">Warna dinamis</string>
+    <string name="settings_dynamic_color_hint">Warna mengikuti wallpaper perangkat</string>
+    <string name="settings_dynamic_color_unavailable">Tersedia di Android 12 ke atas</string>
+    <string name="settings_section_reminders">Pengingat</string>
+    <string name="settings_class_reminder">Pengingat kelas</string>
+    <string name="settings_class_reminder_value">%1$d menit sebelum kelas</string>
+    <string name="settings_notifications">Aktifkan notifikasi</string>
+    <string name="settings_notifications_hint">Pengingat kelas dan tenggat tugas</string>
+    <string name="settings_notification_denied">Izin notifikasi ditolak. Aktifkan lewat pengaturan aplikasi.</string>
+    <string name="settings_open_app_settings">Buka pengaturan aplikasi</string>
+    <string name="settings_section_portal">Akun portal</string>
+    <string name="settings_remember_credentials">Ingat NPM &amp; Password</string>
+    <string name="settings_remember_credentials_hint">Terenkripsi di perangkat, tidak dikirim ke server pengembang.</string>
+    <string name="settings_remember_credentials_saved">Kredensial tersimpan di perangkat ini.</string>
+    <string name="settings_siamik_pull_hint">Ambil NPM dan profil dari SIAMIK setelah login.</string>
+    <string name="settings_consent_title">Sebelum mengingat kredensial</string>
+    <string name="settings_consent_body">NPM dan password disimpan terenkripsi di perangkat ini dan tidak dikirim ke server pengembang. Siapa pun yang dapat mengakses perangkat ini berpotensi membukanya.</string>
+    <string name="settings_consent_never_again">Jangan tampilkan lagi</string>
+    <string name="settings_consent_accept">Setuju &amp; aktifkan</string>
+    <string name="settings_back_desc">Kembali ke layar sebelumnya</string>
 </resources>

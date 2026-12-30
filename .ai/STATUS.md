@@ -71,7 +71,7 @@ Planner writes task ordering and integration notes. Workers edit only their own 
 ## Worker 2
 
 - [x] Task 0 — FigCraft UI prototype (design gate, no wiring)
-- [ ] Task 7 — Design system, theme, navigation shell, Beranda, settings, offline banner
+- [x] Task 7 — Design system, theme, navigation shell, Beranda, settings, offline banner
 - [ ] Task 8 — Spike 0: Ilmu2 Google SSO on real WebView
 - [ ] Task 9 — Jadwal, weekly schedule editing, KRS import confirmation, pairing UI
 - [ ] Task 10 — Portal WebView, origin guard, bridge, injection, autofill, extraction
@@ -95,6 +95,15 @@ HTTP status: not observed (document load failed before HTTP; no `onReceivedHttpE
 12-30 18:58:37.912 3030 3030 I EelmooSpike0: console[LOG] Starting Moodle session timeout warning. (https://ilmu2.upnjatim.ac.id/lib/requirejs.php/1731466171/core/first.js:1016)
 ```
 No page-error/HTTP-error events occurred during login; no credentials or cookies logged. Final authenticated URL/title confirm WebView session viability; selected path: **WebView with default Android UA (Experiment 1 path)**, so CAS fallback, Chrome-like UA override, and Custom Tabs fallback were not needed. Intermediate SSO redirect URLs were not retained in the small logcat buffer; evidence above is the retained authenticated landing. Status remains `[ ]` pending Planner confirmation; do not polish portal CSS.
+
+**Task 7 complete** (no commit/push).
+
+- RED: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.ui.home.*' --tests 'id.eelmoo.app.ui.settings.*'` failed with unresolved `BerandaViewModel` / `SettingsViewModel`; log `/tmp/eelmoo-task7-red.log`.
+- GREEN: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.ui.*' :app:assembleDebug` → `BUILD SUCCESSFUL`; log `/tmp/eelmoo-task7-final-build.log`. Scoped UI tests: `BerandaViewModelTest` 4, `SettingsViewModelTest` 6, `OfflineBannerTest` 2 — 12 total, 0 failures/errors. Full suite: `./gradlew :app:testDebugUnitTest` → 70 tests, 0 failures/errors; log `/tmp/eelmoo-task7-full-tests.log`.
+- Implemented B tokens (`Theme.kt`, `Color.kt`, `Type.kt`, `Shape.kt`), dynamic color with stable B surfaces, root `AppViewModel`/`EelmooApp`/NavHost, 4-tab bottom nav, Beranda (next class/deadline/announcements/profile prompt/pull-to-refresh), Settings (theme segmented control, dynamic color, reminder slider + Simpan, notification permission flow, consent + remember toggle), offline banner, and 48dp/accessible components. `MainActivity` reads `EXTRA_DESTINATION` and handles `onNewIntent`; bottom tabs use save/restore state.
+- Device smoke on `TOGQ9PRWPVGMDIL7` (final APK): cold launch `id.eelmoo.app/.MainActivity`; screenshot `/tmp/eelmoo-shell.png`; dark default confirmed by pixels `background (0,0,0)`, `surface (28,28,30)`. UI dumps `/tmp/eelmoo-shell.xml` (Beranda, 4 tab labels) and `/tmp/eelmoo-settings.xml` (Settings + theme/notifications/credentials). Navigated Beranda → Jadwal → Portal → Akademik → Beranda → Settings; expected Indonesian copy, no crash buffer entries. Cold launch with `--es eelmoo_destination portal` opened Portal; single-top re-delivery with `eelmoo_destination akademik` switched to Akademik via `onNewIntent`; crash buffer empty.
+- Offline banner caveat: device was online during smoke (`Active default network: 104`), so the live banner did not appear and no network settings were changed. `OfflineBannerTest` verifies the exact copy `"Mode Offline — menampilkan data tersimpan"` when visible and absence when hidden; `BerandaViewModelTest` verifies `offline == true` from connectivity.
+- Remaining risk: Jadwal/Portal/Akademik are placeholders until Tasks 9–11; profile prompt routes to Akademik placeholder. Task 8 remains blocked pending Planner confirmation despite authenticated WebView landing evidence.
 
 ## Planner
 
