@@ -7,7 +7,7 @@ Planner writes task ordering and integration notes. Workers edit only their own 
 - [x] Task 1 — Toolchain, Gradle scaffold, app manifest, seed data
 - [x] Task 2 — Room schema, repositories, import/sync preservation rules
 - [x] Task 3 — Proto DataStore settings and Tink credential storage
-- [ ] Task 4 — KRS parser/OCR, lecturer extractor, course matcher
+- [x] Task 4 — KRS parser/OCR, lecturer extractor, course matcher
 - [ ] Task 5 — Notification channels, reminders, WorkManager, Glance widget
 - [ ] Task 6 — Remote JSON contracts, sync, updates/announcements/roadmap, daily work
 
@@ -42,6 +42,14 @@ Planner writes task ordering and integration notes. Workers edit only their own 
 - Backup rules verified by inspection: both exclude `datastore/secure_credentials.preferences_pb` and `filesDir/keyset/eelmoo_keyset` from cloud backup and device transfer.
 - Task 3 Ruling: `AndroidKeysetManager` 1.24 only exposes SharedPreferences (`withSharedPref`), not the required `filesDir/keyset/eelmoo_keyset`. Used `AndroidKeystore` master AEAD + Tink `BinaryKeysetReader/Writer` at the exact path. Same Keystore-backed AEAD; cost is manual keyset regeneration/rotation. If keyset/master is invalidated, the keyset is regenerated and `SecureCredentialStore.read()` clears unreadable credentials.
 - Risk: Tink 1.24 marks the legacy proto keyset APIs deprecated (compile warnings only); future Tink upgrades may require migration. `AppContainer` exposes `settingsRepository` and `credentialStore` lazily.
+
+**Task 4 complete** (Planner implemented after Worker 1 hit repeated API `max_tokens` 400 errors; no commit/push by worker).
+
+- Added `KrsTextParser`, `LecturerExtractor`, `CourseMatcher`, `KrsOcrExtractor`/`AndroidKrsOcrExtractor`; fixtures `krs/siamik_sample.txt` and `krs/ocr_noisy_sample.txt`.
+- Scoped: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.data.krs.*' --tests 'id.eelmoo.app.data.matching.*'` → `BUILD SUCCESSFUL`; 13 tests, 0 failures/errors (log `/tmp/eelmoo-task4.log`).
+- Full: `./gradlew :app:testDebugUnitTest :app:assembleDebug` → `BUILD SUCCESSFUL` (log `/tmp/eelmoo-task4-full.log`).
+- Parser ignores SIAMIK timestamp for schedule, tolerates wrapped names/noisy OCR, returns empty rows for garbage. Lecturer extractor handles term/MKU/Kelas segments; matcher uses normalized title-token Jaccard ≥ 0.5. PDF renderer caps 5 pages; ML Kit Latin recognizer is closed after each call.
+- Risk: Android OCR path is compile-verified only; device PDF/image callback still needs a real device smoke test.
 
 ## Worker 2
 
