@@ -33,6 +33,23 @@ Planner writes task ordering and integration notes. Workers edit only their own 
 
 **Notes:** Task 0 complete; user rejected the first prototype and selected direction **B — Malam** with a complete light mode. Final reference: `design/eelmoo-ui-b/eelmoo-ui-b.figcraft` (pages `B — Malam` + `B — Terang`, 9 frames each, 390×844), `design/eelmoo-ui-b/screens/*.png` (18 exports), `design/eelmoo-ui-b/tokens.md`, `design/eelmoo-ui-b/README.md`. Screens: Beranda, Jadwal, Portal, Akademik, Profil, Impor KRS, Semester Wizard, Pengumuman popup, Pengaturan & Izin. Uses Android system font Roboto, dark true-black + amber accent, light system-gray + darker amber accent, grouped surfaces, sentence-case section labels, no UI wiring. Earlier `design/eelmoo-ui-prototype/` and `design/eelmoo-ui-options/` remain historical only. No Compose/code files changed. Remaining risk: visual reference only; motion/translucency notes in tokens are implementation guidance, not wired.
 
+**Task 8 — Spike 0 (in progress, blocked on device network):** Added debug-only `app/src/debug/java/id/eelmoo/app/Spike0Activity.kt` and `app/src/debug/AndroidManifest.xml`; `./gradlew :app:assembleDebug` succeeded; installed debug APK on `TOGQ9PRWPVGMDIL7` (`Success`); launched `id.eelmoo.app/.Spike0Activity`. Note: plan specified `exported=false`, but `adb shell am start` as uid 2000 fails with `SecurityException: ... not exported`; debug manifest uses `exported=true` (debug-only, no release impact) and launch succeeds. Device has no active network (`wlan0` DOWN / `Active default network: none`; ping `1.1.1.1`: `Network is unreachable`; Wi-Fi enabled but not connected). Logcat `EelmooSpike0` evidence captured:
+```
+12-30 18:18:07.660 30549 30549 I EelmooSpike0: spike-start url=https://ilmu2.upnjatim.ac.id/login/index.php
+12-30 18:18:07.947 30549 30549 I EelmooSpike0: page-start url=https://ilmu2.upnjatim.ac.id/login/index.php
+12-30 18:18:07.949 30549 30549 W EelmooSpike0: page-error error=-2 net::ERR_INTERNET_DISCONNECTED url=https://ilmu2.upnjatim.ac.id/login/index.php
+12-30 18:18:07.956 30549 30549 I EelmooSpike0: page-finish url=https://ilmu2.upnjatim.ac.id/login/index.php title=Webpage not available
+```
+HTTP status: not observed (document load failed before HTTP; no `onReceivedHttpError`). No credentials/cookies logged. Google SSO / CAS / UA / Custom Tabs experiments not started; path selection pending network + manual login via scrcpy. Status remains `[ ]`; do not polish portal CSS.
+
+**Task 8 — after Wi-Fi + manual login (18:57–18:58):** Relaunched `id.eelmoo.app/.Spike0Activity` on `TOGQ9PRWPVGMDIL7` with active network (`Active default network: 104`). Ilmu2 login page loaded: `page-finish url=https://ilmu2.upnjatim.ac.id/login/index.php title=Log in to the site | Ilmu 2`; console: `Starting Moodle session timeout warning.` User performed manual login via scrcpy in the default Android WebView UA. Authenticated landing evidence:
+```
+12-30 18:58:36.906 3030 3030 I EelmooSpike0: page-start url=https://ilmu2.upnjatim.ac.id/my/courses.php
+12-30 18:58:37.818 3030 3030 I EelmooSpike0: page-finish url=https://ilmu2.upnjatim.ac.id/my/courses.php title=My courses | Ilmu 2
+12-30 18:58:37.912 3030 3030 I EelmooSpike0: console[LOG] Starting Moodle session timeout warning. (https://ilmu2.upnjatim.ac.id/lib/requirejs.php/1731466171/core/first.js:1016)
+```
+No page-error/HTTP-error events occurred during login; no credentials or cookies logged. Final authenticated URL/title confirm WebView session viability; selected path: **WebView with default Android UA (Experiment 1 path)**, so CAS fallback, Chrome-like UA override, and Custom Tabs fallback were not needed. Intermediate SSO redirect URLs were not retained in the small logcat buffer; evidence above is the retained authenticated landing. Status remains `[ ]` pending Planner confirmation; do not polish portal CSS.
+
 ## Planner
 
 - [ ] Create worktrees and confirm worker blocks
