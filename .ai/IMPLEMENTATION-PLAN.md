@@ -284,7 +284,7 @@ interface ConnectivityObserver { val isOnline: Flow<Boolean> }
 - Timestamps are epoch ms; schedule times are minutes-of-day in `0..1439`; day is `1=Senin..7=Minggu`.
 - `Converters.kt`: Room `Term`/`PromptState` converters as needed.
 
-- [ ] **Step 1: Write failing tests first**
+- [x] **Step 1: Write failing tests first**
 
 `SemesterRepositoryTest` (Robolectric + in-memory Room) must assert:
 ```kotlin
@@ -300,16 +300,16 @@ interface ConnectivityObserver { val isOnline: Flow<Boolean> }
 ```
 `DeadlineRepositoryTest` must assert `setDone(true)` survives a second Ilmu2 upsert with changed title. `Ilmu2SyncRepositoryTest` must assert no placeholder course is created for an unmatched Ilmu2 course, unmatched deadline has `courseId = null`, matched deadline gets `courseId`, and lecturer is not overwritten when non-blank.
 
-- [ ] **Step 2: Run tests to confirm red**
+- [x] **Step 2: Run tests to confirm red**
 
 Run: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.data.*'`
 Expected: FAIL (types/tests not implemented yet).
 
-- [ ] **Step 3: Implement entities, DAOs, database, repositories**
+- [x] **Step 3: Implement entities, DAOs, database, repositories**
 
 Implement the interfaces above. Use `@Transaction` in repository methods for rollover/import/upsert groups. `AppDatabase` version 1 with `exportSchema = true`, schema directory configured in `app/build.gradle.kts`. `ConnectivityObserver` uses `ConnectivityManager.NetworkCallback` and emits current connectivity immediately; make it injectable and keep it in `core/network`.
 
-- [ ] **Step 4: Run scoped tests green**
+- [x] **Step 4: Run scoped tests green**
 
 Run: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.data.*'`
 Expected: PASS.
