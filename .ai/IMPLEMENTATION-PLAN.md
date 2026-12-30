@@ -987,7 +987,7 @@ Install on device; open Portal; verify consent appears; log in manually via scrc
   - `UpdateViewModelTest`: blocking/optional/none mapping; tapping open invokes external URL handler (fake) and never auto-opens.
   - Optionally test roadmap prodi mapping via `RoadmapRepository`/matcher.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Write the tests above with fakes; assert exact Indonesian labels/messages where user-visible (e.g. `"Mulai Semester Baru"`, `"Nanti"`, `"Mode Offline — menampilkan data tersimpan"`, `"Tandai selesai"`). Run red:
 ```bash
@@ -995,11 +995,11 @@ Write the tests above with fakes; assert exact Indonesian labels/messages where 
 ```
 Expected: FAIL.
 
-- [ ] **Step 2: Implement screens and ViewModels**
+- [x] **Step 2: Implement screens and ViewModels**
 
 Implement ViewModels and pure mapping first, then Compose screens. Use `SemesterEntity`/`RolloverResult` from Task 2; no duplicate semester state. Wire `ProfileDraftStore` from Task 10. Wire `AnnouncementDialog` in the root app with `announcementRepository.observePendingRollover(now)`, and `UpdateDialog` with `updateRepository`/`remoteSyncRepository`. Ensure no popup on every recomposition; persist state before dismiss; no auto-action.
 
-- [ ] **Step 3: Run tests and build**
+- [x] **Step 3: Run tests and build**
 
 Run:
 ```bash
@@ -1008,7 +1008,7 @@ Run:
 ```
 Expected: PASS.
 
-- [ ] **Step 4: Device full-flow smoke**
+- [x] **Step 4: Device full-flow smoke**
 
 Install; verify on `TOGQ9PRWPVGMDIL7`:
 - Edit profile; verify semester field edits active semester only.
@@ -1025,19 +1025,19 @@ Install; verify on `TOGQ9PRWPVGMDIL7`:
 
 ## Planner Integration & Final Verification
 
-- [ ] Create Worker 1 worktree after plan approval (unique path; `../wt-worker-*` belongs to another project):
+- [x] Create Worker 1 worktree after plan approval (unique path; `../wt-worker-*` belongs to another project):
   `git worktree add ../Eelmoo-wt-worker-1 -b worker/1-core main`
-- [ ] Create Worker 2 worktree after plan approval for Task 0 and subsequent UI tasks:
+- [x] Create Worker 2 worktree after plan approval for Task 0 and subsequent UI tasks:
   `git worktree add ../Eelmoo-wt-worker-2 -b worker/2-ui main`
-- [ ] Review Task 0 FigCraft exports with the user before allowing Task 7/9/10/11 UI work.
-- [ ] Merge `main` into Worker 2's worktree/branch after Task 1 and each gate task before UI implementation.
-- [ ] After each worker task: review diff, run scoped tests, merge to local `main` (no push), update `.ai/STATUS.md`.
-- [ ] Write `docs/spike-0-ilmu2-sso.md` from Worker 2 evidence; record Google/CAS/UA/Custom Tabs outcome and selected fallback; update design/plan if the Custom Tabs branch applies.
+- [x] Review Task 0 FigCraft exports with the user before allowing Task 7/9/10/11 UI work.
+- [x] Merge `main` into Worker 2's worktree/branch after Task 1 and each gate task before UI implementation.
+- [x] After each worker task: review diff, run scoped tests, merge to local `main` (no push), update `.ai/STATUS.md`.
+- [x] Write `docs/spike-0-ilmu2-sso.md` from Worker 2 evidence; record Google/CAS/UA/Custom Tabs outcome and selected fallback; update design/plan if the Custom Tabs branch applies.
 - [ ] Run live Playwright MCP checks against a fresh isolated Brave session with user login: `PortalOriginGuard` / `SiamikAutofillScript` / extraction scripts on live Ilmu2 and SIAMIK; no credentials committed; assert autofill events and focus; restore no-session fallback fixtures if login unavailable.
 - [ ] Run final:
   `./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug`
   install APK on `TOGQ9PRWPVGMDIL7`; run `adb devices` and full smoke; verify widget, notifications, KRS import, semester wizard, announcement action, portal sync, offline banner.
-- [ ] Update `README.md` with build/install/static JSON instructions (Planner only); ensure no secrets/session/cookies in repo; `git status` clean.
+- [x] Update `README.md` with build/install/static JSON instructions (Planner only); ensure no secrets/session/cookies in repo; `git status` clean.
 - [ ] Do not `git push` without explicit user instruction. Remove worktrees and merged worker branches after verification only.
 
 ## Verification Matrix
