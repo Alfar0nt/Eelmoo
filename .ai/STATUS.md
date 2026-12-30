@@ -5,7 +5,7 @@ Planner writes task ordering and integration notes. Workers edit only their own 
 ## Worker 1
 
 - [x] Task 1 — Toolchain, Gradle scaffold, app manifest, seed data
-- [ ] Task 2 — Room schema, repositories, import/sync preservation rules
+- [x] Task 2 — Room schema, repositories, import/sync preservation rules
 - [ ] Task 3 — Proto DataStore settings and Tink credential storage
 - [ ] Task 4 — KRS parser/OCR, lecturer extractor, course matcher
 - [ ] Task 5 — Notification channels, reminders, WorkManager, Glance widget
@@ -21,6 +21,16 @@ Planner writes task ordering and integration notes. Workers edit only their own 
 - Device: installed on `TOGQ9PRWPVGMDIL7` via Windows ADB, cold launch `Status: ok`, focused `id.eelmoo.app/.MainActivity`, UI dump text `Eelmoo`, crash buffer empty; screenshot `/tmp/eelmoo-task1.png`.
 - JSON: `jq` validated `data/updates.json`, `data/announcements.json`, `data/academic_roadmap.json`; `apk_url` is plain HTTPS; `sistem-informasi` placeholder roadmap added.
 - Risks for Task 2: Robolectric's 158 MB `nativeruntime-dist-compat` is cached under Gradle; first test run is slow. The `protobuf`/Room/KSP plugins are configured but currently no sources. `backup_rules.xml`/`data_extraction_rules.xml` keyset paths are provisional until Task 3 picks the Tink keyset filename.
+
+**Task 2 complete** (no commit/push).
+
+- RED: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.data.*'` failed with unresolved Task 2 types; log `/tmp/eelmoo-task2-red.log`.
+- GREEN: `./gradlew :app:testDebugUnitTest :app:assembleDebug` → `BUILD SUCCESSFUL`; log `/tmp/eelmoo-task2-full.log`.
+- Scoped tests: 13 total, 0 failures, 0 errors — `SemesterRepositoryTest` 3, `CourseRepositoryImportTest` 4, `DeadlineRepositoryTest` 1, `Ilmu2SyncRepositoryTest` 5. Tests run with Robolectric SDK 34 in-memory Room.
+- Room schema exported to `app/schemas/id.eelmoo.app.data.AppDatabase/1.json`; all 10 entities and unique indexes present.
+- Repositories enforce active-semester writes; import preserves slots/lecturer and backfills one slot only when a course has none; Ilmu2 sync preserves `isDone`, avoids placeholder courses, resolves matched `courseId`, and fills blank lecturer only.
+- `AppContainer` now exposes `database`, semester/course/deadline/profile/ilmu2/announcement/roadmap repositories, draft stores, and connectivity observer. `AppContainer.settingsRepository`, credentials, OCR, scheduler, widget updater, and remote sync remain for Tasks 3–6.
+- Risk: first Robolectric run took ~5.5 minutes (android-all download); subsequent runs are ~40 s. Announcement/roadmap repository logic is implemented but its dedicated coverage belongs to Task 6.
 
 ## Worker 2
 
