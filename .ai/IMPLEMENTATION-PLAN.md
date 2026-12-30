@@ -121,7 +121,7 @@ object EelmooDestinations {
 - Produces: `class EelmooApp : Application { lateinit var container: AppContainer }`, `class AppContainer(context: Context)`, placeholder `MainActivity`.
 - Produces dependency catalog coordinates consumed by all later tasks.
 
-- [ ] **Step 1: Install toolchain user-space**
+- [x] **Step 1: Install toolchain user-space**
 
 Run:
 ```bash
@@ -133,7 +133,7 @@ android sdk install platforms/android-36 build-tools/36.0.0 platform-tools
 ```
 Install a current user-space JDK 17+ if `java -version` fails; do not use Windows `fnm`/`/mnt/c` shims for Gradle. Verify `command -v java` and `java -version`.
 
-- [ ] **Step 2: Write a failing smoke test**
+- [x] **Step 2: Write a failing smoke test**
 
 `app/src/test/java/id/eelmoo/app/AppInfoTest.kt`:
 ```kotlin
@@ -148,7 +148,7 @@ class AppInfoTest {
 ```
 Run `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.AppInfoTest'`; expected: task failure because the module does not exist yet.
 
-- [ ] **Step 3: Create Gradle project and build config**
+- [x] **Step 3: Create Gradle project and build config**
 
 Use an `android create empty-activity` template if it produces a clean Compose project, then align it to these files and package names:
 - `settings.gradle.kts`: include `:app`; repositories `google()`, `mavenCentral()`.
@@ -157,7 +157,7 @@ Use an `android create empty-activity` template if it produces a clean Compose p
 - `app/build.gradle.kts`: namespace/applicationId `id.eelmoo.app`; compile/target 36; min 26; `buildConfig = true`; Java/Kotlin 17; Compose enabled; KSP for Room; debug signing default; unit tests include resources; test options `unitTests.isIncludeAndroidResources = true`.
 - Configure `unitTests.returnDefaultValues = true` only if a test needs shims; prefer Robolectric for logger/Android classes.
 
-- [ ] **Step 4: Manifest, backup rules, Application, placeholder host**
+- [x] **Step 4: Manifest, backup rules, Application, placeholder host**
 
 - `AndroidManifest.xml`: `INTERNET`, `ACCESS_NETWORK_STATE`, `POST_NOTIFICATIONS`; `android:name=".EelmooApp"`; `android:allowBackup="true"`, `android:fullBackupContent="@xml/backup_rules"`, `android:dataExtractionRules="@xml/data_extraction_rules"`, `android:usesCleartextTraffic="false"`; launcher `MainActivity` with `exported=true`. Do not request boot permission; WorkManager handles rescheduling internally.
 - `backup_rules.xml` and `data_extraction_rules.xml`: exclude `datastore/secure_credentials.preferences_pb` and `datastore/keyset*` (or the actual Tink keyset file name chosen in Task 3); document the exact paths in a comment.
@@ -167,7 +167,7 @@ Use an `android create empty-activity` template if it produces a clean Compose p
 - `themes.xml`: minimal Material 3 dark-capable host theme; `strings.xml`: `app_name = Eelmoo`.
 - Move the three JSON files to `data/`; fix `updates.json.apk_url` to `https://github.com/Alfar0nt/Eelmoo/releases/latest` (plain URL, no Markdown); add a `sistem-informasi` prodi entry to `data/academic_roadmap.json` using honest placeholder summaries; keep `data/announcements.json` valid.
 
-- [ ] **Step 5: Run the smoke test and build**
+- [x] **Step 5: Run the smoke test and build**
 
 Run:
 ```bash
@@ -176,7 +176,7 @@ Run:
 ```
 Expected: both PASS.
 
-- [ ] **Step 6: Device smoke**
+- [x] **Step 6: Device smoke**
 
 ```bash
 ADB=/mnt/d/Dhata/Down/scrcpy-win64-v5.2/adb.exe
@@ -284,7 +284,7 @@ interface ConnectivityObserver { val isOnline: Flow<Boolean> }
 - Timestamps are epoch ms; schedule times are minutes-of-day in `0..1439`; day is `1=Senin..7=Minggu`.
 - `Converters.kt`: Room `Term`/`PromptState` converters as needed.
 
-- [ ] **Step 1: Write failing tests first**
+- [x] **Step 1: Write failing tests first**
 
 `SemesterRepositoryTest` (Robolectric + in-memory Room) must assert:
 ```kotlin
@@ -300,16 +300,16 @@ interface ConnectivityObserver { val isOnline: Flow<Boolean> }
 ```
 `DeadlineRepositoryTest` must assert `setDone(true)` survives a second Ilmu2 upsert with changed title. `Ilmu2SyncRepositoryTest` must assert no placeholder course is created for an unmatched Ilmu2 course, unmatched deadline has `courseId = null`, matched deadline gets `courseId`, and lecturer is not overwritten when non-blank.
 
-- [ ] **Step 2: Run tests to confirm red**
+- [x] **Step 2: Run tests to confirm red**
 
 Run: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.data.*'`
 Expected: FAIL (types/tests not implemented yet).
 
-- [ ] **Step 3: Implement entities, DAOs, database, repositories**
+- [x] **Step 3: Implement entities, DAOs, database, repositories**
 
 Implement the interfaces above. Use `@Transaction` in repository methods for rollover/import/upsert groups. `AppDatabase` version 1 with `exportSchema = true`, schema directory configured in `app/build.gradle.kts`. `ConnectivityObserver` uses `ConnectivityManager.NetworkCallback` and emits current connectivity immediately; make it injectable and keep it in `core/network`.
 
-- [ ] **Step 4: Run scoped tests green**
+- [x] **Step 4: Run scoped tests green**
 
 Run: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.data.*'`
 Expected: PASS.
@@ -359,20 +359,20 @@ interface SecureCredentialStore {
 - Produces `TinkCredentialCipher(context: Context)` backed by Android Keystore (`AndroidKeysetManager` + Tink AEAD; explicit keyset path `filesDir/keyset/eelmoo_keyset`). `SettingsRepository` defaults: `DARK`, `dynamicColor = true`, offset `15`, notifications `true` (permission still requested separately), `siamikAutofillEnabled = false`, consent false. Clamp offset to `5..60`; reject invalid in `setClassReminderOffsetMinutes` or coerce and document.
 - Failure handling: `TinkCredentialCipher.decrypt` catches Tink/Keystore/IO errors and returns `null`; `SecureCredentialStore.read()` returns `null` and clears corrupt credentials when decrypt fails; no plaintext fallback. DataStore uses a `ReplaceFileCorruptionHandler` that resets settings to defaults; secure credentials reset to empty. Never crash on keystore invalidation/corrupt proto. Keyset file is excluded from backup together with the secure DataStore file.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 `TinkCredentialCipherTest` tests with a Tink AEAD test keyset (not Android Keystore): same plaintext produces decryptable round-trip, two encryptions differ (random nonce), blank/short/long passwords round-trip, tampered ciphertext returns null, and `SecureCredentialStore` clears unreadable ciphertext. `SettingsRepositoryTest` uses a temporary DataStore/proto file: default values, each setter persists, invalid offset coerced to range, process-level flow updates. Add a test that `SecureCredentialStore` writes only ciphertext (the plaintext password does not appear in the serialized store bytes).
 
-- [ ] **Step 2: Run tests to confirm red**
+- [x] **Step 2: Run tests to confirm red**
 
 Run: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.core.security.*' --tests 'id.eelmoo.app.data.SettingsRepositoryTest'`
 Expected: FAIL.
 
-- [ ] **Step 3: Implement proto files, stores, cipher, and backup exclusion**
+- [x] **Step 3: Implement proto files, stores, cipher, and backup exclusion**
 
 Proto fields mirror the interface. File names: `settings.preferences_pb` and `secure_credentials.preferences_pb`. Encrypt both NPM and password before writing; Base64 strings in Proto. Exclude secure file + Tink keyset from backup rules (update Task 1 XML if paths differ). Do not log credentials.
 
-- [ ] **Step 4: Run scoped tests green**
+- [x] **Step 4: Run scoped tests green**
 
 Run: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.core.security.*' --tests 'id.eelmoo.app.data.SettingsRepositoryTest'`
 Expected: PASS.
@@ -414,7 +414,7 @@ class AndroidKrsOcrExtractor(context: Context) : KrsOcrExtractor
 - Lecturer heuristic: split title on `" - "`; strip leading term segments (`TA ...`, `Semester ...`) and trailing `Kelas ...`; if segment equals/contains `MKU`, use the following segment; prefer segment containing honorific tokens (`Bu`, `Pak`, `Ibu`, `Bapak`, `Dr`, `Prof`) or `&`; return trimmed segment or `null` when uncertain. Do not return course-name-only segments.
 - Matcher: tokenize normalized names (remove term/kelas/lecturer segments, lowercase, strip non-alphanum); require at least one distinctive token; suggest when overlap/Jaccard >= 0.5; return confidence sorted descending; never return a match for empty names. Ilmu2 payloads have no course code, so matching is title-token based only.
 
-- [ ] **Step 1: Write failing tests with concrete fixtures**
+- [x] **Step 1: Write failing tests with concrete fixtures**
 
 `KrsTextParserTest`:
 ```kotlin
@@ -443,16 +443,16 @@ No | Kode | Nama Kuliah | SKS | Kelas | Ruang | Tanggal
 - `Dr. Budi - Basis Data` → `Dr. Budi`
 `CourseMatcherTest` asserts exact name match, partial match threshold, no match for unrelated names.
 
-- [ ] **Step 2: Run tests to confirm red**
+- [x] **Step 2: Run tests to confirm red**
 
 Run: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.data.krs.*' --tests 'id.eelmoo.app.data.matching.*'`
 Expected: FAIL.
 
-- [ ] **Step 3: Implement parser, lecturer extractor, matcher, OCR extractor**
+- [x] **Step 3: Implement parser, lecturer extractor, matcher, OCR extractor**
 
 Implement pure Kotlin parser/extractor/matcher first; then the Android OCR extractor. Add ML Kit bundled Latin artifact in Task 1 catalog if not already present. Ensure `KrsOcrExtractor` is thin and can be faked in tests.
 
-- [ ] **Step 4: Run scoped tests green**
+- [x] **Step 4: Run scoped tests green**
 
 Run: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.data.krs.*' --tests 'id.eelmoo.app.data.matching.*'`
 Expected: PASS.
@@ -496,7 +496,7 @@ data class WidgetDeadline(val title: String, val dueLabel: String, val overdue: 
 - Widget: `EelmooWidget` (Glance) compact + medium; shows next class today and nearest active deadline; empty strings `"Tidak ada kelas lagi hari ini"`, `"Tidak ada tenggat terdekat"`, overdue `"Terlambat"`; tapping launches `MainActivity`; update via `WidgetUpdater.updateAll()` after repository changes and on periodic work. Widget reads only active semester.
 - Register `EelmooWidgetReceiver` in manifest with widget metadata; add periodic widget refresh to WorkManager.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 `ReminderPlannerTest` (zone `Asia/Jakarta`, fixed `now`):
 ```kotlin
@@ -508,21 +508,21 @@ data class WidgetDeadline(val title: String, val dueLabel: String, val overdue: 
 ```
 `WidgetDataTest`: no classes today → empty message data; upcoming class selected; overdue deadline true; done deadline excluded (caller/provider test with fake repo); nearest deadline chosen by dueAt.
 
-- [ ] **Step 2: Run tests to confirm red**
+- [x] **Step 2: Run tests to confirm red**
 
 Run: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.core.notifications.*' --tests 'id.eelmoo.app.widget.*'`
 Expected: FAIL.
 
-- [ ] **Step 3: Implement channels, planner, workers, publisher, Glance widget**
+- [x] **Step 3: Implement channels, planner, workers, publisher, Glance widget**
 
 Implement pure planner and widget data first; then WorkManager wiring in `EelmooApp`/`AppContainer`. Call `NotificationChannels.create(applicationContext)` at app start. Ensure `RemoteRefreshWorker` is added in Task 6; do not implement remote poll here. Add `POST_NOTIFICATIONS` UI hook request later.
 
-- [ ] **Step 4: Run scoped tests green**
+- [x] **Step 4: Run scoped tests green**
 
 Run: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.core.notifications.*' --tests 'id.eelmoo.app.widget.*'`
 Expected: PASS.
 
-- [ ] **Step 5: Device smoke**
+- [x] **Step 5: Device smoke**
 
 Build/install; on device, use `adb shell cmd notification list` or a debug trigger (if no UI yet) to verify channels exist after app launch; verify widget can be added manually on the launcher. Report results in status.
 
@@ -615,7 +615,7 @@ class UpdateRepository(private val appMetaDao: AppMetaDao) {
   - `RemoteSyncRepository.refresh`: fetch each endpoint independently; a failure on one endpoint returns last-good/cached data and does not fail the whole refresh; never throw raw network exceptions to UI; store `lastUpdateCheckAt`/`lastAnnouncementCheckAt` on success. No credentials/cookies attached.
 - `RemoteRefreshWorker`: `CoroutineWorker`; calls `refresh`; posts notifications via `AnnouncementNotifier`; unique periodic work `eelmoo_remote_refresh` every 24h with network constraint; `PeriodicReminderWorker` every 12h calls `ReminderScheduler.rebuildAll()`; enqueue in `EelmooApp` with `ExistingPeriodicWorkPolicy.UPDATE`. Manual refresh UI will call `container.remoteSyncRepository.refresh(now)`.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 `RemoteJsonParserTest`:
 ```kotlin
@@ -634,21 +634,21 @@ class UpdateRepository(private val appMetaDao: AppMetaDao) {
 - `RemoteDataClient` is tested with `MockWebServer` for HTTPS/HTTP URL handling and malformed responses; repository tests use `FakeRemoteDataSource`.
 `RoadmapProdiMatcherTest`: `"Sistem Informasi"`, `" sistem informasi "` resolve to `sistem-informasi`; unknown prodi → empty; `informatika` resolves.
 
-- [ ] **Step 2: Run tests to confirm red**
+- [x] **Step 2: Run tests to confirm red**
 
 Run: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.data.remote.*'`
 Expected: FAIL.
 
-- [ ] **Step 3: Implement remote layer and workers**
+- [x] **Step 3: Implement remote layer and workers**
 
 Implement DTOs, `RemoteJsonParser`, `RemoteDataClient` with OkHttp timeouts (e.g. connect 10s/read 15s), repositories, workers, scheduler registration, and `AppContainer` wiring. `data/*.json` is Worker 1-owned and is edited in Task 1 only; if a fixture mismatch is found in Task 6, report it to the Planner instead of editing Worker 2 paths.
 
-- [ ] **Step 4: Run scoped tests green**
+- [x] **Step 4: Run scoped tests green**
 
 Run: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.data.remote.*'`
 Expected: PASS.
 
-- [ ] **Step 5: Device/network smoke**
+- [x] **Step 5: Device/network smoke**
 
 Run app on device; trigger `RemoteRefreshWorker` once via a debug-only method or WorkManager test; verify announcements/roadmap parse and no crash without network. If remote URL is not yet reachable in the test environment, report that and verify parser tests only.
 

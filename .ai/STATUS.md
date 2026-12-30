@@ -5,11 +5,11 @@ Planner writes task ordering and integration notes. Workers edit only their own 
 ## Worker 1
 
 - [x] Task 1 — Toolchain, Gradle scaffold, app manifest, seed data
-- [ ] Task 2 — Room schema, repositories, import/sync preservation rules
-- [ ] Task 3 — Proto DataStore settings and Tink credential storage
-- [ ] Task 4 — KRS parser/OCR, lecturer extractor, course matcher
-- [ ] Task 5 — Notification channels, reminders, WorkManager, Glance widget
-- [ ] Task 6 — Remote JSON contracts, sync, updates/announcements/roadmap, daily work
+- [x] Task 2 — Room schema, repositories, import/sync preservation rules
+- [x] Task 3 — Proto DataStore settings and Tink credential storage
+- [x] Task 4 — KRS parser/OCR, lecturer extractor, course matcher
+- [x] Task 5 — Notification channels, reminders, WorkManager, Glance widget
+- [x] Task 6 — Remote JSON contracts, sync, updates/announcements/roadmap, daily work
 
 **Notes:** Task 1 complete on branch `worker/1-core` (no commit/push).
 
@@ -21,6 +21,52 @@ Planner writes task ordering and integration notes. Workers edit only their own 
 - Device: installed on `TOGQ9PRWPVGMDIL7` via Windows ADB, cold launch `Status: ok`, focused `id.eelmoo.app/.MainActivity`, UI dump text `Eelmoo`, crash buffer empty; screenshot `/tmp/eelmoo-task1.png`.
 - JSON: `jq` validated `data/updates.json`, `data/announcements.json`, `data/academic_roadmap.json`; `apk_url` is plain HTTPS; `sistem-informasi` placeholder roadmap added.
 - Risks for Task 2: Robolectric's 158 MB `nativeruntime-dist-compat` is cached under Gradle; first test run is slow. The `protobuf`/Room/KSP plugins are configured but currently no sources. `backup_rules.xml`/`data_extraction_rules.xml` keyset paths are provisional until Task 3 picks the Tink keyset filename.
+
+**Task 2 complete** (no commit/push).
+
+- RED: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.data.*'` failed with unresolved Task 2 types; log `/tmp/eelmoo-task2-red.log`.
+- GREEN: `./gradlew :app:testDebugUnitTest :app:assembleDebug` → `BUILD SUCCESSFUL`; log `/tmp/eelmoo-task2-full.log`.
+- Scoped tests: 13 total, 0 failures, 0 errors — `SemesterRepositoryTest` 3, `CourseRepositoryImportTest` 4, `DeadlineRepositoryTest` 1, `Ilmu2SyncRepositoryTest` 5. Tests run with Robolectric SDK 34 in-memory Room.
+- Room schema exported to `app/schemas/id.eelmoo.app.data.AppDatabase/1.json`; all 10 entities and unique indexes present.
+- Repositories enforce active-semester writes; import preserves slots/lecturer and backfills one slot only when a course has none; Ilmu2 sync preserves `isDone`, avoids placeholder courses, resolves matched `courseId`, and fills blank lecturer only.
+- `AppContainer` now exposes `database`, semester/course/deadline/profile/ilmu2/announcement/roadmap repositories, draft stores, and connectivity observer. `AppContainer.settingsRepository`, credentials, OCR, scheduler, widget updater, and remote sync remain for Tasks 3–6.
+- Risk: first Robolectric run took ~5.5 minutes (android-all download); subsequent runs are ~40 s. Announcement/roadmap repository logic is implemented but its dedicated coverage belongs to Task 6.
+
+**Task 3 complete** (no commit/push).
+
+- RED: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.core.security.*' --tests 'id.eelmoo.app.data.SettingsRepositoryTest'` failed with unresolved Task 3 types; log `/tmp/eelmoo-task3-red.log`.
+- GREEN: same scoped command passed; `TinkCredentialCipherTest` 5 tests, `SettingsRepositoryTest` 5 tests, 0 failures/errors; log `/tmp/eelmoo-task3-green1.log`.
+- Full: `./gradlew :app:testDebugUnitTest :app:assembleDebug` → `BUILD SUCCESSFUL`; log `/tmp/eelmoo-task3-full2.log`.
+- Proto DataStore files: `settings.preferences_pb`, `secure_credentials.preferences_pb`; corruption handlers reset to defaults/empty. Settings defaults are DARK, dynamicColor true, offset 15, notifications true, autofill/consent false; offset is coerced to 5..60.
+- Credentials: both NPM/password encrypted before Proto write; `read()` returns null and clears the store when either decrypt fails; tests assert plaintext never appears in the serialized file and tampered ciphertext returns null.
+- Backup rules verified by inspection: both exclude `datastore/secure_credentials.preferences_pb` and `filesDir/keyset/eelmoo_keyset` from cloud backup and device transfer.
+- Task 3 Ruling: `AndroidKeysetManager` 1.24 only exposes SharedPreferences (`withSharedPref`), not the required `filesDir/keyset/eelmoo_keyset`. Used `AndroidKeystore` master AEAD + Tink `BinaryKeysetReader/Writer` at the exact path. Same Keystore-backed AEAD; cost is manual keyset regeneration/rotation. If keyset/master is invalidated, the keyset is regenerated and `SecureCredentialStore.read()` clears unreadable credentials.
+- Risk: Tink 1.24 marks the legacy proto keyset APIs deprecated (compile warnings only); future Tink upgrades may require migration. `AppContainer` exposes `settingsRepository` and `credentialStore` lazily.
+
+**Task 4 complete** (Planner implemented after Worker 1 hit repeated API `max_tokens` 400 errors; no commit/push by worker).
+
+- Added `KrsTextParser`, `LecturerExtractor`, `CourseMatcher`, `KrsOcrExtractor`/`AndroidKrsOcrExtractor`; fixtures `krs/siamik_sample.txt` and `krs/ocr_noisy_sample.txt`.
+- Scoped: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.data.krs.*' --tests 'id.eelmoo.app.data.matching.*'` → `BUILD SUCCESSFUL`; 13 tests, 0 failures/errors (log `/tmp/eelmoo-task4.log`).
+- Full: `./gradlew :app:testDebugUnitTest :app:assembleDebug` → `BUILD SUCCESSFUL` (log `/tmp/eelmoo-task4-full.log`).
+- Parser ignores SIAMIK timestamp for schedule, tolerates wrapped names/noisy OCR, returns empty rows for garbage. Lecturer extractor handles term/MKU/Kelas segments; matcher uses normalized title-token Jaccard ≥ 0.5. PDF renderer caps 5 pages; ML Kit Latin recognizer is closed after each call.
+- Risk: Android OCR path is compile-verified only; device PDF/image callback still needs a real device smoke test.
+
+**Task 5 complete** (Planner implemented; no commit/push).
+
+- Added notification channels (`kelas`, `tenggat`, `pengumuman`), `ReminderPlanner`, `WorkManagerReminderScheduler`, `ReminderWorker`, `NotificationPublisher`, Glance `EelmooWidget` + receiver + metadata, `WidgetDataProvider`/`WidgetUpdater`, and periodic `WidgetRefreshWorker`.
+- `EelmooApp.onCreate` creates channels and schedules periodic safety refresh; WorkManager calls are guarded so Robolectric repository tests without WorkManager init do not crash.
+- Scoped: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.core.notifications.*' --tests 'id.eelmoo.app.widget.*'` → `BUILD SUCCESSFUL` (log `/tmp/eelmoo-task5.log`).
+- Full: `./gradlew :app:testDebugUnitTest :app:assembleDebug` → `BUILD SUCCESSFUL` (log `/tmp/eelmoo-task5-full.log`).
+- Device `TOGQ9PRWPVGMDIL7`: APK installed; launched `id.eelmoo.app/.MainActivity`; `dumpsys notification` shows channels `kelas` (Pengingat Kelas, importance 4), `tenggat` (Tenggat Tugas, importance 4), `pengumuman` (Pengumuman & Pembaruan, importance 3); crash buffer empty. `dumpsys appwidget` shows `EelmooWidgetReceiver` provider registered. Widget placement on launcher still needs manual check (no automated launcher placement).
+
+**Task 6 complete** (Planner implemented directly; no push).
+
+- Added `RemoteConfig`, DTO/models, `RemoteJsonParser` (HTTPS-only updates, action allowlist, ISO timestamps), `RemoteDataClient` (OkHttp timeouts, HTTPS-only, no redirects, 256 KiB cap), `RemoteSyncRepository`, `UpdateRepository`, `RemoteRefreshWorker`, `PeriodicReminderWorker`, and `AppContainer`/`EelmooApp` wiring (24h network-constrained refresh, 12h reminder rebuild).
+- Updated `AnnouncementRepositoryImpl`: blank/expired ignored, new rows return once for notification, valid action sets `PENDING`, existing flags/state preserved. `RoadmapProdiMatcher` normalizes `Sistem Informasi` to `sistem-informasi`.
+- Scoped: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.data.remote.*'` → `BUILD SUCCESSFUL` (log `/tmp/eelmoo-task6.log`).
+- Full: `./gradlew :app:testDebugUnitTest :app:assembleDebug` → `BUILD SUCCESSFUL` (log `/tmp/eelmoo-task6-full.log`).
+- Device `TOGQ9PRWPVGMDIL7`: APK installed and launched without crash; WorkManager SystemJobService jobs present in `dumpsys jobscheduler`. Phone has no active network (`Wifi is not connected`), so live remote fetch remains unverified; parser/client rejection tests pass offline.
+- Risk: `RemoteDataClient.remoteFetch` is tested for rejecting HTTP; HTTPS success path not tested against a real/TLS MockWebServer. `roadmapCount` counts prodi entries.
 
 ## Worker 2
 

@@ -1,0 +1,6 @@
+NPM = 21083010001
+Semester= 5
+Nama = Mahasiswa Contoh
+No | Kode | Nama Kuliah | SKS | Kelas | Ruang | Tanggal
+1 | SI231110 | Sistem Informasi | 3 | A | G215 | 2026-08-12 09:00:00
+2 | SI231111 | Basis Data | 2 | B | 2.1 | 2026-08-12 09:00:00
