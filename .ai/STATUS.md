@@ -73,7 +73,7 @@ Planner writes task ordering and integration notes. Workers edit only their own 
 - [x] Task 0 — FigCraft UI prototype (design gate, no wiring)
 - [x] Task 7 — Design system, theme, navigation shell, Beranda, settings, offline banner
 - [x] Task 8 — Spike 0: Ilmu2 Google SSO on real WebView
-- [ ] Task 9 — Jadwal, weekly schedule editing, KRS import confirmation, pairing UI
+- [x] Task 9 — Jadwal, weekly schedule editing, KRS import confirmation, pairing UI
 - [ ] Task 10 — Portal WebView, origin guard, bridge, injection, autofill, extraction
 - [ ] Task 11 — Akademik: profile, semester wizard/archive, announcements, updates, roadmap
 
@@ -106,7 +106,15 @@ Exact authenticated URL: `https://ilmu2.upnjatim.ac.id/my/courses.php`; page tit
 12-30 18:58:37.818 3030 3030 I EelmooSpike0: page-finish url=https://ilmu2.upnjatim.ac.id/my/courses.php title=My courses | Ilmu 2
 12-30 18:58:37.912 3030 3030 I EelmooSpike0: console[LOG] Starting Moodle session timeout warning. (https://ilmu2.upnjatim.ac.id/lib/requirejs.php/1731466171/core/first.js:1016)
 ```
-No page-error/HTTP-error events occurred during login; no credentials or cookies logged. Final authenticated URL/title confirm WebView session viability; selected path: **WebView with default Android UA (Experiment 1 path)**, so CAS fallback, Chrome-like UA override, and Custom Tabs fallback were not needed. Intermediate SSO redirect URLs were not retained in the small logcat buffer; evidence above is the retained authenticated landing. Status remains `[ ]` pending Planner confirmation; do not polish portal CSS.
+No page-error/HTTP-error events occurred during login; no credentials or cookies logged. Final authenticated URL/title confirm WebView session viability; selected path: **WebView with default Android UA (Experiment 1 path)**, so CAS fallback, Chrome-like UA override, and Custom Tabs fallback were not needed. Intermediate SSO redirect URLs were not retained in the small logcat buffer; evidence above is the retained authenticated landing. Confirmed by Planner and merged; Task 8 complete.
+
+**Task 9 complete** (no commit/push).
+
+- RED: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.ui.schedule.*' --tests 'id.eelmoo.app.ui.krs.*'` failed on unresolved KRS ViewModel/pairing/link interfaces; log `/tmp/eelmoo-task9-red.log`.
+- GREEN: scoped tests `ScheduleValidationTest` 5 + `KrsImportViewModelTest` 6 = 11, 0 failures; `:app:assembleDebug` `BUILD SUCCESSFUL`; log `/tmp/eelmoo-task9-build1.log`. Full suite `:app:testDebugUnitTest` = 77 tests, 0 failures/errors; log `/tmp/eelmoo-task9-full.log`.
+- Implemented `ScheduleValidation`, `ScheduleViewModel` (active/archive selector, today highlight, unscheduled courses), `ScheduleScreen`, `ScheduleEditorScreen`/`ScheduleEditorViewModel` (manual add/edit/delete course + multi-slot add/edit/delete, time picker), `KrsImportUiState`/`KrsImportViewModel` (OCR parse to draft, no auto-save, validation, save counts, pairing suggestions + confirm link, lecturer fill-only-when-blank), `KrsImportScreen`, `KrsPairingDialog`. Added `CourseRepository.linkIlmuCourse` and `Ilmu2SyncRepository.observeCachedCourses`/DAO observe-all; Portal entry stub routes to KRS import; Akademik remains placeholder for Task 11. UI routes registered in `EelmooNav`; no Portal WebView/CSS.
+- Device smoke on `TOGQ9PRWPVGMDIL7`: installed APK; launched `MainActivity --es eelmoo_destination jadwal`; empty state `"Jadwal belum diatur"` verified (`/tmp/eelmoo-task9-jadwal.png`, `/tmp/eelmoo-task9.xml`). Added course/slot, saved and rendered under `Rabu` with `"Hari ini"` and `"08.00–10.00"`; opened edit, changed start time via time picker to `09.00`, saved and observed `"09.00–10.00"` (`/tmp/eelmoo-task9-final.png`, `/tmp/eelmoo-task9-final.xml`). Verified delete confirmation dialog and deletion of the earlier seeded course. Opened `Impor KRS` from Jadwal: empty state and PDF picker launch verified; no KRS fixture was available, so populated-row OCR confirmation/pairing was not device-exercised (covered by unit tests). Crash buffer empty.
+- Note: adb `input text` dropped some characters in device smoke (`"Uji Jaal"`); unrelated to app behavior. No credentials or secrets logged.
 
 **Task 7 complete** (no commit/push).
 

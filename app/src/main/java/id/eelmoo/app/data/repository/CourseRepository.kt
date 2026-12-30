@@ -19,6 +19,7 @@ interface CourseRepository {
     suspend fun addScheduleSlot(courseId: Long, dayOfWeek: Int, startMinutes: Int, endMinutes: Int, room: String?, note: String?)
     suspend fun updateScheduleSlot(slotId: Long, dayOfWeek: Int, startMinutes: Int, endMinutes: Int, room: String?, note: String?)
     suspend fun deleteScheduleSlot(slotId: Long)
+    suspend fun linkIlmuCourse(courseId: Long, ilmuCourseId: Long, lecturer: String?)
 }
 
 class CourseRepositoryImpl(private val db: AppDatabase) : CourseRepository {
@@ -197,6 +198,20 @@ class CourseRepositoryImpl(private val db: AppDatabase) : CourseRepository {
             val slot = slotDao.getById(slotId) ?: return@withTransaction
             requireActiveCourse(slot.courseId)
             slotDao.deleteById(slotId)
+        }
+    }
+
+    override suspend fun linkIlmuCourse(courseId: Long, ilmuCourseId: Long, lecturer: String?) {
+        db.withTransaction {
+            val course = requireActiveCourse(courseId)
+            val dosen = course.dosen?.takeIf { it.isNotBlank() } ?: clean(lecturer)
+            courseDao.update(
+                course.copy(
+                    ilmuCourseId = ilmuCourseId,
+                    dosen = dosen,
+                    updatedAt = System.currentTimeMillis(),
+                ),
+            )
         }
     }
 

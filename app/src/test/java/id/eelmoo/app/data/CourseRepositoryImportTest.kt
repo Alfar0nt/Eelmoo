@@ -102,6 +102,27 @@ class CourseRepositoryImportTest {
     }
 
     @Test
+    fun linkIlmuCourseStoresIdAndFillsLecturerOnlyWhenBlank() = runTest {
+        val blank = repository.addCourse(
+            semesterId,
+            KrsCourseRow(kode = "SI231115", nama = "Interaksi Manusia Komputer", kelas = "A"),
+        )
+        repository.linkIlmuCourse(blank, ilmuCourseId = 55L, lecturer = "Bu Ani")
+        val linked = db.courseDao().getById(blank)!!
+        assertEquals(55L, linked.ilmuCourseId)
+        assertEquals("Bu Ani", linked.dosen)
+
+        val filled = repository.addCourse(
+            semesterId,
+            KrsCourseRow(kode = "SI231116", nama = "Basis Data", kelas = "B", dosen = "Pak Budi"),
+        )
+        repository.linkIlmuCourse(filled, ilmuCourseId = 56L, lecturer = "Bu Ani")
+        val preserved = db.courseDao().getById(filled)!!
+        assertEquals(56L, preserved.ilmuCourseId)
+        assertEquals("Pak Budi", preserved.dosen)
+    }
+
+    @Test
     fun absentCourseIsNotDeleted() = runTest {
         val existingId = repository.addCourse(
             semesterId,

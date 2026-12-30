@@ -165,6 +165,7 @@ private class FakeCourseRepository(
     override suspend fun addScheduleSlot(courseId: Long, dayOfWeek: Int, startMinutes: Int, endMinutes: Int, room: String?, note: String?) = Unit
     override suspend fun updateScheduleSlot(slotId: Long, dayOfWeek: Int, startMinutes: Int, endMinutes: Int, room: String?, note: String?) = Unit
     override suspend fun deleteScheduleSlot(slotId: Long) = Unit
+    override suspend fun linkIlmuCourse(courseId: Long, ilmuCourseId: Long, lecturer: String?) = Unit
 }
 
 private class FakeDeadlineRepository(
