@@ -794,7 +794,7 @@ ADB=/mnt/d/Dhata/Down/scrcpy-win64-v5.2/adb.exe
 - Weekly screen: group by Senin–Minggu, today highlighted, show time/course/room/lecturer; manual add/edit/delete course/slot; archive read-only selector; no “Tandai selesai” on schedule (that belongs to deadlines).
 - UI strings all Indonesian; read design skills. Do not implement Portal WebView in this task; only the Portal entry stub hooking `KrsDraftStore` can navigate to confirmation (Task 10 supplies the extraction).
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 `ScheduleValidationTest`:
 ```kotlin
@@ -808,16 +808,16 @@ ADB=/mnt/d/Dhata/Down/scrcpy-win64-v5.2/adb.exe
 @Test fun saveCallsImportCoursesAndReportsCounts() { /* result "1 baru, 1 diperbarui" */ }
 @Test fun parseErrorKeepsDraftEditable() { /* error shown; rows still present */ }
 ```
-- [ ] **Step 2: Run tests to confirm red**
+- [x] **Step 2: Run tests to confirm red**
 
 Run: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.ui.schedule.*' --tests 'id.eelmoo.app.ui.krs.*'`
 Expected: FAIL.
 
-- [ ] **Step 3: Implement schedule and KRS screens/ViewModels**
+- [x] **Step 3: Implement schedule and KRS screens/ViewModels**
 
 Implement pure validation first, then ViewModels, then Compose. Use `rememberLauncherForActivityResult` for pickers; request persistable permissions where required. Keep file read in IO dispatcher. Reuse `KrsDraftStore` so Portal can navigate. Respect `CourseRepository` ownership; do not duplicate import logic in ViewModel.
 
-- [ ] **Step 4: Run scoped tests and build**
+- [x] **Step 4: Run scoped tests and build**
 
 Run:
 ```bash
@@ -826,7 +826,7 @@ Run:
 ```
 Expected: PASS.
 
-- [ ] **Step 5: Device smoke**
+- [x] **Step 5: Device smoke**
 
 Install; navigate to Jadwal; manually add a course/slot; edit time; delete; open KRS import from Jadwal and verify confirmation screen (use a fixture PDF/image if available, otherwise verify empty/permission errors); report screenshot/layout evidence.
 
