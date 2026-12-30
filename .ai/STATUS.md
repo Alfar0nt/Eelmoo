@@ -8,7 +8,7 @@ Planner writes task ordering and integration notes. Workers edit only their own 
 - [x] Task 2 — Room schema, repositories, import/sync preservation rules
 - [x] Task 3 — Proto DataStore settings and Tink credential storage
 - [x] Task 4 — KRS parser/OCR, lecturer extractor, course matcher
-- [ ] Task 5 — Notification channels, reminders, WorkManager, Glance widget
+- [x] Task 5 — Notification channels, reminders, WorkManager, Glance widget
 - [ ] Task 6 — Remote JSON contracts, sync, updates/announcements/roadmap, daily work
 
 **Notes:** Task 1 complete on branch `worker/1-core` (no commit/push).
@@ -50,6 +50,14 @@ Planner writes task ordering and integration notes. Workers edit only their own 
 - Full: `./gradlew :app:testDebugUnitTest :app:assembleDebug` → `BUILD SUCCESSFUL` (log `/tmp/eelmoo-task4-full.log`).
 - Parser ignores SIAMIK timestamp for schedule, tolerates wrapped names/noisy OCR, returns empty rows for garbage. Lecturer extractor handles term/MKU/Kelas segments; matcher uses normalized title-token Jaccard ≥ 0.5. PDF renderer caps 5 pages; ML Kit Latin recognizer is closed after each call.
 - Risk: Android OCR path is compile-verified only; device PDF/image callback still needs a real device smoke test.
+
+**Task 5 complete** (Planner implemented; no commit/push).
+
+- Added notification channels (`kelas`, `tenggat`, `pengumuman`), `ReminderPlanner`, `WorkManagerReminderScheduler`, `ReminderWorker`, `NotificationPublisher`, Glance `EelmooWidget` + receiver + metadata, `WidgetDataProvider`/`WidgetUpdater`, and periodic `WidgetRefreshWorker`.
+- `EelmooApp.onCreate` creates channels and schedules periodic safety refresh; WorkManager calls are guarded so Robolectric repository tests without WorkManager init do not crash.
+- Scoped: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.core.notifications.*' --tests 'id.eelmoo.app.widget.*'` → `BUILD SUCCESSFUL` (log `/tmp/eelmoo-task5.log`).
+- Full: `./gradlew :app:testDebugUnitTest :app:assembleDebug` → `BUILD SUCCESSFUL` (log `/tmp/eelmoo-task5-full.log`).
+- Device `TOGQ9PRWPVGMDIL7`: APK installed; launched `id.eelmoo.app/.MainActivity`; `dumpsys notification` shows channels `kelas` (Pengingat Kelas, importance 4), `tenggat` (Tenggat Tugas, importance 4), `pengumuman` (Pengumuman & Pembaruan, importance 3); crash buffer empty. `dumpsys appwidget` shows `EelmooWidgetReceiver` provider registered. Widget placement on launcher still needs manual check (no automated launcher placement).
 
 ## Worker 2
 
