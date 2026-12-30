@@ -4,14 +4,23 @@ Planner writes task ordering and integration notes. Workers edit only their own 
 
 ## Worker 1
 
-- [ ] Task 1 — Toolchain, Gradle scaffold, app manifest, seed data
+- [x] Task 1 — Toolchain, Gradle scaffold, app manifest, seed data
 - [ ] Task 2 — Room schema, repositories, import/sync preservation rules
 - [ ] Task 3 — Proto DataStore settings and Tink credential storage
 - [ ] Task 4 — KRS parser/OCR, lecturer extractor, course matcher
 - [ ] Task 5 — Notification channels, reminders, WorkManager, Glance widget
 - [ ] Task 6 — Remote JSON contracts, sync, updates/announcements/roadmap, daily work
 
-**Notes:** (commands + results)
+**Notes:** Task 1 complete on branch `worker/1-core` (no commit/push).
+
+- Toolchain: JDK 21.0.13.1 at `/home/frank/.local/share/eelmoo-toolchain/jdk-21` (`/home/frank/.local/bin/java`); Android SDK `/home/frank/Android/Sdk` with platform 36, build-tools 36.0.0, platform-tools 37.0.3. `local.properties` is gitignored and points Gradle at the SDK.
+- Build stack: Gradle 8.14.3, AGP 8.13.2, Kotlin 2.3.21, KSP 2.3.16, compile/target 36, min 26.
+- Task 1 Ruling: the plan locks compileSdk/targetSdk 36, but current AndroidX (navigation 2.10.2, Compose BOM 2026.12.00, core 1.20.0, lifecycle 2.11.1) requires compileSdk 37 and AGP 9.1.0. Kept SDK 36 and pinned the newest SDK-36-compatible set: Compose BOM 2026.03.01, core 1.18.0, activity 1.13.0, lifecycle 2.10.0, navigation-compose 2.9.5, OkHttp/MockWebServer 4.12.0. Cost if wrong: later work cannot use APIs gated to compileSdk 37; changing SDK/AGP is a plan-level decision.
+- RED: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.AppInfoTest'` failed before the project existed (`does not contain a Gradle build`), log `/tmp/eelmoo-task1-red.log`.
+- GREEN: `./gradlew :app:testDebugUnitTest :app:assembleDebug` → `BUILD SUCCESSFUL`; AppInfoTest `tests=2 failures=0 errors=0`; log `/tmp/eelmoo-task1-full.log`.
+- Device: installed on `TOGQ9PRWPVGMDIL7` via Windows ADB, cold launch `Status: ok`, focused `id.eelmoo.app/.MainActivity`, UI dump text `Eelmoo`, crash buffer empty; screenshot `/tmp/eelmoo-task1.png`.
+- JSON: `jq` validated `data/updates.json`, `data/announcements.json`, `data/academic_roadmap.json`; `apk_url` is plain HTTPS; `sistem-informasi` placeholder roadmap added.
+- Risks for Task 2: Robolectric's 158 MB `nativeruntime-dist-compat` is cached under Gradle; first test run is slow. The `protobuf`/Room/KSP plugins are configured but currently no sources. `backup_rules.xml`/`data_extraction_rules.xml` keyset paths are provisional until Task 3 picks the Tink keyset filename.
 
 ## Worker 2
 

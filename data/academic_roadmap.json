@@ -1,0 +1,46 @@
+{
+  "prodi_list": [
+    {
+      "prodi_id": "informatika",
+      "prodi_name": "Informatika",
+      "milestones": [
+        {
+          "type": "PKL",
+          "semester_range": "5-6",
+          "summary": "Ringkasan syarat, SKS minimal, dan jadwal umum PKL."
+        },
+        {
+          "type": "KKN",
+          "semester_range": "6-7",
+          "summary": "Ringkasan jadwal dan ketentuan KKN."
+        },
+        {
+          "type": "Magang",
+          "semester_range": "5-7",
+          "summary": "Program magang mandiri atau MBKM."
+        }
+      ]
+    },
+    {
+      "prodi_id": "sistem-informasi",
+      "prodi_name": "Sistem Informasi",
+      "milestones": [
+        {
+          "type": "PKL",
+          "semester_range": "6-7",
+          "summary": "Ringkasan persyaratan PKL Program Studi Sistem Informasi; lengkapi setelah panduan resmi tersedia."
+        },
+        {
+          "type": "KKN",
+          "semester_range": "6-7",
+          "summary": "Ringkasan jadwal dan ketentuan KKN Program Studi Sistem Informasi; lengkapi setelah panduan resmi tersedia."
+        },
+        {
+          "type": "Magang",
+          "semester_range": "5-7",
+          "summary": "Ringkasan ketentuan magang mandiri atau MBKM Program Studi Sistem Informasi; lengkapi setelah panduan resmi tersedia."
+        }
+      ]
+    }
+  ]
+}

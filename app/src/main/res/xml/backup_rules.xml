@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Credential material is encrypted with a device-bound Android Keystore key and
+  is not restorable on another device. Exclude both the ciphertext store and the
+  Tink keyset. Task 3 replaces the keyset path with the exact file name chosen by
+  AndroidKeysetManager; keep this file in sync.
+-->
+<full-backup-content>
+    <exclude domain="file" path="datastore/secure_credentials.preferences_pb" />
+    <exclude domain="file" path="datastore/keyset" />
+    <exclude domain="file" path="datastore/keyset*" />
+    <exclude domain="sharedpref" path="eelmoo_keyset.xml" />
+</full-backup-content>
