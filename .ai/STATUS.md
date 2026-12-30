@@ -9,7 +9,7 @@ Planner writes task ordering and integration notes. Workers edit only their own 
 - [x] Task 3 — Proto DataStore settings and Tink credential storage
 - [x] Task 4 — KRS parser/OCR, lecturer extractor, course matcher
 - [x] Task 5 — Notification channels, reminders, WorkManager, Glance widget
-- [ ] Task 6 — Remote JSON contracts, sync, updates/announcements/roadmap, daily work
+- [x] Task 6 — Remote JSON contracts, sync, updates/announcements/roadmap, daily work
 
 **Notes:** Task 1 complete on branch `worker/1-core` (no commit/push).
 
@@ -58,6 +58,15 @@ Planner writes task ordering and integration notes. Workers edit only their own 
 - Scoped: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.core.notifications.*' --tests 'id.eelmoo.app.widget.*'` → `BUILD SUCCESSFUL` (log `/tmp/eelmoo-task5.log`).
 - Full: `./gradlew :app:testDebugUnitTest :app:assembleDebug` → `BUILD SUCCESSFUL` (log `/tmp/eelmoo-task5-full.log`).
 - Device `TOGQ9PRWPVGMDIL7`: APK installed; launched `id.eelmoo.app/.MainActivity`; `dumpsys notification` shows channels `kelas` (Pengingat Kelas, importance 4), `tenggat` (Tenggat Tugas, importance 4), `pengumuman` (Pengumuman & Pembaruan, importance 3); crash buffer empty. `dumpsys appwidget` shows `EelmooWidgetReceiver` provider registered. Widget placement on launcher still needs manual check (no automated launcher placement).
+
+**Task 6 complete** (Planner implemented directly; no push).
+
+- Added `RemoteConfig`, DTO/models, `RemoteJsonParser` (HTTPS-only updates, action allowlist, ISO timestamps), `RemoteDataClient` (OkHttp timeouts, HTTPS-only, no redirects, 256 KiB cap), `RemoteSyncRepository`, `UpdateRepository`, `RemoteRefreshWorker`, `PeriodicReminderWorker`, and `AppContainer`/`EelmooApp` wiring (24h network-constrained refresh, 12h reminder rebuild).
+- Updated `AnnouncementRepositoryImpl`: blank/expired ignored, new rows return once for notification, valid action sets `PENDING`, existing flags/state preserved. `RoadmapProdiMatcher` normalizes `Sistem Informasi` to `sistem-informasi`.
+- Scoped: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.data.remote.*'` → `BUILD SUCCESSFUL` (log `/tmp/eelmoo-task6.log`).
+- Full: `./gradlew :app:testDebugUnitTest :app:assembleDebug` → `BUILD SUCCESSFUL` (log `/tmp/eelmoo-task6-full.log`).
+- Device `TOGQ9PRWPVGMDIL7`: APK installed and launched without crash; WorkManager SystemJobService jobs present in `dumpsys jobscheduler`. Phone has no active network (`Wifi is not connected`), so live remote fetch remains unverified; parser/client rejection tests pass offline.
+- Risk: `RemoteDataClient.remoteFetch` is tested for rejecting HTTP; HTTPS success path not tested against a real/TLS MockWebServer. `roadmapCount` counts prodi entries.
 
 ## Worker 2
 

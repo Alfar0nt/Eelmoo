@@ -615,7 +615,7 @@ class UpdateRepository(private val appMetaDao: AppMetaDao) {
   - `RemoteSyncRepository.refresh`: fetch each endpoint independently; a failure on one endpoint returns last-good/cached data and does not fail the whole refresh; never throw raw network exceptions to UI; store `lastUpdateCheckAt`/`lastAnnouncementCheckAt` on success. No credentials/cookies attached.
 - `RemoteRefreshWorker`: `CoroutineWorker`; calls `refresh`; posts notifications via `AnnouncementNotifier`; unique periodic work `eelmoo_remote_refresh` every 24h with network constraint; `PeriodicReminderWorker` every 12h calls `ReminderScheduler.rebuildAll()`; enqueue in `EelmooApp` with `ExistingPeriodicWorkPolicy.UPDATE`. Manual refresh UI will call `container.remoteSyncRepository.refresh(now)`.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 `RemoteJsonParserTest`:
 ```kotlin
@@ -634,21 +634,21 @@ class UpdateRepository(private val appMetaDao: AppMetaDao) {
 - `RemoteDataClient` is tested with `MockWebServer` for HTTPS/HTTP URL handling and malformed responses; repository tests use `FakeRemoteDataSource`.
 `RoadmapProdiMatcherTest`: `"Sistem Informasi"`, `" sistem informasi "` resolve to `sistem-informasi`; unknown prodi → empty; `informatika` resolves.
 
-- [ ] **Step 2: Run tests to confirm red**
+- [x] **Step 2: Run tests to confirm red**
 
 Run: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.data.remote.*'`
 Expected: FAIL.
 
-- [ ] **Step 3: Implement remote layer and workers**
+- [x] **Step 3: Implement remote layer and workers**
 
 Implement DTOs, `RemoteJsonParser`, `RemoteDataClient` with OkHttp timeouts (e.g. connect 10s/read 15s), repositories, workers, scheduler registration, and `AppContainer` wiring. `data/*.json` is Worker 1-owned and is edited in Task 1 only; if a fixture mismatch is found in Task 6, report it to the Planner instead of editing Worker 2 paths.
 
-- [ ] **Step 4: Run scoped tests green**
+- [x] **Step 4: Run scoped tests green**
 
 Run: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.data.remote.*'`
 Expected: PASS.
 
-- [ ] **Step 5: Device/network smoke**
+- [x] **Step 5: Device/network smoke**
 
 Run app on device; trigger `RemoteRefreshWorker` once via a debug-only method or WorkManager test; verify announcements/roadmap parse and no crash without network. If remote URL is not yet reachable in the test environment, report that and verify parser tests only.
 

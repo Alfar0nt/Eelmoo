@@ -29,6 +29,12 @@ import id.eelmoo.app.data.prefs.SecureCredentialStoreImpl
 import id.eelmoo.app.data.prefs.SettingsRepository
 import id.eelmoo.app.data.prefs.SettingsRepositoryImpl
 import id.eelmoo.app.data.prefs.SettingsStore
+import id.eelmoo.app.data.remote.RemoteDataClient
+import id.eelmoo.app.data.remote.RemoteDataSource
+import id.eelmoo.app.data.repository.RemoteSyncRepository
+import id.eelmoo.app.data.repository.UpdateRepository
+import java.util.concurrent.TimeUnit
+import okhttp3.OkHttpClient
 
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
@@ -52,4 +58,25 @@ class AppContainer(context: Context) {
     val profileDraftStore: ProfileDraftStore = ProfileDraftStore()
     val notificationPublisher: NotificationPublisher by lazy { NotificationPublisher(appContext) }
     val reminderScheduler: ReminderScheduler by lazy { WorkManagerReminderScheduler(appContext) }
+    val updateRepository: UpdateRepository by lazy { UpdateRepository(database.appMetaDao()) }
+    val remoteDataSource: RemoteDataSource by lazy {
+        RemoteDataClient(
+            OkHttpClient.Builder()
+                .connectTimeout(10, TimeUnit.SECONDS)
+                .readTimeout(15, TimeUnit.SECONDS)
+                .followRedirects(false)
+                .build(),
+            baseUrl = id.eelmoo.app.data.remote.RemoteConfig.BASE_URL,
+        )
+    }
+    val remoteSyncRepository: RemoteSyncRepository by lazy {
+        RemoteSyncRepository(
+            client = remoteDataSource,
+            announcementRepository = announcementRepository,
+            roadmapDao = database.roadmapDao(),
+            settings = settingsRepository,
+            notifier = notificationPublisher,
+            updateRepository = updateRepository,
+        )
+    }
 }
