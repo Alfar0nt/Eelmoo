@@ -705,7 +705,7 @@ Run app on device; trigger `RemoteRefreshWorker` once via a debug-only method or
 - Deadline actions: nearest/upcoming deadlines show `"Tandai selesai"`; toggling calls `DeadlineRepository.setDone` and `ReminderScheduler.cancelForDeadline`/rebuild; completed deadlines are excluded from overdue state/alerts. The same action is available on the deadline detail/list used by Beranda.
 - Read the local design skills named in Global Constraints before writing screens; ensure 48dp touch targets, content descriptions, no color-only status, edge-to-edge insets.
 
-- [ ] **Step 1: Write failing ViewModel tests**
+- [x] **Step 1: Write failing ViewModel tests**
 
 `BerandaViewModelTest` with fake repositories:
 ```kotlin
@@ -716,12 +716,12 @@ Run app on device; trigger `RemoteRefreshWorker` once via a debug-only method or
 ```
 `SettingsViewModelTest`: default dark mode; setting theme emits `LIGHT`; offset coerces 5..60; disabling autofill clears remembered credential store (verify fake call); enabling autofill without consent does not save.
 
-- [ ] **Step 2: Run tests to confirm red**
+- [x] **Step 2: Run tests to confirm red**
 
 Run: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.ui.home.*' --tests 'id.eelmoo.app.ui.settings.*'`
 Expected: FAIL.
 
-- [ ] **Step 3: Implement theme, root shell, Beranda, Settings**
+- [x] **Step 3: Implement theme, root shell, Beranda, Settings**
 
 - `MainActivity`: `enableEdgeToEdge()`, set `EelmooApp(container)` as content, collect settings theme at root, apply dynamic color on API 31+; dark default.
 - Bottom navigation 4 tabs, icon + Indonesian labels; preserve scroll state; system back behavior.
@@ -732,7 +732,7 @@ Expected: FAIL.
 - Keep Task 7 scope to shell/home/settings; do not implement Portal, KRS import, semester wizard, or announcement/update root overlays in this task. Task 11 owns adding those overlays/state to `EelmooApp`/`AppViewModel`; Task 7 leaves the root composable clean.
 - `MainActivity` reads `EelmooDestinations.EXTRA_DESTINATION` and supplies the initial tab to `EelmooApp`; also handle `onNewIntent` for notification taps while the activity is alive.
 
-- [ ] **Step 4: Run tests and build**
+- [x] **Step 4: Run tests and build**
 
 Run:
 ```bash
@@ -741,7 +741,7 @@ Run:
 ```
 Expected: PASS.
 
-- [ ] **Step 5: Device UI smoke**
+- [x] **Step 5: Device UI smoke**
 
 Install on `TOGQ9PRWPVGMDIL7`; verify dark default, 4 tabs navigate, offline banner text when airplane mode/network off, no crash on cold start. Capture screenshot with `adb exec-out screencap -p > /tmp/eelmoo-shell.png`; inspect via `android layout` or `adb shell uiautomator dump`; report in status.
 
