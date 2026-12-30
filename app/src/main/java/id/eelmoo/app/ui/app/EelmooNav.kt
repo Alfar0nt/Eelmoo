@@ -2,8 +2,6 @@ package id.eelmoo.app.ui.app
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,7 +14,6 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,10 +34,11 @@ import id.eelmoo.app.core.navigation.EelmooDestinations
 import id.eelmoo.app.ui.components.EelmooCard
 import id.eelmoo.app.ui.components.EelmooIcon
 import id.eelmoo.app.ui.components.EelmooLargeTitle
-import id.eelmoo.app.ui.components.EelmooSecondaryButton
 import id.eelmoo.app.ui.components.OfflineBanner
 import id.eelmoo.app.ui.home.BerandaRoute
 import id.eelmoo.app.ui.krs.KrsImportRoute
+import id.eelmoo.app.ui.portal.PortalRequest
+import id.eelmoo.app.ui.portal.PortalRoute
 import id.eelmoo.app.ui.schedule.ScheduleEditorRoute
 import id.eelmoo.app.ui.schedule.ScheduleRoute
 import id.eelmoo.app.ui.settings.SettingsRoute
@@ -51,8 +49,10 @@ object EelmooRoutes {
     const val SETTINGS = "pengaturan"
     const val KRS_IMPORT = "krs-import"
     const val SCHEDULE_EDITOR = "jadwal/edit/{courseId}"
+    const val PORTAL_REQUEST = "portal/request/{request}"
 
     fun scheduleEditor(courseId: Long?): String = "jadwal/edit/${courseId ?: 0L}"
+    fun portalRequest(request: PortalRequest): String = "portal/request/${request.name}"
 }
 
 private data class Tab(
@@ -133,9 +133,26 @@ fun EelmooRoot(
                     )
                 }
                 composable(EelmooDestinations.PORTAL) {
-                    PortalEntryStub(
+                    PortalRoute(
                         container = container,
-                        onOpenKrsImport = { navController.navigate(EelmooRoutes.KRS_IMPORT) },
+                        initialRequest = PortalRequest.NONE,
+                        onOpenSettings = { navController.navigate(EelmooRoutes.SETTINGS) },
+                        onOpenWizard = { navController.navigateTopLevel(EelmooDestinations.AKADEMIK) },
+                        onKrsReady = { navController.navigate(EelmooRoutes.KRS_IMPORT) },
+                        onProfileReady = {},
+                    )
+                }
+                composable(EelmooRoutes.PORTAL_REQUEST) { entry ->
+                    val request = entry.arguments?.getString("request")
+                        ?.let { name -> PortalRequest.entries.firstOrNull { it.name == name } }
+                        ?: PortalRequest.NONE
+                    PortalRoute(
+                        container = container,
+                        initialRequest = request,
+                        onOpenSettings = { navController.navigate(EelmooRoutes.SETTINGS) },
+                        onOpenWizard = { navController.navigateTopLevel(EelmooDestinations.AKADEMIK) },
+                        onKrsReady = { navController.navigate(EelmooRoutes.KRS_IMPORT) },
+                        onProfileReady = { navController.popBackStack() },
                     )
                 }
                 composable(EelmooDestinations.AKADEMIK) {
@@ -215,38 +232,6 @@ private fun BottomBar(
                     ),
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun PortalEntryStub(
-    container: AppContainer,
-    onOpenKrsImport: () -> Unit,
-) {
-    val colors = LocalEelmooColors.current
-    val draft by container.krsDraftStore.draft.collectAsState()
-    Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        EelmooLargeTitle(title = stringResource(R.string.portal_title))
-        EelmooCard {
-            Text(
-                text = stringResource(R.string.portal_stub_note),
-                style = EelmooType.body,
-                color = colors.muted,
-            )
-            Spacer(Modifier.height(12.dp))
-            EelmooSecondaryButton(
-                text = if (draft != null) {
-                    stringResource(R.string.portal_open_draft)
-                } else {
-                    stringResource(R.string.portal_pull_krs)
-                },
-                onClick = onOpenKrsImport,
-                modifier = Modifier.fillMaxWidth(),
-            )
         }
     }
 }
