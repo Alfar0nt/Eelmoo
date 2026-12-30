@@ -26,7 +26,7 @@ Planner writes task ordering and integration notes. Workers edit only their own 
 
 ## Planner
 
-- [ ] Create worktrees and confirm worker blocks
+- [x] Create worktrees: `../Eelmoo-wt-worker-1` (`worker/1-core`), `../Eelmoo-wt-worker-2` (`worker/2-ui`)
 - [ ] Review/merge Worker 1 tasks
 - [ ] Review/merge Worker 2 tasks after gates
 - [ ] Write `docs/spike-0-ilmu2-sso.md`
@@ -35,3 +35,4 @@ Planner writes task ordering and integration notes. Workers edit only their own 
 - [ ] Do not push without explicit user instruction
 
 **Notes:** Initial local commit `de57c985be`; GitHub remote `Alfar0nt/Eelmoo`; device `TOGQ9PRWPVGMDIL7` connected via Windows ADB.
+Current dispatch: Worker 2 Task 0 (FigCraft prototype) and Worker 1 Task 1 (toolchain/scaffold) running in their worktrees. UI wiring waits for user review of Task 0 exports.
