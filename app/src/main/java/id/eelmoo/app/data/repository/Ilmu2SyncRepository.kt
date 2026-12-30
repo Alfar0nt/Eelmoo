@@ -6,8 +6,11 @@ import id.eelmoo.app.data.entity.DeadlineEntity
 import id.eelmoo.app.data.entity.Ilmu2CourseEntity
 import id.eelmoo.app.domain.model.Ilmu2CoursePayload
 import id.eelmoo.app.domain.model.Ilmu2DeadlinePayload
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 interface Ilmu2SyncRepository {
+    fun observeCachedCourses(): Flow<List<Ilmu2CoursePayload>>
     suspend fun applyCourses(semesterId: Long, courses: List<Ilmu2CoursePayload>): Int
     suspend fun applyDeadlines(semesterId: Long, deadlines: List<Ilmu2DeadlinePayload>): Int
 }
@@ -17,6 +20,11 @@ class Ilmu2SyncRepositoryImpl(private val db: AppDatabase) : Ilmu2SyncRepository
     private val deadlineDao = db.deadlineDao()
     private val ilmu2CourseDao = db.ilmu2CourseDao()
     private val semesterDao = db.semesterDao()
+
+    override fun observeCachedCourses(): Flow<List<Ilmu2CoursePayload>> =
+        ilmu2CourseDao.observeAll().map { rows ->
+            rows.map { Ilmu2CoursePayload(courseId = it.courseId, title = it.title) }
+        }
 
     override suspend fun applyCourses(
         semesterId: Long,

@@ -8,6 +8,8 @@ import id.eelmoo.app.core.notifications.ReminderScheduler
 import id.eelmoo.app.core.notifications.WorkManagerReminderScheduler
 import id.eelmoo.app.core.security.TinkCredentialCipher
 import id.eelmoo.app.data.AppDatabase
+import id.eelmoo.app.data.krs.AndroidKrsOcrExtractor
+import id.eelmoo.app.data.krs.KrsOcrExtractor
 import id.eelmoo.app.data.repository.AnnouncementRepository
 import id.eelmoo.app.data.repository.AnnouncementRepositoryImpl
 import id.eelmoo.app.data.repository.CourseRepository
@@ -56,6 +58,7 @@ class AppContainer(context: Context) {
     val connectivityObserver: ConnectivityObserver = AndroidConnectivityObserver(appContext)
     val krsDraftStore: KrsDraftStore = KrsDraftStore()
     val profileDraftStore: ProfileDraftStore = ProfileDraftStore()
+    val krsOcrExtractor: KrsOcrExtractor by lazy { AndroidKrsOcrExtractor(appContext) }
     val notificationPublisher: NotificationPublisher by lazy { NotificationPublisher(appContext) }
     val reminderScheduler: ReminderScheduler by lazy { WorkManagerReminderScheduler(appContext) }
     val updateRepository: UpdateRepository by lazy { UpdateRepository(database.appMetaDao()) }

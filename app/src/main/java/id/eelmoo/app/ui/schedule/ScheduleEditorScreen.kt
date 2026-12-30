@@ -1,0 +1,396 @@
+package id.eelmoo.app.ui.schedule
+
+import android.app.TimePickerDialog
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import id.eelmoo.app.AppContainer
+import id.eelmoo.app.R
+import id.eelmoo.app.ui.components.EelmooCard
+import id.eelmoo.app.ui.components.EelmooIcon
+import id.eelmoo.app.ui.components.EelmooIconButton
+import id.eelmoo.app.ui.components.EelmooPrimaryButton
+import id.eelmoo.app.ui.components.EelmooSecondaryButton
+import id.eelmoo.app.ui.components.SectionHeader
+import id.eelmoo.app.ui.theme.EelmooType
+import id.eelmoo.app.ui.theme.LocalEelmooColors
+
+@Composable
+fun ScheduleEditorRoute(
+    container: AppContainer,
+    courseId: Long?,
+    onBack: () -> Unit,
+    viewModel: ScheduleEditorViewModel = viewModel(
+        key = "schedule-editor-${courseId ?: "new"}",
+        factory = ScheduleEditorViewModel.factory(container, courseId),
+    ),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    ScheduleEditorScreen(
+        state = state,
+        onBack = onBack,
+        onUpdateField = viewModel::updateField,
+        onAddSlot = viewModel::addSlot,
+        onUpdateSlot = viewModel::updateSlot,
+        onRemoveSlot = viewModel::removeSlot,
+        onSave = viewModel::save,
+        onDelete = viewModel::delete,
+    )
+}
+
+@Composable
+fun ScheduleEditorScreen(
+    state: ScheduleEditorUiState,
+    onBack: () -> Unit,
+    onUpdateField: (ScheduleCourseField, String) -> Unit,
+    onAddSlot: () -> Unit,
+    onUpdateSlot: (Int, ScheduleSlotEditUi) -> Unit,
+    onRemoveSlot: (Int) -> Unit,
+    onSave: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val colors = LocalEelmooColors.current
+    var confirmDelete by remember { mutableStateOf(false) }
+    LaunchedEffect(state.saved, state.deleted) {
+        if (state.saved || state.deleted) onBack()
+    }
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text(stringResource(R.string.schedule_delete_title), style = EelmooType.title) },
+            text = { Text(stringResource(R.string.schedule_delete_body), style = EelmooType.body) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    onDelete()
+                }) {
+                    Text(
+                        text = stringResource(R.string.schedule_delete_confirm),
+                        style = EelmooType.calloutMedium,
+                        color = colors.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDelete = false }) {
+                    Text(
+                        text = stringResource(R.string.common_cancel),
+                        style = EelmooType.calloutMedium,
+                        color = colors.muted,
+                    )
+                }
+            },
+        )
+    }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        item(key = "header", contentType = "header") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                EelmooIconButton(
+                    icon = EelmooIcon.BACK,
+                    contentDescription = stringResource(R.string.schedule_back_desc),
+                    tint = colors.accent,
+                    onClick = onBack,
+                )
+                Text(
+                    text = if (state.isNew) {
+                        stringResource(R.string.schedule_add_course)
+                    } else {
+                        stringResource(R.string.schedule_edit_course)
+                    },
+                    style = EelmooType.title,
+                    color = colors.ink,
+                )
+            }
+        }
+        if (state.isLoading) {
+            item(key = "loading", contentType = "loading") {
+                Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = colors.accent)
+                }
+            }
+        } else {
+            state.error?.let { message ->
+                item(key = "error", contentType = "error") {
+                    EelmooCard {
+                        Text(text = message, style = EelmooType.calloutMedium, color = colors.error)
+                    }
+                }
+            }
+            item(key = "course_fields", contentType = "course_fields") {
+                EelmooCard {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        FormField(
+                            label = stringResource(R.string.schedule_field_kode),
+                            value = state.kode,
+                            onValueChange = { onUpdateField(ScheduleCourseField.KODE, it) },
+                        )
+                        FormField(
+                            label = stringResource(R.string.schedule_field_nama),
+                            value = state.nama,
+                            onValueChange = { onUpdateField(ScheduleCourseField.NAMA, it) },
+                        )
+                        FormField(
+                            label = stringResource(R.string.schedule_field_sks),
+                            value = state.sks,
+                            keyboardType = KeyboardType.Number,
+                            onValueChange = { onUpdateField(ScheduleCourseField.SKS, it) },
+                        )
+                        FormField(
+                            label = stringResource(R.string.schedule_field_kelas),
+                            value = state.kelas,
+                            onValueChange = { onUpdateField(ScheduleCourseField.KELAS, it) },
+                        )
+                        FormField(
+                            label = stringResource(R.string.schedule_field_ruang),
+                            value = state.ruang,
+                            onValueChange = { onUpdateField(ScheduleCourseField.RUANG, it) },
+                        )
+                        FormField(
+                            label = stringResource(R.string.schedule_field_dosen),
+                            value = state.dosen,
+                            onValueChange = { onUpdateField(ScheduleCourseField.DOSEN, it) },
+                        )
+                    }
+                }
+            }
+            item(key = "slots_header", contentType = "section") {
+                SectionHeader(title = stringResource(R.string.schedule_slots))
+            }
+            if (state.slots.isEmpty()) {
+                item(key = "slots_empty", contentType = "slots_empty") {
+                    EelmooCard {
+                        Text(
+                            text = stringResource(R.string.schedule_not_set),
+                            style = EelmooType.callout,
+                            color = colors.muted,
+                        )
+                    }
+                }
+            }
+            itemsIndexed(
+                items = state.slots,
+                key = { slotIndex, slot -> "slot-${slot.slotId ?: slotIndex}" },
+            ) { slotIndex, slot ->
+                SlotEditorCard(
+                    slot = slot,
+                    onUpdate = { onUpdateSlot(slotIndex, it) },
+                    onRemove = { onRemoveSlot(slotIndex) },
+                )
+            }
+            item(key = "add_slot", contentType = "action") {
+                EelmooSecondaryButton(
+                    text = stringResource(R.string.schedule_add_slot),
+                    onClick = onAddSlot,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            item(key = "save", contentType = "action") {
+                EelmooPrimaryButton(
+                    text = stringResource(R.string.schedule_save),
+                    onClick = onSave,
+                    enabled = !state.isSaving,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (!state.isNew) {
+                item(key = "delete", contentType = "action") {
+                    TextButton(
+                        onClick = { confirmDelete = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !state.isSaving,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.schedule_delete),
+                            style = EelmooType.calloutMedium,
+                            color = colors.error,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FormField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    keyboardType: KeyboardType = KeyboardType.Text,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+private fun SlotEditorCard(
+    slot: ScheduleSlotEditUi,
+    onUpdate: (ScheduleSlotEditUi) -> Unit,
+    onRemove: () -> Unit,
+) {
+    val colors = LocalEelmooColors.current
+    EelmooCard {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = stringResource(R.string.schedule_slots),
+                style = EelmooType.headline,
+                color = colors.ink,
+            )
+            TextButton(onClick = onRemove) {
+                Text(
+                    text = stringResource(R.string.schedule_remove_slot),
+                    style = EelmooType.subheadMedium,
+                    color = colors.error,
+                )
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        ScheduleDayPicker(
+            label = stringResource(R.string.schedule_day),
+            day = slot.dayOfWeek,
+            onSelect = { onUpdate(slot.copy(dayOfWeek = it)) },
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            ScheduleTimeButton(
+                label = stringResource(R.string.schedule_start),
+                minutes = slot.startMinutes,
+                modifier = Modifier.weight(1f),
+                onPick = { onUpdate(slot.copy(startMinutes = it)) },
+            )
+            ScheduleTimeButton(
+                label = stringResource(R.string.schedule_end),
+                minutes = slot.endMinutes,
+                modifier = Modifier.weight(1f),
+                onPick = { onUpdate(slot.copy(endMinutes = it)) },
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            value = slot.room,
+            onValueChange = { onUpdate(slot.copy(room = it)) },
+            label = { Text(stringResource(R.string.schedule_field_ruang)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+fun ScheduleDayPicker(
+    label: String,
+    day: Int?,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalEelmooColors.current
+    var expanded by remember { mutableStateOf(false) }
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(text = label, style = EelmooType.subhead, color = colors.muted)
+        Box(modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(
+                onClick = { expanded = true },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = day?.let(::dayLabel) ?: stringResource(R.string.schedule_day_empty),
+                    style = EelmooType.calloutMedium,
+                    color = colors.ink,
+                )
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                (1..7).forEach { value ->
+                    DropdownMenuItem(
+                        text = { Text(dayLabel(value), style = EelmooType.callout, color = colors.ink) },
+                        onClick = {
+                            expanded = false
+                            onSelect(value)
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ScheduleTimeButton(
+    label: String,
+    minutes: Int?,
+    onPick: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalEelmooColors.current
+    val context = LocalContext.current
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(text = label, style = EelmooType.subhead, color = colors.muted)
+        OutlinedButton(
+            onClick = {
+                TimePickerDialog(
+                    context,
+                    { _, hour, minute -> onPick(hour * 60 + minute) },
+                    (minutes ?: 480) / 60,
+                    (minutes ?: 480) % 60,
+                    true,
+                ).show()
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(
+                text = minutes?.let(::formatMinutes) ?: "--.--",
+                style = EelmooType.calloutMedium,
+                color = colors.ink,
+            )
+        }
+    }
+}
