@@ -899,7 +899,7 @@ object SiamikAutofillScript {
 
 **Moodle multi-tab prompt (user note):** On the same device, opening Ilmu2 in another tab triggers Moodle's "already logged in" prompt. Pressing Logout ends the session; pressing Cancel keeps it. Portal injection must detect this prompt and automatically choose **Cancel/keep session** (never Logout); verify on device in Task 10.
 
-- [ ] **Step 1: Write failing unit tests**
+- [x] **Step 1: Write failing unit tests**
 
 `PortalOriginGuardTest`:
 ```kotlin
@@ -914,12 +914,12 @@ object SiamikAutofillScript {
 @Test fun setsValuesDispatchesEventsFocusesCaptchaAndNeverSubmits() { /* contains dispatchEvent(input), dispatchEvent(change), selector constant focus, no requestSubmit/form.submit */ }
 @Test fun nonceGuardPreventsReplayOverwrite() { /* same nonce -> no-op branch; different nonce -> writes */ }
 ```
-- [ ] **Step 2: Run tests to confirm red**
+- [x] **Step 2: Run tests to confirm red**
 
 Run: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.portal.*'`
 Expected: FAIL.
 
-- [ ] **Step 3: Implement guard, validator, bridge, script builder, assets**
+- [x] **Step 3: Implement guard, validator, bridge, script builder, assets**
 
 Implement pure classes first; then asset JS/CSS. Use `node --check` on each JS asset:
 ```bash
@@ -928,7 +928,7 @@ node --check app/src/main/assets/portal/siamik_extract.js
 ```
 Expected: exit 0. Then implement `PortalWebView`, `PortalScreen`, `PortalViewModel`, consent. Use actual DOM IDs from live pages; if not available, keep selector map in one Kotlin/JS constant and document it in status for Planner verification.
 
-- [ ] **Step 4: Run unit tests and build**
+- [x] **Step 4: Run unit tests and build**
 
 Run:
 ```bash
@@ -937,7 +937,7 @@ Run:
 ```
 Expected: PASS.
 
-- [ ] **Step 5: Device smoke with manual login**
+- [x] **Step 5: Device smoke with manual login**
 
 Install on device; open Portal; verify consent appears; log in manually via scrcpy (CAPTCHA human); verify:
 - SIAMIK KRS extraction opens confirmation with rows and no auto-save.
