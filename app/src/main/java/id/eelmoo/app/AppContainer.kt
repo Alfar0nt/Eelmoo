@@ -3,6 +3,9 @@ package id.eelmoo.app
 import android.content.Context
 import id.eelmoo.app.core.network.AndroidConnectivityObserver
 import id.eelmoo.app.core.network.ConnectivityObserver
+import id.eelmoo.app.core.notifications.NotificationPublisher
+import id.eelmoo.app.core.notifications.ReminderScheduler
+import id.eelmoo.app.core.notifications.WorkManagerReminderScheduler
 import id.eelmoo.app.core.security.TinkCredentialCipher
 import id.eelmoo.app.data.AppDatabase
 import id.eelmoo.app.data.repository.AnnouncementRepository
@@ -47,4 +50,6 @@ class AppContainer(context: Context) {
     val connectivityObserver: ConnectivityObserver = AndroidConnectivityObserver(appContext)
     val krsDraftStore: KrsDraftStore = KrsDraftStore()
     val profileDraftStore: ProfileDraftStore = ProfileDraftStore()
+    val notificationPublisher: NotificationPublisher by lazy { NotificationPublisher(appContext) }
+    val reminderScheduler: ReminderScheduler by lazy { WorkManagerReminderScheduler(appContext) }
 }

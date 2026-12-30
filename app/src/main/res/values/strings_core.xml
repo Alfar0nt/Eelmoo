@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notif_channel_kelas">Pengingat Kelas</string>
+    <string name="notif_channel_kelas_desc">Pengingat sebelum kelas dimulai</string>
+    <string name="notif_channel_tenggat">Tenggat Tugas</string>
+    <string name="notif_channel_tenggat_desc">Pengingat dan peringatan tenggat tugas</string>
+    <string name="notif_channel_pengumuman">Pengumuman &amp; Pembaruan</string>
+    <string name="notif_channel_pengumuman_desc">Pengumuman dan pembaruan aplikasi</string>
+    <string name="notif_class_title">Pengingat Kelas</string>
+    <string name="notif_class_body">%1$s dimulai pukul %2$s di %3$s</string>
+    <string name="notif_class_body_no_room">%1$s dimulai pukul %2$s</string>
+    <string name="notif_deadline_title">Tenggat Tugas</string>
+    <string name="notif_deadline_body">%1$s jatuh tempo %2$s</string>
+    <string name="notif_overdue_title">Tenggat Terlambat</string>
+    <string name="notif_overdue_body">%1$s sudah melewati tenggat</string>
+    <string name="widget_name">Eelmoo</string>
+    <string name="widget_no_class">Tidak ada kelas lagi hari ini</string>
+    <string name="widget_no_deadline">Tidak ada tenggat terdekat</string>
+    <string name="widget_overdue">Terlambat</string>
+    <string name="widget_next_class">Kelas berikutnya</string>
+    <string name="widget_nearest_deadline">Tenggat terdekat</string>
+    <string name="work_class_reminder">pengingat-kelas</string>
+    <string name="work_deadline_reminder">pengingat-tenggat</string>
+    <string name="work_periodic_safety">eelmoo-periodic-safety</string>
+</resources>

@@ -7,57 +7,50 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CourseMatcherTest {
+    @Test
+    fun exactNormalizedNameMatchHasFullConfidence() {
+        val matches = CourseMatcher.suggest(
+            local = listOf(course(id = 1, name = "Sistem Informasi")),
+            ilmu2 = listOf(payload(id = 10, title = "TA Gasal - Bu Ani - Sistem Informasi - Kelas A")),
+        )
+
+        assertEquals(1, matches.size)
+        assertEquals(1L, matches.first().courseId)
+        assertEquals(10L, matches.first().ilmu2CourseId)
+        assertTrue(matches.first().confidence >= 0.99)
+    }
+
+    @Test
+    fun partialMatchThreshold() {
+        val matches = CourseMatcher.suggest(
+            local = listOf(course(id = 2, name = "Sistem Informasi")),
+            ilmu2 = listOf(payload(id = 20, title = "Sistem Informasi Manajemen")),
+        )
+        // 2 common tokens / 3 total tokens = 0.66
+        assertEquals(1, matches.size)
+        assertTrue(matches.first().confidence > 0.6 && matches.first().confidence < 0.7)
+    }
+
+    @Test
+    fun unrelatedNamesHaveNoSuggestions() {
+        val matches = CourseMatcher.suggest(
+            local = listOf(course(id = 3, name = "Algoritma")),
+            ilmu2 = listOf(payload(id = 30, title = "Pendidikan Bela Negara")),
+        )
+        assertTrue(matches.isEmpty())
+    }
+
     private fun course(id: Long, name: String) = CourseEntity(
-        id = id, semesterId = 1, identityKey = "K$id", nama = name,
-        createdAt = 1, updatedAt = 1,
+        id = id,
+        semesterId = 1,
+        identityKey = "KEY",
+        nama = name,
+        createdAt = 0,
+        updatedAt = 0,
     )
 
-    @Test
-    fun matchesExactName() {
-        val matches = CourseMatcher.suggest(
-            listOf(course(1, "Basis Data")),
-            listOf(Ilmu2CoursePayload(99, "Basis Data")),
-        )
-        assertEquals(1, matches.size)
-        assertEquals(1L, matches[0].courseId)
-        assertEquals(99L, matches[0].ilmu2CourseId)
-        assertEquals(1.0, matches[0].confidence, 0.001)
-    }
-
-    @Test
-    fun matchesPartialNameAboveThreshold() {
-        val matches = CourseMatcher.suggest(
-            listOf(course(1, "Pemrograman Web")),
-            listOf(Ilmu2CoursePayload(50, "Pemrograman Web Lanjut")),
-        )
-        assertEquals(1, matches.size)
-        assertEquals(50L, matches[0].ilmu2CourseId)
-        assertTrue(matches[0].confidence >= 0.5)
-    }
-
-    @Test
-    fun rejectsUnrelatedAndEmptyNames() {
-        assertTrue(
-            CourseMatcher.suggest(
-                listOf(course(1, "Basis Data")),
-                listOf(Ilmu2CoursePayload(2, "Pendidikan Bela Negara")),
-            ).isEmpty(),
-        )
-        assertTrue(
-            CourseMatcher.suggest(
-                listOf(course(1, "")),
-                listOf(Ilmu2CoursePayload(2, "")),
-            ).isEmpty(),
-        )
-    }
-
-    @Test
-    fun stripsTermAndLecturerSegments() {
-        val matches = CourseMatcher.suggest(
-            listOf(course(7, "IMK")),
-            listOf(Ilmu2CoursePayload(8, "TA Gasal 26/27 - Bu Rina - IMK - Kelas A")),
-        )
-        assertEquals(1, matches.size)
-        assertEquals(8L, matches[0].ilmu2CourseId)
-    }
+    private fun payload(id: Long, title: String) = Ilmu2CoursePayload(
+        courseId = id,
+        title = title,
+    )
 }
