@@ -34,12 +34,16 @@ class AnnouncementRepositoryImpl(private val db: AppDatabase) : AnnouncementRepo
         val fresh = mutableListOf<AnnouncementEntity>()
 
         items.forEach { item ->
+            if (item.id.isBlank()) return@forEach
             if (item.expiresAt != null && item.expiresAt <= now) return@forEach
             val existing = dao.getById(item.id)
             if (existing == null) {
-                val inserted = dao.insertIgnore(item.copy(notified = false))
+                val pending = if (hasValidAction(item)) PromptState.PENDING else PromptState.NONE
+                val inserted = dao.insertIgnore(
+                    item.copy(notified = true, promptState = pending),
+                )
                 if (inserted != -1L) {
-                    fresh += item.copy(notified = false)
+                    fresh += item.copy(notified = true, promptState = pending)
                 }
             } else {
                 dao.update(

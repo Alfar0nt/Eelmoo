@@ -1,0 +1,236 @@
+package id.eelmoo.app.ui.home
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import id.eelmoo.app.AppContainer
+import id.eelmoo.app.R
+import id.eelmoo.app.ui.components.EelmooCard
+import id.eelmoo.app.ui.components.EelmooIcon
+import id.eelmoo.app.ui.components.EelmooIconButton
+import id.eelmoo.app.ui.components.EelmooLargeTitle
+import id.eelmoo.app.ui.components.EelmooPrimaryButton
+import id.eelmoo.app.ui.components.EelmooSecondaryButton
+import id.eelmoo.app.ui.components.EmptyState
+import id.eelmoo.app.ui.components.SectionHeader
+import id.eelmoo.app.ui.components.StatusPill
+import id.eelmoo.app.ui.components.StatusTone
+import id.eelmoo.app.ui.theme.EelmooType
+import id.eelmoo.app.ui.theme.LocalEelmooColors
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+@Composable
+fun BerandaRoute(
+    container: AppContainer,
+    onOpenSettings: () -> Unit,
+    onOpenJadwal: () -> Unit,
+    onOpenAkademik: () -> Unit,
+    viewModel: BerandaViewModel = viewModel(factory = BerandaViewModel.factory(container)),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    BerandaScreen(
+        state = state,
+        onMarkDone = viewModel::setDeadlineDone,
+        onRefresh = viewModel::refresh,
+        onOpenSettings = onOpenSettings,
+        onOpenJadwal = onOpenJadwal,
+        onOpenAkademik = onOpenAkademik,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BerandaScreen(
+    state: BerandaUiState,
+    onMarkDone: (Long, Boolean) -> Unit,
+    onRefresh: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenJadwal: () -> Unit,
+    onOpenAkademik: () -> Unit,
+) {
+    val colors = LocalEelmooColors.current
+    val dateLabel = remember {
+        DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.forLanguageTag("id-ID"))
+            .format(LocalDate.now())
+    }
+    PullToRefreshBox(
+        isRefreshing = state.isRefreshing,
+        onRefresh = onRefresh,
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            item(key = "header", contentType = "header") {
+                EelmooLargeTitle(
+                    title = stringResource(R.string.beranda_title),
+                    subtitle = dateLabel,
+                    trailing = {
+                        EelmooIconButton(
+                            icon = EelmooIcon.SETTINGS,
+                            contentDescription = stringResource(R.string.beranda_settings_desc),
+                            tint = colors.accent,
+                            onClick = onOpenSettings,
+                        )
+                    },
+                )
+            }
+
+            if (state.profilePrompt) {
+                item(key = "profile_prompt", contentType = "profile_prompt") {
+                    EelmooCard {
+                        Text(
+                            text = stringResource(R.string.beranda_profile_prompt_title),
+                            style = EelmooType.headline,
+                            color = colors.ink,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(R.string.beranda_profile_prompt_body),
+                            style = EelmooType.callout,
+                            color = colors.muted,
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        EelmooSecondaryButton(
+                            text = stringResource(R.string.beranda_profile_prompt_action),
+                            onClick = onOpenAkademik,
+                        )
+                    }
+                }
+            }
+
+            item(key = "next_class_header", contentType = "section") {
+                SectionHeader(title = stringResource(R.string.beranda_next_class))
+            }
+            item(key = "next_class", contentType = "next_class") {
+                val next = state.nextClass
+                EelmooCard {
+                    if (next != null) {
+                        Text(
+                            text = next.timeLabel,
+                            style = EelmooType.bigTime,
+                            color = colors.accent,
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            text = next.courseName,
+                            style = EelmooType.headline,
+                            color = colors.ink,
+                        )
+                        if (next.room.isNotBlank()) {
+                            Text(
+                                text = stringResource(R.string.beranda_room, next.room),
+                                style = EelmooType.subhead,
+                                color = colors.muted,
+                                modifier = Modifier.padding(top = 2.dp),
+                            )
+                        }
+                    } else {
+                        EmptyState(
+                            title = stringResource(R.string.beranda_no_class_today),
+                            actionLabel = stringResource(R.string.beranda_view_schedule),
+                            onAction = onOpenJadwal,
+                        )
+                    }
+                }
+            }
+
+            item(key = "deadline_header", contentType = "section") {
+                SectionHeader(title = stringResource(R.string.beranda_nearest_deadline))
+            }
+            item(key = "deadline", contentType = "deadline") {
+                val deadline = state.nearestDeadline
+                EelmooCard {
+                    if (deadline != null) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = deadline.title,
+                                style = EelmooType.headline,
+                                color = colors.ink,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (deadline.overdue) {
+                                StatusPill(
+                                    text = stringResource(R.string.beranda_overdue),
+                                    tone = StatusTone.ERROR,
+                                )
+                            }
+                        }
+                        Text(
+                            text = deadline.dueLabel,
+                            style = EelmooType.subhead,
+                            color = if (deadline.overdue) colors.error else colors.muted,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        EelmooSecondaryButton(
+                            text = stringResource(R.string.beranda_mark_done),
+                            onClick = { onMarkDone(deadline.id, true) },
+                        )
+                    } else {
+                        EmptyState(title = stringResource(R.string.beranda_no_deadline))
+                    }
+                }
+            }
+
+            item(key = "announcements_header", contentType = "section") {
+                SectionHeader(title = stringResource(R.string.beranda_announcements))
+            }
+            if (state.announcements.isEmpty()) {
+                item(key = "announcements_empty", contentType = "announcement_empty") {
+                    EelmooCard {
+                        EmptyState(title = stringResource(R.string.beranda_no_announcements))
+                    }
+                }
+            } else {
+                items(
+                    items = state.announcements,
+                    key = { it.id },
+                    contentType = { "announcement" },
+                ) { announcement ->
+                    EelmooCard {
+                        Text(
+                            text = announcement.title,
+                            style = EelmooType.headline,
+                            color = colors.ink,
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = announcement.body,
+                            style = EelmooType.callout,
+                            color = colors.muted,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

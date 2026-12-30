@@ -1,0 +1,362 @@
+package id.eelmoo.app.ui.portal
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import id.eelmoo.app.AppContainer
+import id.eelmoo.app.data.krs.LecturerExtractor
+import id.eelmoo.app.data.prefs.SecureCredentialStore
+import id.eelmoo.app.data.prefs.SettingsRepository
+import id.eelmoo.app.data.repository.CourseRepository
+import id.eelmoo.app.data.repository.Ilmu2SyncRepository
+import id.eelmoo.app.data.repository.KrsDraftStore
+import id.eelmoo.app.data.repository.ProfileDraftStore
+import id.eelmoo.app.data.repository.SemesterRepository
+import id.eelmoo.app.domain.model.Ilmu2CoursePayload
+import id.eelmoo.app.domain.model.Ilmu2DeadlinePayload
+import id.eelmoo.app.domain.model.KrsCourseRow
+import id.eelmoo.app.domain.model.KrsHeader
+import id.eelmoo.app.domain.model.KrsImportDraft
+import id.eelmoo.app.domain.model.SiamikProfilePayload
+import id.eelmoo.app.portal.Ilmu2CoursesPayload
+import id.eelmoo.app.portal.Ilmu2DeadlinesPayload
+import id.eelmoo.app.portal.PayloadType
+import id.eelmoo.app.portal.PortalOriginGuard
+import id.eelmoo.app.portal.PortalPayload
+import id.eelmoo.app.portal.PortalTab
+import id.eelmoo.app.portal.SiamikAutofillScript
+import id.eelmoo.app.portal.SiamikKrsPayload
+import id.eelmoo.app.portal.SiamikProfilePayloadDto
+import id.eelmoo.app.portal.SyncErrorPayload
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.Json
+
+class PortalViewModel(
+    private val settingsRepository: SettingsRepository,
+    private val credentialStore: SecureCredentialStore,
+    private val courseRepository: CourseRepository,
+    private val semesterRepository: SemesterRepository,
+    private val ilmu2SyncRepository: Ilmu2SyncRepository,
+    private val krsDraftStore: KrsDraftStore,
+    private val profileDraftStore: ProfileDraftStore,
+    initialRequest: PortalRequest = PortalRequest.NONE,
+    private val nowProvider: () -> Long = { System.currentTimeMillis() },
+) : ViewModel() {
+    private val json = Json { ignoreUnknownKeys = true }
+    private val syncMutex = Mutex()
+    private val _uiState = MutableStateFlow(PortalUiState())
+    val uiState: StateFlow<PortalUiState> = _uiState.asStateFlow()
+    private var pendingRemember = false
+
+    init {
+        viewModelScope.launch {
+            settingsRepository.consentNeverShowAgain.collect { never ->
+                _uiState.update {
+                    it.copy(
+                        consentNeverShowAgain = never,
+                        consentAccepted = it.consentAccepted || never,
+                        showConsent = if (never) false else it.showConsent,
+                    )
+                }
+            }
+        }
+        viewModelScope.launch {
+            settingsRepository.siamikAutofillEnabled.collect { enabled ->
+                _uiState.update { it.copy(autofillEnabled = enabled) }
+            }
+        }
+        viewModelScope.launch {
+            credentialStore.hasCredentials.collect { has ->
+                _uiState.update { it.copy(hasCredentials = has) }
+            }
+        }
+        if (initialRequest != PortalRequest.NONE) selectRequest(initialRequest)
+    }
+
+    fun selectTab(tab: PortalTab) {
+        val url = if (tab == PortalTab.ILMU2) PortalUrls.ILMU2_HOME else PortalUrls.SIAMIK_HOME
+        _uiState.update {
+            it.copy(
+                tab = tab,
+                request = PortalRequest.NONE,
+                startUrl = url,
+                urlToken = it.urlToken + 1,
+                showConsent = it.showConsent || (tab == PortalTab.SIAMIK && !it.consentAccepted),
+                error = null,
+            )
+        }
+    }
+
+    fun syncIlmu2() {
+        _uiState.update {
+            it.copy(
+                tab = PortalTab.ILMU2,
+                request = PortalRequest.NONE,
+                startUrl = PortalUrls.ILMU2_HOME,
+                urlToken = it.urlToken + 1,
+                error = null,
+            )
+        }
+    }
+
+    fun requestKrs() = selectRequest(PortalRequest.KRS)
+
+    fun requestProfile() = selectRequest(PortalRequest.PROFILE)
+
+    private fun selectRequest(request: PortalRequest) {
+        val url = when (request) {
+            PortalRequest.KRS -> PortalUrls.SIAMIK_KRS
+            PortalRequest.PROFILE -> PortalUrls.SIAMIK_PROFILE
+            PortalRequest.NONE -> PortalUrls.SIAMIK_HOME
+        }
+        _uiState.update {
+            it.copy(
+                tab = PortalTab.SIAMIK,
+                request = request,
+                startUrl = url,
+                urlToken = it.urlToken + 1,
+                showConsent = it.showConsent || (request != PortalRequest.NONE && !it.consentAccepted),
+                error = null,
+            )
+        }
+    }
+
+    fun refresh() {
+        _uiState.update { it.copy(reloadSignal = it.reloadSignal + 1, error = null) }
+    }
+
+    fun dismissError() {
+        _uiState.update { it.copy(error = null) }
+    }
+
+    fun dismissZeroIlmu2Hint() {
+        _uiState.update { it.copy(zeroIlmu2Hint = false) }
+    }
+
+    fun consumeKrsReady() {
+        _uiState.update { it.copy(krsReady = false, request = PortalRequest.NONE) }
+    }
+
+    fun consumeProfileReady() {
+        _uiState.update { it.copy(profileReady = false, request = PortalRequest.NONE) }
+    }
+
+    fun requestRemember() {
+        if (_uiState.value.autofillEnabled) {
+            viewModelScope.launch {
+                credentialStore.clear()
+                settingsRepository.setSiamikAutofillEnabled(false)
+            }
+            return
+        }
+        if (!_uiState.value.consentAccepted) {
+            pendingRemember = true
+            _uiState.update { it.copy(showConsent = true) }
+        } else {
+            _uiState.update { it.copy(showCredentialDialog = true) }
+        }
+    }
+
+    fun acceptConsent(neverShowAgain: Boolean) {
+        if (neverShowAgain) {
+            viewModelScope.launch { settingsRepository.setConsentNeverShowAgain(true) }
+        }
+        val openCredentials = pendingRemember
+        pendingRemember = false
+        _uiState.update {
+            it.copy(
+                consentAccepted = true,
+                showConsent = false,
+                consentNeverShowAgain = it.consentNeverShowAgain || neverShowAgain,
+                showCredentialDialog = openCredentials,
+            )
+        }
+    }
+
+    fun declineConsent() {
+        pendingRemember = false
+        _uiState.update { it.copy(showConsent = false, showCredentialDialog = false) }
+    }
+
+    fun dismissCredentialDialog() {
+        _uiState.update { it.copy(showCredentialDialog = false) }
+    }
+
+    fun saveCredentials(npm: String, password: String) {
+        if (!_uiState.value.consentAccepted || npm.isBlank() || password.isBlank()) return
+        viewModelScope.launch {
+            credentialStore.save(npm.trim(), password)
+            settingsRepository.setSiamikAutofillEnabled(true)
+            _uiState.update { it.copy(showCredentialDialog = false, autofillEnabled = true) }
+        }
+    }
+
+    fun onPageVisited(url: String?) {
+        if (url == null) return
+        val state = _uiState.value
+        if (state.request != PortalRequest.KRS && state.request != PortalRequest.PROFILE) return
+        val expectedPath = when (state.request) {
+            PortalRequest.KRS -> PortalOriginGuard.SIAMIK_KRS_PATH
+            PortalRequest.PROFILE -> PortalOriginGuard.SIAMIK_PROFILE_PATH
+            PortalRequest.NONE -> return
+        }
+        if (!PortalOriginGuard.isSiamikPath(url, expectedPath)) {
+            _uiState.update { it.copy(error = "Silakan login ke SIAMIK terlebih dahulu.") }
+        }
+    }
+
+    fun onWebError(message: String) {
+        _uiState.update { it.copy(error = message) }
+    }
+
+    suspend fun autofillScriptFor(url: String?, nonce: String): String? {
+        val state = _uiState.value
+        if (!state.consentAccepted || !state.autofillEnabled) return null
+        if (!PortalOriginGuard.isSiamikLogin(url)) return null
+        val credentials = credentialStore.read() ?: return null
+        return SiamikAutofillScript.build(credentials.first, credentials.second, nonce)
+    }
+
+    fun onPayload(payload: PortalPayload) {
+        viewModelScope.launch {
+            runCatching {
+                when (payload.type) {
+                    PayloadType.ILMU2_COURSES -> handleCourses(payload)
+                    PayloadType.ILMU2_DEADLINES -> handleDeadlines(payload)
+                    PayloadType.SIAMIK_KRS -> handleKrs(payload)
+                    PayloadType.SIAMIK_PROFILE -> handleProfile(payload)
+                    PayloadType.SYNC_ERROR -> {
+                        val error = json.decodeFromString<SyncErrorPayload>(payload.json)
+                        _uiState.update { it.copy(error = error.message) }
+                    }
+                }
+            }.onFailure {
+                _uiState.update { it.copy(error = "Portal gagal memproses data.") }
+            }
+        }
+    }
+
+    private suspend fun handleCourses(payload: PortalPayload) {
+        syncMutex.withLock {
+            val courses = json.decodeFromString<Ilmu2CoursesPayload>(payload.json).courses
+            val semester = semesterRepository.getActive()
+                ?: semesterRepository.ensureInitial(nowProvider())
+            val mapped = courses.map {
+                Ilmu2CoursePayload(
+                    courseId = it.id,
+                    title = it.title,
+                    lecturer = LecturerExtractor.extractLecturer(it.title),
+                )
+            }
+            ilmu2SyncRepository.applyCourses(semester.id, mapped)
+            val local = courseRepository.observeCourses(semester.id).first()
+            _uiState.update {
+                it.copy(
+                    zeroIlmu2Hint = mapped.isEmpty() && local.isNotEmpty(),
+                    lastSyncLabel = "Sinkron terakhir ${clock(nowProvider())}",
+                    error = null,
+                )
+            }
+        }
+    }
+
+    private suspend fun handleDeadlines(payload: PortalPayload) {
+        syncMutex.withLock {
+            val deadlines = json.decodeFromString<Ilmu2DeadlinesPayload>(payload.json).deadlines
+            val semester = semesterRepository.getActive()
+                ?: semesterRepository.ensureInitial(nowProvider())
+            ilmu2SyncRepository.applyDeadlines(
+                semester.id,
+                deadlines.map {
+                    val dueAt = if (it.timestart < 100_000_000_000L) it.timestart * 1000 else it.timestart
+                    Ilmu2DeadlinePayload(
+                        externalId = it.id,
+                        title = it.title,
+                        dueAt = dueAt,
+                        component = it.component,
+                        eventType = it.eventtype,
+                        url = it.url,
+                        courseId = it.courseId,
+                        courseName = it.courseName,
+                    )
+                },
+            )
+        }
+    }
+
+    private suspend fun handleKrs(payload: PortalPayload) {
+        val rows = json.decodeFromString<SiamikKrsPayload>(payload.json).rows
+        krsDraftStore.set(
+            KrsImportDraft(
+                rows = rows.map {
+                    KrsCourseRow(
+                        kode = it.kode,
+                        nama = it.nama,
+                        sks = it.sks,
+                        kelas = it.kelas,
+                        ruang = it.ruang,
+                    )
+                },
+                header = KrsHeader(),
+            ),
+        )
+        _uiState.update {
+            it.copy(
+                krsReady = it.request == PortalRequest.KRS,
+                error = null,
+            )
+        }
+    }
+
+    private suspend fun handleProfile(payload: PortalPayload) {
+        val profile = json.decodeFromString<SiamikProfilePayloadDto>(payload.json)
+        profileDraftStore.set(
+            SiamikProfilePayload(
+                nama = profile.nama,
+                npm = profile.npm,
+                prodi = profile.prodi,
+            ),
+        )
+        _uiState.update {
+            it.copy(
+                profileReady = it.request == PortalRequest.PROFILE,
+                error = null,
+            )
+        }
+    }
+
+    private fun clock(now: Long): String =
+        Instant.ofEpochMilli(now)
+            .atZone(ZoneId.systemDefault())
+            .format(DateTimeFormatter.ofPattern("HH.mm", Locale.forLanguageTag("id-ID")))
+
+    companion object {
+        fun factory(
+            container: AppContainer,
+            initialRequest: PortalRequest = PortalRequest.NONE,
+        ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T = PortalViewModel(
+                settingsRepository = container.settingsRepository,
+                credentialStore = container.credentialStore,
+                courseRepository = container.courseRepository,
+                semesterRepository = container.semesterRepository,
+                ilmu2SyncRepository = container.ilmu2SyncRepository,
+                krsDraftStore = container.krsDraftStore,
+                profileDraftStore = container.profileDraftStore,
+                initialRequest = initialRequest,
+            ) as T
+        }
+    }
+}

@@ -8,6 +8,8 @@ import id.eelmoo.app.core.notifications.ReminderScheduler
 import id.eelmoo.app.core.notifications.WorkManagerReminderScheduler
 import id.eelmoo.app.core.security.TinkCredentialCipher
 import id.eelmoo.app.data.AppDatabase
+import id.eelmoo.app.data.krs.AndroidKrsOcrExtractor
+import id.eelmoo.app.data.krs.KrsOcrExtractor
 import id.eelmoo.app.data.repository.AnnouncementRepository
 import id.eelmoo.app.data.repository.AnnouncementRepositoryImpl
 import id.eelmoo.app.data.repository.CourseRepository
@@ -29,6 +31,12 @@ import id.eelmoo.app.data.prefs.SecureCredentialStoreImpl
 import id.eelmoo.app.data.prefs.SettingsRepository
 import id.eelmoo.app.data.prefs.SettingsRepositoryImpl
 import id.eelmoo.app.data.prefs.SettingsStore
+import id.eelmoo.app.data.remote.RemoteDataClient
+import id.eelmoo.app.data.remote.RemoteDataSource
+import id.eelmoo.app.data.repository.RemoteSyncRepository
+import id.eelmoo.app.data.repository.UpdateRepository
+import java.util.concurrent.TimeUnit
+import okhttp3.OkHttpClient
 
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
@@ -50,6 +58,28 @@ class AppContainer(context: Context) {
     val connectivityObserver: ConnectivityObserver = AndroidConnectivityObserver(appContext)
     val krsDraftStore: KrsDraftStore = KrsDraftStore()
     val profileDraftStore: ProfileDraftStore = ProfileDraftStore()
+    val krsOcrExtractor: KrsOcrExtractor by lazy { AndroidKrsOcrExtractor(appContext) }
     val notificationPublisher: NotificationPublisher by lazy { NotificationPublisher(appContext) }
     val reminderScheduler: ReminderScheduler by lazy { WorkManagerReminderScheduler(appContext) }
+    val updateRepository: UpdateRepository by lazy { UpdateRepository(database.appMetaDao()) }
+    val remoteDataSource: RemoteDataSource by lazy {
+        RemoteDataClient(
+            OkHttpClient.Builder()
+                .connectTimeout(10, TimeUnit.SECONDS)
+                .readTimeout(15, TimeUnit.SECONDS)
+                .followRedirects(false)
+                .build(),
+            baseUrl = id.eelmoo.app.data.remote.RemoteConfig.BASE_URL,
+        )
+    }
+    val remoteSyncRepository: RemoteSyncRepository by lazy {
+        RemoteSyncRepository(
+            client = remoteDataSource,
+            announcementRepository = announcementRepository,
+            roadmapDao = database.roadmapDao(),
+            settings = settingsRepository,
+            notifier = notificationPublisher,
+            updateRepository = updateRepository,
+        )
+    }
 }

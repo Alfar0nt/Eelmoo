@@ -1,0 +1,59 @@
+:root {
+  --eelmoo-bg: #f2f2f7;
+  --eelmoo-surface: #ffffff;
+  --eelmoo-ink: #1c1c1e;
+  --eelmoo-muted: #6c6c70;
+  --eelmoo-accent: #ad5f00;
+  --eelmoo-line: #d1d1d6;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --eelmoo-bg: #000000;
+    --eelmoo-surface: #1c1c1e;
+    --eelmoo-ink: #f5f5f7;
+    --eelmoo-muted: #a1a1a6;
+    --eelmoo-accent: #ff9f0a;
+    --eelmoo-line: #38383a;
+  }
+}
+
+html, body {
+  max-width: 100% !important;
+  overflow-x: hidden !important;
+  background: var(--eelmoo-bg) !important;
+  color: var(--eelmoo-ink) !important;
+}
+
+body {
+  margin: 0 !important;
+  padding: 12px !important;
+  font-family: Roboto, system-ui, sans-serif !important;
+}
+
+table {
+  width: 100% !important;
+  max-width: 100% !important;
+  table-layout: fixed !important;
+  border-collapse: collapse !important;
+  background: var(--eelmoo-surface) !important;
+}
+
+th, td {
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+  padding: 6px 4px !important;
+  font-size: 13px !important;
+  line-height: 1.35 !important;
+  border-color: var(--eelmoo-line) !important;
+  color: var(--eelmoo-ink) !important;
+}
+
+a {
+  color: var(--eelmoo-accent) !important;
+}
+
+img, input, select, textarea {
+  max-width: 100% !important;
+}

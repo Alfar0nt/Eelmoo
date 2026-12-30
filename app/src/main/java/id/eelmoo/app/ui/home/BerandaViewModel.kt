@@ -1,0 +1,158 @@
+package id.eelmoo.app.ui.home
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import id.eelmoo.app.AppContainer
+import id.eelmoo.app.core.network.ConnectivityObserver
+import id.eelmoo.app.core.notifications.ReminderScheduler
+import id.eelmoo.app.data.entity.AnnouncementEntity
+import id.eelmoo.app.data.entity.DeadlineEntity
+import id.eelmoo.app.data.entity.ProfileEntity
+import id.eelmoo.app.data.repository.AnnouncementRepository
+import id.eelmoo.app.data.repository.CourseRepository
+import id.eelmoo.app.data.repository.DeadlineRepository
+import id.eelmoo.app.data.repository.ProfileRepository
+import id.eelmoo.app.data.repository.SemesterRepository
+import id.eelmoo.app.domain.model.ScheduleItem
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class BerandaViewModel(
+    private val semesterRepository: SemesterRepository,
+    private val courseRepository: CourseRepository,
+    private val deadlineRepository: DeadlineRepository,
+    private val announcementRepository: AnnouncementRepository,
+    private val profileRepository: ProfileRepository,
+    private val connectivityObserver: ConnectivityObserver,
+    private val reminderScheduler: ReminderScheduler,
+    private val nowProvider: () -> Long = { System.currentTimeMillis() },
+    private val zone: ZoneId = ZoneId.systemDefault(),
+    private val refreshRemote: suspend () -> Unit = {},
+) : ViewModel() {
+    private val now = nowProvider()
+    private val refreshing = MutableStateFlow(false)
+
+    private val content: Flow<Content> = semesterRepository.observeActive().flatMapLatest { semester ->
+        val announcements = announcementRepository.observeVisible(now)
+        val profile = profileRepository.observeProfile()
+        if (semester == null) {
+            combine(announcements, profile) { items, user -> Content(null, null, items, user) }
+        } else {
+            combine(
+                courseRepository.observeWeeklySchedule(semester.id),
+                deadlineRepository.observeDeadlines(semester.id),
+                announcements,
+                profile,
+            ) { schedule, deadlines, items, user ->
+                Content(nextClass(schedule), nearestDeadline(deadlines), items, user)
+            }
+        }
+    }
+
+    val uiState: StateFlow<BerandaUiState> = combine(
+        content,
+        connectivityObserver.isOnline,
+        refreshing,
+    ) { base, online, refreshingNow ->
+        BerandaUiState(
+            nextClass = base.nextClass,
+            nearestDeadline = base.deadline,
+            announcements = base.announcements.map {
+                AnnouncementUi(it.id, it.title, it.body, it.publishedAt)
+            },
+            offline = !online,
+            profilePrompt = base.profile == null,
+            isRefreshing = refreshingNow,
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = BerandaUiState(),
+    )
+
+    fun setDeadlineDone(deadlineId: Long, done: Boolean) {
+        viewModelScope.launch {
+            deadlineRepository.setDone(deadlineId, done)
+            if (done) reminderScheduler.cancelForDeadline(deadlineId) else reminderScheduler.rebuildAll()
+        }
+    }
+
+    fun refresh() {
+        if (refreshing.value) return
+        refreshing.value = true
+        viewModelScope.launch {
+            runCatching { refreshRemote() }
+            refreshing.value = false
+        }
+    }
+
+    private fun nextClass(schedule: List<ScheduleItem>): NextClassUi? {
+        val local = Instant.ofEpochMilli(now).atZone(zone)
+        val today = local.dayOfWeek.value
+        val nowMinutes = local.hour * 60 + local.minute
+        return schedule
+            .filter { it.dayOfWeek == today && it.startMinutes > nowMinutes }
+            .minByOrNull { it.startMinutes }
+            ?.let {
+                NextClassUi(
+                    courseName = it.courseName,
+                    timeLabel = "${clock(it.startMinutes)}–${clock(it.endMinutes)}",
+                    room = it.room,
+                    startsAtMinutes = it.startMinutes,
+                )
+            }
+    }
+
+    private fun nearestDeadline(deadlines: List<DeadlineEntity>): DeadlineUi? =
+        deadlines
+            .filterNot { it.isDone }
+            .minByOrNull { it.dueAt }
+            ?.let {
+                DeadlineUi(
+                    id = it.id,
+                    title = it.title,
+                    dueLabel = Instant.ofEpochMilli(it.dueAt).atZone(zone).format(DUE_FORMAT),
+                    overdue = it.dueAt <= now,
+                )
+            }
+
+    private fun clock(minutes: Int): String = String.format(Locale.US, "%02d.%02d", minutes / 60, minutes % 60)
+
+    private data class Content(
+        val nextClass: NextClassUi?,
+        val deadline: DeadlineUi?,
+        val announcements: List<AnnouncementEntity>,
+        val profile: ProfileEntity?,
+    )
+
+    companion object {
+        private val DUE_FORMAT = DateTimeFormatter.ofPattern("d MMM, HH.mm", Locale.forLanguageTag("id-ID"))
+
+        fun factory(container: AppContainer): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T = BerandaViewModel(
+                semesterRepository = container.semesterRepository,
+                courseRepository = container.courseRepository,
+                deadlineRepository = container.deadlineRepository,
+                announcementRepository = container.announcementRepository,
+                profileRepository = container.profileRepository,
+                connectivityObserver = container.connectivityObserver,
+                reminderScheduler = container.reminderScheduler,
+                refreshRemote = { container.remoteSyncRepository.refresh() },
+            ) as T
+        }
+    }
+}

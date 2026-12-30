@@ -9,7 +9,7 @@ Planner writes task ordering and integration notes. Workers edit only their own 
 - [x] Task 3 — Proto DataStore settings and Tink credential storage
 - [x] Task 4 — KRS parser/OCR, lecturer extractor, course matcher
 - [x] Task 5 — Notification channels, reminders, WorkManager, Glance widget
-- [ ] Task 6 — Remote JSON contracts, sync, updates/announcements/roadmap, daily work
+- [x] Task 6 — Remote JSON contracts, sync, updates/announcements/roadmap, daily work
 
 **Notes:** Task 1 complete on branch `worker/1-core` (no commit/push).
 
@@ -59,16 +59,80 @@ Planner writes task ordering and integration notes. Workers edit only their own 
 - Full: `./gradlew :app:testDebugUnitTest :app:assembleDebug` → `BUILD SUCCESSFUL` (log `/tmp/eelmoo-task5-full.log`).
 - Device `TOGQ9PRWPVGMDIL7`: APK installed; launched `id.eelmoo.app/.MainActivity`; `dumpsys notification` shows channels `kelas` (Pengingat Kelas, importance 4), `tenggat` (Tenggat Tugas, importance 4), `pengumuman` (Pengumuman & Pembaruan, importance 3); crash buffer empty. `dumpsys appwidget` shows `EelmooWidgetReceiver` provider registered. Widget placement on launcher still needs manual check (no automated launcher placement).
 
+**Task 6 complete** (Planner implemented directly; no push).
+
+- Added `RemoteConfig`, DTO/models, `RemoteJsonParser` (HTTPS-only updates, action allowlist, ISO timestamps), `RemoteDataClient` (OkHttp timeouts, HTTPS-only, no redirects, 256 KiB cap), `RemoteSyncRepository`, `UpdateRepository`, `RemoteRefreshWorker`, `PeriodicReminderWorker`, and `AppContainer`/`EelmooApp` wiring (24h network-constrained refresh, 12h reminder rebuild).
+- Updated `AnnouncementRepositoryImpl`: blank/expired ignored, new rows return once for notification, valid action sets `PENDING`, existing flags/state preserved. `RoadmapProdiMatcher` normalizes `Sistem Informasi` to `sistem-informasi`.
+- Scoped: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.data.remote.*'` → `BUILD SUCCESSFUL` (log `/tmp/eelmoo-task6.log`).
+- Full: `./gradlew :app:testDebugUnitTest :app:assembleDebug` → `BUILD SUCCESSFUL` (log `/tmp/eelmoo-task6-full.log`).
+- Device `TOGQ9PRWPVGMDIL7`: APK installed and launched without crash; WorkManager SystemJobService jobs present in `dumpsys jobscheduler`. Phone has no active network (`Wifi is not connected`), so live remote fetch remains unverified; parser/client rejection tests pass offline.
+- Risk: `RemoteDataClient.remoteFetch` is tested for rejecting HTTP; HTTPS success path not tested against a real/TLS MockWebServer. `roadmapCount` counts prodi entries.
+
 ## Worker 2
 
 - [x] Task 0 — FigCraft UI prototype (design gate, no wiring)
-- [ ] Task 7 — Design system, theme, navigation shell, Beranda, settings, offline banner
-- [ ] Task 8 — Spike 0: Ilmu2 Google SSO on real WebView
-- [ ] Task 9 — Jadwal, weekly schedule editing, KRS import confirmation, pairing UI
-- [ ] Task 10 — Portal WebView, origin guard, bridge, injection, autofill, extraction
+- [x] Task 7 — Design system, theme, navigation shell, Beranda, settings, offline banner
+- [x] Task 8 — Spike 0: Ilmu2 Google SSO on real WebView
+- [x] Task 9 — Jadwal, weekly schedule editing, KRS import confirmation, pairing UI
+- [x] Task 10 — Portal WebView, origin guard, bridge, injection, autofill, extraction
 - [ ] Task 11 — Akademik: profile, semester wizard/archive, announcements, updates, roadmap
 
 **Notes:** Task 0 complete; user rejected the first prototype and selected direction **B — Malam** with a complete light mode. Final reference: `design/eelmoo-ui-b/eelmoo-ui-b.figcraft` (pages `B — Malam` + `B — Terang`, 9 frames each, 390×844), `design/eelmoo-ui-b/screens/*.png` (18 exports), `design/eelmoo-ui-b/tokens.md`, `design/eelmoo-ui-b/README.md`. Screens: Beranda, Jadwal, Portal, Akademik, Profil, Impor KRS, Semester Wizard, Pengumuman popup, Pengaturan & Izin. Uses Android system font Roboto, dark true-black + amber accent, light system-gray + darker amber accent, grouped surfaces, sentence-case section labels, no UI wiring. Earlier `design/eelmoo-ui-prototype/` and `design/eelmoo-ui-options/` remain historical only. No Compose/code files changed. Remaining risk: visual reference only; motion/translucency notes in tokens are implementation guidance, not wired.
+
+**Historical Task 8 — Spike 0 (network-blocked run, 18:18):** Added debug-only `app/src/debug/java/id/eelmoo/app/Spike0Activity.kt` and `app/src/debug/AndroidManifest.xml`; `./gradlew :app:assembleDebug` succeeded; installed debug APK on `TOGQ9PRWPVGMDIL7` (`Success`); launched `id.eelmoo.app/.Spike0Activity`. Note: plan specified `exported=false`, but `adb shell am start` as uid 2000 fails with `SecurityException: ... not exported`; debug manifest uses `exported=true` (debug-only, no release impact) and launch succeeds. Device has no active network (`wlan0` DOWN / `Active default network: none`; ping `1.1.1.1`: `Network is unreachable`; Wi-Fi enabled but not connected). Logcat `EelmooSpike0` evidence captured:
+```
+12-30 18:18:07.660 30549 30549 I EelmooSpike0: spike-start url=https://ilmu2.upnjatim.ac.id/login/index.php
+12-30 18:18:07.947 30549 30549 I EelmooSpike0: page-start url=https://ilmu2.upnjatim.ac.id/login/index.php
+12-30 18:18:07.949 30549 30549 W EelmooSpike0: page-error error=-2 net::ERR_INTERNET_DISCONNECTED url=https://ilmu2.upnjatim.ac.id/login/index.php
+12-30 18:18:07.956 30549 30549 I EelmooSpike0: page-finish url=https://ilmu2.upnjatim.ac.id/login/index.php title=Webpage not available
+```
+HTTP status: not observed (document load failed before HTTP; no `onReceivedHttpError`). No credentials/cookies logged. This early run was superseded by the successful 18:57–18:58 and 20:07–20:10 runs above.
+
+**Task 8 — verified re-run (20:07–20:10):** Rebuilt debug APK (`./gradlew :app:assembleDebug` → `BUILD SUCCESSFUL`), reinstalled and relaunched `id.eelmoo.app/.Spike0Activity` on `TOGQ9PRWPVGMDIL7` with the phone online. User completed manual login via scrcpy. Captured logcat (`EelmooSpike0`):
+```
+12-30 20:07:40.133 18227 18227 I EelmooSpike0: spike-start url=https://ilmu2.upnjatim.ac.id/login/index.php
+12-30 20:07:46.776 18227 18227 I EelmooSpike0: page-start url=https://ilmu2.upnjatim.ac.id/login/index.php
+12-30 20:07:47.076 18227 18227 I EelmooSpike0: page-finish url=https://ilmu2.upnjatim.ac.id/login/index.php title=Log in to the site | Ilmu 2
+12-30 20:07:47.118 18227 18227 I EelmooSpike0: console[LOG] Starting Moodle session timeout warning. (https://ilmu2.upnjatim.ac.id/lib/requirejs.php/1731466171/core/first.js:1016)
+12-30 20:10:34.148 18227 18227 I EelmooSpike0: page-start url=https://ilmu2.upnjatim.ac.id/my/courses.php
+12-30 20:10:34.399 18227 18227 I EelmooSpike0: page-finish url=https://ilmu2.upnjatim.ac.id/my/courses.php title=My courses | Ilmu 2
+12-30 20:10:34.455 18227 18227 I EelmooSpike0: console[LOG] Starting Moodle session timeout warning. (https://ilmu2.upnjatim.ac.id/lib/requirejs.php/1731466171/core/first.js:1016)
+```
+Exact authenticated URL: `https://ilmu2.upnjatim.ac.id/my/courses.php`; page title: `My courses | Ilmu 2`; HTTP status: not exposed by WebView `onPageFinished` and no `onReceivedHttpError` was emitted; errors: none. Console message retained (Moodle session timeout warning). No credentials/cookies logged. Selected path: **WebView with default Android UA (Experiment 1)**, authenticated successfully; CAS fallback, Chrome-like UA override, and Custom Tabs fallback not needed, so Custom Tabs cookie isolation limitation does not apply. Task 8 DoD met; awaiting Planner confirmation before portal CSS polish.
+
+**Historical Task 8 — first manual login (18:57–18:58):** Relaunched `id.eelmoo.app/.Spike0Activity` on `TOGQ9PRWPVGMDIL7` with active network (`Active default network: 104`). Ilmu2 login page loaded: `page-finish url=https://ilmu2.upnjatim.ac.id/login/index.php title=Log in to the site | Ilmu 2`; console: `Starting Moodle session timeout warning.` User performed manual login via scrcpy in the default Android WebView UA. Authenticated landing evidence:
+```
+12-30 18:58:36.906 3030 3030 I EelmooSpike0: page-start url=https://ilmu2.upnjatim.ac.id/my/courses.php
+12-30 18:58:37.818 3030 3030 I EelmooSpike0: page-finish url=https://ilmu2.upnjatim.ac.id/my/courses.php title=My courses | Ilmu 2
+12-30 18:58:37.912 3030 3030 I EelmooSpike0: console[LOG] Starting Moodle session timeout warning. (https://ilmu2.upnjatim.ac.id/lib/requirejs.php/1731466171/core/first.js:1016)
+```
+No page-error/HTTP-error events occurred during login; no credentials or cookies logged. Final authenticated URL/title confirm WebView session viability; selected path: **WebView with default Android UA (Experiment 1 path)**, so CAS fallback, Chrome-like UA override, and Custom Tabs fallback were not needed. Intermediate SSO redirect URLs were not retained in the small logcat buffer; evidence above is the retained authenticated landing. Confirmed by Planner and merged; Task 8 complete.
+
+**Task 10 complete** (no commit/push).
+
+- RED: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.portal.*'` failed on unresolved portal classes; log `/tmp/eelmoo-task10-red.log`.
+- GREEN: scoped tests `PortalOriginGuardTest` 5 + `PortalPayloadValidatorTest` 4 + `SiamikAutofillScriptTest` 3 = 12, 0 failures; full suite = 89 tests, 0 failures/errors; logs `/tmp/eelmoo-task10-green2.log`, `/tmp/eelmoo-task10-full2.log`. `:app:assembleDebug` → `BUILD SUCCESSFUL`; log `/tmp/eelmoo-task10-build2.log`. `node --check` on both portal JS assets → exit 0.
+- Implemented exact-host origin guard/navigation allowlist, 64 KiB JSON payload validator, read-only `PortalBridge` with main-thread URL/generation re-check, `PortalInjection` theme script, `PortalWebView` (JS/DOM/cookies, mixed content blocked, safe browsing, no file/content access, external links to browser, file chooser launcher, injection only on committed `onPageFinished` for current generation/URL), `PortalViewModel`/`PortalUiState`, Portal segmented UI with toolbar/refresh/actions, consent + credential dialog, `Ingat NPM & Password`, zero-course hint, `PortalRequest.PROFILE/KRS` route contract, and `Moodle multi-tab` auto-Cancel: native `onJsConfirm` cancels matching prompts and `ilmu2_extract.js` prompt guard clicks Cancel/never Logout.
+- Live selector verification for Planner: fetched public `https://siamik.upnjatim.ac.id/html/siamik/login2023.asp`; form inputs have `id/name` `npm`, `pass`, `cap`. Single constant map `SiamikAutofillSelectors.ALL = {"npm":"#npm","pass":"#pass","cap":"#cap"}` is used by `SiamikAutofillScript` and asserted in tests. `siamik_login.html` fixture matches the live shape.
+- Added assets `portal/{siamik_theme.css,ilmu2_theme.css,ilmu2_extract.js,siamik_extract.js}`, payload models, and test fixtures `app/src/test/resources/portal/*.html`.
+- Device smoke on `TOGQ9PRWPVGMDIL7`: installed APK; launched Portal; Ilmu2 page loaded and sync label updated (`Sinkron terakhir 21.40`), showing exact zero-course hint `"Course Ilmu2 tidak ditemukan — mulai semester baru?"`; SIAMIK tab loaded page and showed consent dialog first; accepted; overflow shows `Ingat NPM & Password`; unauthenticated `Tarik KRS dari SIAMIK` redirected and displayed `"Silakan login ke SIAMIK terlebih dahulu."`; crash buffer empty, no credentials logged (`/tmp/eelmoo-task10-siamik-error.png`, `/tmp/eelmoo-task10-krs3.xml`). Authenticated Ilmu2 sync, SIAMIK KRS/profile row extraction, and live Moodle multi-tab prompt were not device-exercised because no real credentials/session were used; unit tests cover guard/validator/script, and the Moodle prompt handler is implemented defensively. External-link origin guard is unit-tested; no live link click verified.
+
+**Task 9 complete** (no commit/push).
+
+- RED: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.ui.schedule.*' --tests 'id.eelmoo.app.ui.krs.*'` failed on unresolved KRS ViewModel/pairing/link interfaces; log `/tmp/eelmoo-task9-red.log`.
+- GREEN: scoped tests `ScheduleValidationTest` 5 + `KrsImportViewModelTest` 6 = 11, 0 failures; `:app:assembleDebug` `BUILD SUCCESSFUL`; log `/tmp/eelmoo-task9-build1.log`. Full suite `:app:testDebugUnitTest` = 77 tests, 0 failures/errors; log `/tmp/eelmoo-task9-full.log`.
+- Implemented `ScheduleValidation`, `ScheduleViewModel` (active/archive selector, today highlight, unscheduled courses), `ScheduleScreen`, `ScheduleEditorScreen`/`ScheduleEditorViewModel` (manual add/edit/delete course + multi-slot add/edit/delete, time picker), `KrsImportUiState`/`KrsImportViewModel` (OCR parse to draft, no auto-save, validation, save counts, pairing suggestions + confirm link, lecturer fill-only-when-blank), `KrsImportScreen`, `KrsPairingDialog`. Added `CourseRepository.linkIlmuCourse` and `Ilmu2SyncRepository.observeCachedCourses`/DAO observe-all; Portal entry stub routes to KRS import; Akademik remains placeholder for Task 11. UI routes registered in `EelmooNav`; no Portal WebView/CSS.
+- Device smoke on `TOGQ9PRWPVGMDIL7`: installed APK; launched `MainActivity --es eelmoo_destination jadwal`; empty state `"Jadwal belum diatur"` verified (`/tmp/eelmoo-task9-jadwal.png`, `/tmp/eelmoo-task9.xml`). Added course/slot, saved and rendered under `Rabu` with `"Hari ini"` and `"08.00–10.00"`; opened edit, changed start time via time picker to `09.00`, saved and observed `"09.00–10.00"` (`/tmp/eelmoo-task9-final.png`, `/tmp/eelmoo-task9-final.xml`). Verified delete confirmation dialog and deletion of the earlier seeded course. Opened `Impor KRS` from Jadwal: empty state and PDF picker launch verified; no KRS fixture was available, so populated-row OCR confirmation/pairing was not device-exercised (covered by unit tests). Crash buffer empty.
+- Note: adb `input text` dropped some characters in device smoke (`"Uji Jaal"`); unrelated to app behavior. No credentials or secrets logged.
+
+**Task 7 complete** (no commit/push).
+
+- RED: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.ui.home.*' --tests 'id.eelmoo.app.ui.settings.*'` failed with unresolved `BerandaViewModel` / `SettingsViewModel`; log `/tmp/eelmoo-task7-red.log`.
+- GREEN: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.ui.*' :app:assembleDebug` → `BUILD SUCCESSFUL`; log `/tmp/eelmoo-task7-final-build.log`. Scoped UI tests: `BerandaViewModelTest` 4, `SettingsViewModelTest` 6, `OfflineBannerTest` 2 — 12 total, 0 failures/errors. Full suite: `./gradlew :app:testDebugUnitTest` → 70 tests, 0 failures/errors; log `/tmp/eelmoo-task7-full-tests.log`.
+- Implemented B tokens (`Theme.kt`, `Color.kt`, `Type.kt`, `Shape.kt`), dynamic color with stable B surfaces, root `AppViewModel`/`EelmooApp`/NavHost, 4-tab bottom nav, Beranda (next class/deadline/announcements/profile prompt/pull-to-refresh), Settings (theme segmented control, dynamic color, reminder slider + Simpan, notification permission flow, consent + remember toggle), offline banner, and 48dp/accessible components. `MainActivity` reads `EXTRA_DESTINATION` and handles `onNewIntent`; bottom tabs use save/restore state.
+- Device smoke on `TOGQ9PRWPVGMDIL7` (final APK): cold launch `id.eelmoo.app/.MainActivity`; screenshot `/tmp/eelmoo-shell.png`; dark default confirmed by pixels `background (0,0,0)`, `surface (28,28,30)`. UI dumps `/tmp/eelmoo-shell.xml` (Beranda, 4 tab labels) and `/tmp/eelmoo-settings.xml` (Settings + theme/notifications/credentials). Navigated Beranda → Jadwal → Portal → Akademik → Beranda → Settings; expected Indonesian copy, no crash buffer entries. Cold launch with `--es eelmoo_destination portal` opened Portal; single-top re-delivery with `eelmoo_destination akademik` switched to Akademik via `onNewIntent`; crash buffer empty.
+- Offline banner caveat: device was online during smoke (`Active default network: 104`), so the live banner did not appear and no network settings were changed. `OfflineBannerTest` verifies the exact copy `"Mode Offline — menampilkan data tersimpan"` when visible and absence when hidden; `BerandaViewModelTest` verifies `offline == true` from connectivity.
+- Remaining risk: Jadwal/Portal/Akademik are placeholders until Tasks 9–11; profile prompt routes to Akademik placeholder. Task 8 evidence recorded and marked complete pending Planner confirmation.
 
 ## Planner
 
