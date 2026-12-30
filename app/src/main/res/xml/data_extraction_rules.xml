@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Credential material is device-bound and must never leave the device through
+  cloud backup or device transfer. Task 3 keeps the keyset path in sync with
+  AndroidKeysetManager.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="datastore/secure_credentials.preferences_pb" />
+        <exclude domain="file" path="datastore/keyset" />
+        <exclude domain="file" path="datastore/keyset*" />
+        <exclude domain="sharedpref" path="eelmoo_keyset.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="datastore/secure_credentials.preferences_pb" />
+        <exclude domain="file" path="datastore/keyset" />
+        <exclude domain="file" path="datastore/keyset*" />
+        <exclude domain="sharedpref" path="eelmoo_keyset.xml" />
+    </device-transfer>
+</data-extraction-rules>
