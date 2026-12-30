@@ -1,0 +1,14 @@
+img, video, table, iframe {
+  max-width: 100% !important;
+}
+
+table {
+  width: auto !important;
+  max-width: 100% !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  html {
+    color-scheme: dark;
+  }
+}
