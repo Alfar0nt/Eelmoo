@@ -1,0 +1,18 @@
+# Local tooling / secrets
+.playwright-mcp/
+local.properties
+*.keystore
+*.jks
+
+# Android / Gradle
+.gradle/
+.kotlin/
+build/
+**/build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# IDE
+.idea/
+*.iml
