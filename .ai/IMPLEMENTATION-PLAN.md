@@ -897,6 +897,8 @@ object SiamikAutofillScript {
 - `PortalScreen`: segmented `Ilmu2 | SIAMIK`; toolbar refresh, `Sinkronkan Ilmu2` or `Tarik KRS dari SIAMIK`/`Ambil Profil` depending on tab; overflow `Ingat NPM & Password`; WebView lifecycle; display consent/online/error states. `PortalViewModel` exposes `StateFlow<PortalUiState>`, consumes `PortalBridge` payloads, writes repositories and draft stores; all errors Indonesian.
 - Portal request contract: `enum class PortalRequest { NONE, PROFILE, KRS }` (in `PortalUiState.kt`). `ProfileScreen`'s `"Ambil dari SIAMIK"` navigates to Portal with `PortalRequest.PROFILE`; `Jadwal`/Akademik/Portal's `"Tarik KRS dari SIAMIK"` uses `PortalRequest.KRS`. On `PortalRequest.PROFILE`, `PortalViewModel` loads `main2.asp`, writes `ProfileDraftStore`, then invokes `onProfileReady` so the root pops back to Profile; on `PortalRequest.KRS`, loads `cetakKRS.asp`, writes `KrsDraftStore`, then invokes `onKrsReady` to open KRS confirmation. If not logged in/redirected to login, show the Indonesian login message and leave the current screen unchanged.
 
+**Moodle multi-tab prompt (user note):** On the same device, opening Ilmu2 in another tab triggers Moodle's "already logged in" prompt. Pressing Logout ends the session; pressing Cancel keeps it. Portal injection must detect this prompt and automatically choose **Cancel/keep session** (never Logout); verify on device in Task 10.
+
 - [ ] **Step 1: Write failing unit tests**
 
 `PortalOriginGuardTest`:
