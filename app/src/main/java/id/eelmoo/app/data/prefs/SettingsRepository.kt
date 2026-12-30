@@ -1,0 +1,101 @@
+package id.eelmoo.app.data.prefs
+
+import id.eelmoo.app.domain.model.ThemeMode
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+interface SettingsRepository {
+    val themeMode: Flow<ThemeMode>
+    val dynamicColor: Flow<Boolean>
+    val classReminderOffsetMinutes: Flow<Int>
+    val notificationsEnabled: Flow<Boolean>
+    val consentNeverShowAgain: Flow<Boolean>
+    val siamikAutofillEnabled: Flow<Boolean>
+    val lastAnnouncementCheckAt: Flow<Long?>
+    val lastUpdateCheckAt: Flow<Long?>
+
+    suspend fun setThemeMode(mode: ThemeMode)
+    suspend fun setDynamicColor(enabled: Boolean)
+    suspend fun setClassReminderOffsetMinutes(minutes: Int)
+    suspend fun setNotificationsEnabled(enabled: Boolean)
+    suspend fun setConsentNeverShowAgain(never: Boolean)
+    suspend fun setSiamikAutofillEnabled(enabled: Boolean)
+    suspend fun setLastAnnouncementCheckAt(epochMs: Long)
+    suspend fun setLastUpdateCheckAt(epochMs: Long)
+}
+
+class SettingsRepositoryImpl(private val store: SettingsStore) : SettingsRepository {
+    private val data = store.data
+
+    override val themeMode: Flow<ThemeMode> = data.map { proto ->
+        if (!proto.hasThemeMode()) {
+            ThemeMode.DARK
+        } else {
+            runCatching { ThemeMode.valueOf(proto.themeMode) }.getOrDefault(ThemeMode.DARK)
+        }
+    }
+
+    override val dynamicColor: Flow<Boolean> = data.map { proto ->
+        if (proto.hasDynamicColor()) proto.dynamicColor else true
+    }
+
+    override val classReminderOffsetMinutes: Flow<Int> = data.map { proto ->
+        if (proto.hasClassReminderOffsetMinutes()) {
+            proto.classReminderOffsetMinutes.coerceIn(5, 60)
+        } else {
+            15
+        }
+    }
+
+    override val notificationsEnabled: Flow<Boolean> = data.map { proto ->
+        if (proto.hasNotificationsEnabled()) proto.notificationsEnabled else true
+    }
+
+    override val consentNeverShowAgain: Flow<Boolean> = data.map { it.consentNeverShowAgain }
+
+    override val siamikAutofillEnabled: Flow<Boolean> = data.map { it.siamikAutofillEnabled }
+
+    override val lastAnnouncementCheckAt: Flow<Long?> = data.map { proto ->
+        if (proto.hasLastAnnouncementCheckAt()) proto.lastAnnouncementCheckAt else null
+    }
+
+    override val lastUpdateCheckAt: Flow<Long?> = data.map { proto ->
+        if (proto.hasLastUpdateCheckAt()) proto.lastUpdateCheckAt else null
+    }
+
+    override suspend fun setThemeMode(mode: ThemeMode) {
+        store.update { it.toBuilder().setThemeMode(mode.name).build() }
+    }
+
+    override suspend fun setDynamicColor(enabled: Boolean) {
+        store.update { it.toBuilder().setDynamicColor(enabled).build() }
+    }
+
+    override suspend fun setClassReminderOffsetMinutes(minutes: Int) {
+        store.update {
+            it.toBuilder()
+                .setClassReminderOffsetMinutes(minutes.coerceIn(5, 60))
+                .build()
+        }
+    }
+
+    override suspend fun setNotificationsEnabled(enabled: Boolean) {
+        store.update { it.toBuilder().setNotificationsEnabled(enabled).build() }
+    }
+
+    override suspend fun setConsentNeverShowAgain(never: Boolean) {
+        store.update { it.toBuilder().setConsentNeverShowAgain(never).build() }
+    }
+
+    override suspend fun setSiamikAutofillEnabled(enabled: Boolean) {
+        store.update { it.toBuilder().setSiamikAutofillEnabled(enabled).build() }
+    }
+
+    override suspend fun setLastAnnouncementCheckAt(epochMs: Long) {
+        store.update { it.toBuilder().setLastAnnouncementCheckAt(epochMs).build() }
+    }
+
+    override suspend fun setLastUpdateCheckAt(epochMs: Long) {
+        store.update { it.toBuilder().setLastUpdateCheckAt(epochMs).build() }
+    }
+}

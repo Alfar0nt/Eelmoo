@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package eelmoo.settings;
+
+option java_package = "id.eelmoo.app.data.prefs";
+option java_multiple_files = true;
+
+message SettingsProto {
+  optional string theme_mode = 1;
+  optional bool dynamic_color = 2;
+  optional int32 class_reminder_offset_minutes = 3;
+  optional bool notifications_enabled = 4;
+  bool consent_never_show_again = 5;
+  bool siamik_autofill_enabled = 6;
+  optional int64 last_announcement_check_at = 7;
+  optional int64 last_update_check_at = 8;
+}
