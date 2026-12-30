@@ -75,7 +75,7 @@ Planner writes task ordering and integration notes. Workers edit only their own 
 - [x] Task 8 — Spike 0: Ilmu2 Google SSO on real WebView
 - [x] Task 9 — Jadwal, weekly schedule editing, KRS import confirmation, pairing UI
 - [x] Task 10 — Portal WebView, origin guard, bridge, injection, autofill, extraction
-- [ ] Task 11 — Akademik: profile, semester wizard/archive, announcements, updates, roadmap
+- [x] Task 11 — Akademik: profile, semester wizard/archive, announcements, updates, roadmap
 
 **Notes:** Task 0 complete; user rejected the first prototype and selected direction **B — Malam** with a complete light mode. Final reference: `design/eelmoo-ui-b/eelmoo-ui-b.figcraft` (pages `B — Malam` + `B — Terang`, 9 frames each, 390×844), `design/eelmoo-ui-b/screens/*.png` (18 exports), `design/eelmoo-ui-b/tokens.md`, `design/eelmoo-ui-b/README.md`. Screens: Beranda, Jadwal, Portal, Akademik, Profil, Impor KRS, Semester Wizard, Pengumuman popup, Pengaturan & Izin. Uses Android system font Roboto, dark true-black + amber accent, light system-gray + darker amber accent, grouped surfaces, sentence-case section labels, no UI wiring. Earlier `design/eelmoo-ui-prototype/` and `design/eelmoo-ui-options/` remain historical only. No Compose/code files changed. Remaining risk: visual reference only; motion/translucency notes in tokens are implementation guidance, not wired.
 
@@ -107,6 +107,20 @@ Exact authenticated URL: `https://ilmu2.upnjatim.ac.id/my/courses.php`; page tit
 12-30 18:58:37.912 3030 3030 I EelmooSpike0: console[LOG] Starting Moodle session timeout warning. (https://ilmu2.upnjatim.ac.id/lib/requirejs.php/1731466171/core/first.js:1016)
 ```
 No page-error/HTTP-error events occurred during login; no credentials or cookies logged. Final authenticated URL/title confirm WebView session viability; selected path: **WebView with default Android UA (Experiment 1 path)**, so CAS fallback, Chrome-like UA override, and Custom Tabs fallback were not needed. Intermediate SSO redirect URLs were not retained in the small logcat buffer; evidence above is the retained authenticated landing. Confirmed by Planner and merged; Task 8 complete.
+
+**Task 11 complete** (no commit/push).
+
+- RED: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.ui.academic.*' --tests 'id.eelmoo.app.ui.semester.*' --tests 'id.eelmoo.app.ui.updates.*'` failed on unresolved Task 11 ViewModels; log `/tmp/eelmoo-task11-red.log`.
+- GREEN: scoped `AcademicViewModelTest` 3 + `SemesterViewModelTest` 8 + `UpdateViewModelTest` 5 = 16 tests, 0 failures/errors; full `:app:testDebugUnitTest :app:assembleDebug` = 105 tests, 0 failures/errors, `BUILD SUCCESSFUL`; logs `/tmp/eelmoo-task11-green2.log`, `/tmp/eelmoo-task11-full.log`.
+- Implemented `AcademicViewModel`/`AcademicScreen` (profile summary, derived active semester, roadmap/archive/import/settings actions), `ProfileViewModel`/`ProfileScreen` (edit/save, active-semester number update, SIAMIK draft preview requiring explicit accept), `SemesterViewModel`/`SemesterWizardScreen` (defaults, pending-target restore, archive-not-delete confirmation, single rollover call, checklist `Impor/Tarik KRS` + `Sinkronkan Ilmu2`), `ArchiveViewModel`/`ArchiveScreen` (read-only courses/schedule/deadlines), `AnnouncementViewModel`/`AnnouncementDialog`/`AnnouncementBanner` (PENDING popup, `Nanti` → DISMISSED + Beranda banner, ACTED on matching wizard success, silent ACTED when target active, plain-text detail), `UpdateViewModel`/`UpdateDialog` (blocking/optional/none, no auto-open, HTTPS check), `RoadmapViewModel`/`RoadmapScreen` (prodi normalization via existing matcher, unavailable copy, refresh), and root `AppViewModel`/`EelmooApp`/`EelmooNav` overlay/nav wiring. Added `PortalRequest.SYNC` for the post-wizard Ilmu2 checklist button and Beranda announcement detail callback. Strings added.
+- Device smoke on `TOGQ9PRWPVGMDIL7` (APK installed, crash buffer empty):
+  - Akademik rendered profile empty state, active `Semester ke-1`; profile edit/save showed `Sari Uji` / `Sistem Informasi` and active semester updated to 2; Akademik then showed `Semester ke-2`.
+  - Wizard from Akademik defaulted `2026/2027` / `Genap` / `3`; confirm showed `Semester baru aktif`, `3 · 2026/2027 Genap`, and exact checklist buttons; back showed active semester 3.
+  - Arsip Semester showed `Baca-saja`, archived `Semester 2 · 2026/2027 Ganjil`, old course/schedule/deadlines.
+  - Roadmap for `Sistem Informasi` showed exact `"Roadmap untuk prodi ini belum tersedia"`; refresh left it unavailable (remote GitHub fixture returns 404).
+  - Injected local `PENDING` announcement target `2027/2028 Genap 4` and local `last_updates_json` optional update. App showed optional `"Pembaruan tersedia"` / `"Versi 1.1.0 tersedia..."`; dismissing revealed announcement popup with `"Mulai Semester Baru"`/`"Nanti"`; `Nanti` left Beranda banner `"Semester Baru 2027"` with `"Mulai Semester Baru"`; banner opened prefilled wizard `2027/2028` / `Genap` / `4`; confirm succeeded and DB showed announcement `ACTED`. Update dialog was not auto-opened; no external URL was launched. Local fixture injection was used because `data/updates.json` and `data/announcements.json` return 404 from the configured remote; device DB was restored to the pre-injection backup afterward.
+  - Evidence: `/tmp/eelmoo-task11-akademik.xml`, `/tmp/eelmoo-task11-profile-saved.xml`, `/tmp/eelmoo-task11-wizard.xml`, `/tmp/eelmoo-task11-wizard2.xml`, `/tmp/eelmoo-task11-archive.xml`, `/tmp/eelmoo-task11-roadmap2.xml`, `/tmp/eelmoo-task11-popup.xml`, `/tmp/eelmoo-task11-nanti.xml`, `/tmp/eelmoo-task11-banner-wizard.xml`.
+- Remaining risk: real remote roadmap/update/announcement payloads unavailable (404); notification/widget smoke from Task 5 was not re-run because the active semester is empty after rollover. Device test data was local-only; no secrets or credentials logged.
 
 **Task 10 complete** (no commit/push).
 

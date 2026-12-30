@@ -1,5 +1,6 @@
 package id.eelmoo.app.ui.home
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -47,6 +48,7 @@ fun BerandaRoute(
     onOpenSettings: () -> Unit,
     onOpenJadwal: () -> Unit,
     onOpenAkademik: () -> Unit,
+    onOpenAnnouncement: (String) -> Unit = {},
     viewModel: BerandaViewModel = viewModel(factory = BerandaViewModel.factory(container)),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -57,6 +59,7 @@ fun BerandaRoute(
         onOpenSettings = onOpenSettings,
         onOpenJadwal = onOpenJadwal,
         onOpenAkademik = onOpenAkademik,
+        onOpenAnnouncement = onOpenAnnouncement,
     )
 }
 
@@ -69,6 +72,7 @@ fun BerandaScreen(
     onOpenSettings: () -> Unit,
     onOpenJadwal: () -> Unit,
     onOpenAkademik: () -> Unit,
+    onOpenAnnouncement: (String) -> Unit = {},
 ) {
     val colors = LocalEelmooColors.current
     val dateLabel = remember {
@@ -216,7 +220,7 @@ fun BerandaScreen(
                     key = { it.id },
                     contentType = { "announcement" },
                 ) { announcement ->
-                    EelmooCard {
+                    EelmooCard(modifier = Modifier.clickable { onOpenAnnouncement(announcement.id) }) {
                         Text(
                             text = announcement.title,
                             style = EelmooType.headline,
