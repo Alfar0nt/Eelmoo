@@ -6,7 +6,7 @@ Planner writes task ordering and integration notes. Workers edit only their own 
 
 - [x] Task 1 — Toolchain, Gradle scaffold, app manifest, seed data
 - [x] Task 2 — Room schema, repositories, import/sync preservation rules
-- [ ] Task 3 — Proto DataStore settings and Tink credential storage
+- [x] Task 3 — Proto DataStore settings and Tink credential storage
 - [ ] Task 4 — KRS parser/OCR, lecturer extractor, course matcher
 - [ ] Task 5 — Notification channels, reminders, WorkManager, Glance widget
 - [ ] Task 6 — Remote JSON contracts, sync, updates/announcements/roadmap, daily work
@@ -31,6 +31,17 @@ Planner writes task ordering and integration notes. Workers edit only their own 
 - Repositories enforce active-semester writes; import preserves slots/lecturer and backfills one slot only when a course has none; Ilmu2 sync preserves `isDone`, avoids placeholder courses, resolves matched `courseId`, and fills blank lecturer only.
 - `AppContainer` now exposes `database`, semester/course/deadline/profile/ilmu2/announcement/roadmap repositories, draft stores, and connectivity observer. `AppContainer.settingsRepository`, credentials, OCR, scheduler, widget updater, and remote sync remain for Tasks 3–6.
 - Risk: first Robolectric run took ~5.5 minutes (android-all download); subsequent runs are ~40 s. Announcement/roadmap repository logic is implemented but its dedicated coverage belongs to Task 6.
+
+**Task 3 complete** (no commit/push).
+
+- RED: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.core.security.*' --tests 'id.eelmoo.app.data.SettingsRepositoryTest'` failed with unresolved Task 3 types; log `/tmp/eelmoo-task3-red.log`.
+- GREEN: same scoped command passed; `TinkCredentialCipherTest` 5 tests, `SettingsRepositoryTest` 5 tests, 0 failures/errors; log `/tmp/eelmoo-task3-green1.log`.
+- Full: `./gradlew :app:testDebugUnitTest :app:assembleDebug` → `BUILD SUCCESSFUL`; log `/tmp/eelmoo-task3-full2.log`.
+- Proto DataStore files: `settings.preferences_pb`, `secure_credentials.preferences_pb`; corruption handlers reset to defaults/empty. Settings defaults are DARK, dynamicColor true, offset 15, notifications true, autofill/consent false; offset is coerced to 5..60.
+- Credentials: both NPM/password encrypted before Proto write; `read()` returns null and clears the store when either decrypt fails; tests assert plaintext never appears in the serialized file and tampered ciphertext returns null.
+- Backup rules verified by inspection: both exclude `datastore/secure_credentials.preferences_pb` and `filesDir/keyset/eelmoo_keyset` from cloud backup and device transfer.
+- Task 3 Ruling: `AndroidKeysetManager` 1.24 only exposes SharedPreferences (`withSharedPref`), not the required `filesDir/keyset/eelmoo_keyset`. Used `AndroidKeystore` master AEAD + Tink `BinaryKeysetReader/Writer` at the exact path. Same Keystore-backed AEAD; cost is manual keyset regeneration/rotation. If keyset/master is invalidated, the keyset is regenerated and `SecureCredentialStore.read()` clears unreadable credentials.
+- Risk: Tink 1.24 marks the legacy proto keyset APIs deprecated (compile warnings only); future Tink upgrades may require migration. `AppContainer` exposes `settingsRepository` and `credentialStore` lazily.
 
 ## Worker 2
 
