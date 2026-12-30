@@ -496,7 +496,7 @@ data class WidgetDeadline(val title: String, val dueLabel: String, val overdue: 
 - Widget: `EelmooWidget` (Glance) compact + medium; shows next class today and nearest active deadline; empty strings `"Tidak ada kelas lagi hari ini"`, `"Tidak ada tenggat terdekat"`, overdue `"Terlambat"`; tapping launches `MainActivity`; update via `WidgetUpdater.updateAll()` after repository changes and on periodic work. Widget reads only active semester.
 - Register `EelmooWidgetReceiver` in manifest with widget metadata; add periodic widget refresh to WorkManager.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 `ReminderPlannerTest` (zone `Asia/Jakarta`, fixed `now`):
 ```kotlin
@@ -508,21 +508,21 @@ data class WidgetDeadline(val title: String, val dueLabel: String, val overdue: 
 ```
 `WidgetDataTest`: no classes today → empty message data; upcoming class selected; overdue deadline true; done deadline excluded (caller/provider test with fake repo); nearest deadline chosen by dueAt.
 
-- [ ] **Step 2: Run tests to confirm red**
+- [x] **Step 2: Run tests to confirm red**
 
 Run: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.core.notifications.*' --tests 'id.eelmoo.app.widget.*'`
 Expected: FAIL.
 
-- [ ] **Step 3: Implement channels, planner, workers, publisher, Glance widget**
+- [x] **Step 3: Implement channels, planner, workers, publisher, Glance widget**
 
 Implement pure planner and widget data first; then WorkManager wiring in `EelmooApp`/`AppContainer`. Call `NotificationChannels.create(applicationContext)` at app start. Ensure `RemoteRefreshWorker` is added in Task 6; do not implement remote poll here. Add `POST_NOTIFICATIONS` UI hook request later.
 
-- [ ] **Step 4: Run scoped tests green**
+- [x] **Step 4: Run scoped tests green**
 
 Run: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.core.notifications.*' --tests 'id.eelmoo.app.widget.*'`
 Expected: PASS.
 
-- [ ] **Step 5: Device smoke**
+- [x] **Step 5: Device smoke**
 
 Build/install; on device, use `adb shell cmd notification list` or a debug trigger (if no UI yet) to verify channels exist after app launch; verify widget can be added manually on the launcher. Report results in status.
 
