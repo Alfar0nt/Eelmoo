@@ -284,7 +284,7 @@ interface ConnectivityObserver { val isOnline: Flow<Boolean> }
 - Timestamps are epoch ms; schedule times are minutes-of-day in `0..1439`; day is `1=Senin..7=Minggu`.
 - `Converters.kt`: Room `Term`/`PromptState` converters as needed.
 
-- [ ] **Step 1: Write failing tests first**
+- [x] **Step 1: Write failing tests first**
 
 `SemesterRepositoryTest` (Robolectric + in-memory Room) must assert:
 ```kotlin
@@ -300,16 +300,16 @@ interface ConnectivityObserver { val isOnline: Flow<Boolean> }
 ```
 `DeadlineRepositoryTest` must assert `setDone(true)` survives a second Ilmu2 upsert with changed title. `Ilmu2SyncRepositoryTest` must assert no placeholder course is created for an unmatched Ilmu2 course, unmatched deadline has `courseId = null`, matched deadline gets `courseId`, and lecturer is not overwritten when non-blank.
 
-- [ ] **Step 2: Run tests to confirm red**
+- [x] **Step 2: Run tests to confirm red**
 
 Run: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.data.*'`
 Expected: FAIL (types/tests not implemented yet).
 
-- [ ] **Step 3: Implement entities, DAOs, database, repositories**
+- [x] **Step 3: Implement entities, DAOs, database, repositories**
 
 Implement the interfaces above. Use `@Transaction` in repository methods for rollover/import/upsert groups. `AppDatabase` version 1 with `exportSchema = true`, schema directory configured in `app/build.gradle.kts`. `ConnectivityObserver` uses `ConnectivityManager.NetworkCallback` and emits current connectivity immediately; make it injectable and keep it in `core/network`.
 
-- [ ] **Step 4: Run scoped tests green**
+- [x] **Step 4: Run scoped tests green**
 
 Run: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.data.*'`
 Expected: PASS.
@@ -359,20 +359,20 @@ interface SecureCredentialStore {
 - Produces `TinkCredentialCipher(context: Context)` backed by Android Keystore (`AndroidKeysetManager` + Tink AEAD; explicit keyset path `filesDir/keyset/eelmoo_keyset`). `SettingsRepository` defaults: `DARK`, `dynamicColor = true`, offset `15`, notifications `true` (permission still requested separately), `siamikAutofillEnabled = false`, consent false. Clamp offset to `5..60`; reject invalid in `setClassReminderOffsetMinutes` or coerce and document.
 - Failure handling: `TinkCredentialCipher.decrypt` catches Tink/Keystore/IO errors and returns `null`; `SecureCredentialStore.read()` returns `null` and clears corrupt credentials when decrypt fails; no plaintext fallback. DataStore uses a `ReplaceFileCorruptionHandler` that resets settings to defaults; secure credentials reset to empty. Never crash on keystore invalidation/corrupt proto. Keyset file is excluded from backup together with the secure DataStore file.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 `TinkCredentialCipherTest` tests with a Tink AEAD test keyset (not Android Keystore): same plaintext produces decryptable round-trip, two encryptions differ (random nonce), blank/short/long passwords round-trip, tampered ciphertext returns null, and `SecureCredentialStore` clears unreadable ciphertext. `SettingsRepositoryTest` uses a temporary DataStore/proto file: default values, each setter persists, invalid offset coerced to range, process-level flow updates. Add a test that `SecureCredentialStore` writes only ciphertext (the plaintext password does not appear in the serialized store bytes).
 
-- [ ] **Step 2: Run tests to confirm red**
+- [x] **Step 2: Run tests to confirm red**
 
 Run: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.core.security.*' --tests 'id.eelmoo.app.data.SettingsRepositoryTest'`
 Expected: FAIL.
 
-- [ ] **Step 3: Implement proto files, stores, cipher, and backup exclusion**
+- [x] **Step 3: Implement proto files, stores, cipher, and backup exclusion**
 
 Proto fields mirror the interface. File names: `settings.preferences_pb` and `secure_credentials.preferences_pb`. Encrypt both NPM and password before writing; Base64 strings in Proto. Exclude secure file + Tink keyset from backup rules (update Task 1 XML if paths differ). Do not log credentials.
 
-- [ ] **Step 4: Run scoped tests green**
+- [x] **Step 4: Run scoped tests green**
 
 Run: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.core.security.*' --tests 'id.eelmoo.app.data.SettingsRepositoryTest'`
 Expected: PASS.
