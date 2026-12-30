@@ -15,6 +15,7 @@ Planner writes task ordering and integration notes. Workers edit only their own 
 
 ## Worker 2
 
+- [ ] Task 0 — FigCraft UI prototype (design gate, no wiring)
 - [ ] Task 7 — Design system, theme, navigation shell, Beranda, settings, offline banner
 - [ ] Task 8 — Spike 0: Ilmu2 Google SSO on real WebView
 - [ ] Task 9 — Jadwal, weekly schedule editing, KRS import confirmation, pairing UI

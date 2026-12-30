@@ -46,7 +46,7 @@
 |---|---|
 | Planner | `.ai/IMPLEMENTATION-PLAN.md`, `.ai/STATUS.md`, `docs/**`, `README.md`, git worktrees, merge/integration, verification |
 | Worker 1 | `settings.gradle.kts`, `build.gradle.kts`, `gradle.properties`, `gradle/**` (including wrapper JAR), `app/build.gradle.kts`, `app/src/main/AndroidManifest.xml`, `app/src/main/proto/**`, `app/schemas/**`, `app/src/main/java/id/eelmoo/app/{core,data,domain,work,widget}/**`, `app/src/main/res/values/strings_core.xml`, `app/src/main/res/xml/backup_rules.xml`, `app/src/main/res/xml/data_extraction_rules.xml`, `app/src/main/res/xml/eelmoo_widget_info.xml`, `app/src/main/res/drawable/ic_stat_eelmoo.xml`, `app/src/test/java/id/eelmoo/app/{AppInfoTest.kt,core,data,domain,work,widget}/**`, `app/src/test/resources/krs/**`, `data/**` |
-| Worker 2 | `app/src/main/java/id/eelmoo/app/MainActivity.kt`, `app/src/main/java/id/eelmoo/app/ui/**`, `app/src/main/java/id/eelmoo/app/portal/**`, `app/src/main/assets/portal/**`, `app/src/main/res/values/strings.xml`, `app/src/main/res/values/themes.xml`, `app/src/main/res/values/colors.xml`, `app/src/debug/**`, `app/src/test/java/id/eelmoo/app/{ui,portal}/**`, `app/src/test/resources/portal/**` |
+| Worker 2 | `app/src/main/java/id/eelmoo/app/MainActivity.kt`, `app/src/main/java/id/eelmoo/app/ui/**`, `app/src/main/java/id/eelmoo/app/portal/**`, `app/src/main/assets/portal/**`, `app/src/main/res/values/strings.xml`, `app/src/main/res/values/themes.xml`, `app/src/main/res/values/colors.xml`, `app/src/debug/**`, `app/src/test/java/id/eelmoo/app/{ui,portal}/**`, `app/src/test/resources/portal/**`, `design/**` |
 
 Shared read-only files for Worker 2: `EelmooApp.kt`, `AppContainer.kt`, `app/src/main/AndroidManifest.xml`, `gradle/libs.versions.toml`. Worker 1 owns those. Worker 1 creates seed files in Task 1; Worker 2 may edit only paths listed above. Task 1 seeds `MainActivity.kt` and `res/values/strings.xml`/`themes.xml`; after Task 1 merges they are Worker 2-owned and Worker 1 does not edit them again. If a UI task needs a new `AppContainer` member, Worker 2 reports the exact signature to the Planner; the Planner or Worker 1 adds it.
 
@@ -96,8 +96,9 @@ object EelmooDestinations {
 ## Workstreams and Gates
 
 - **Worker 1 starts immediately:** Tasks 1 → 2 → 3 → 4 → 5 → 6 in order; each task is independently testable. Worker 1 updates only `## Worker 1` in `.ai/STATUS.md` after each task.
+- **Worker 2 gate 0 (after plan approval, before UI coding):** Task 0 FigCraft UI prototype; no wiring; user reviews the exported screens before Task 7/9/10/11 UI work.
 - **Worker 2 gate 1 (after Task 1 merge):** Task 8 (Spike 0) may start immediately; do not polish portal CSS until Spike 0 is recorded.
-- **Worker 2 gate 2 (after Tasks 1, 2, 3, 5, and 6 merge):** Task 7 (shell/theme/Beranda/settings).
+- **Worker 2 gate 2 (after Tasks 0, 1, 2, 3, 5, and 6 merge):** Task 7 (shell/theme/Beranda/settings).
 - **Worker 2 gate 3 (after Tasks 4 and 7 merge):** Task 9 (Jadwal/KRS) and Task 10 (Portal).
 - **Worker 2 gate 4 (after Tasks 6, 7, 9, and 10 merge):** Task 11 (Akademik/profile/semester/announcements/updates/roadmap + integration).
 - **Planner:** creates worktrees, merges verified tasks into `main` locally, performs Task 8 documentation and live Playwright/device checks, updates `README.md` only at release preparation, never pushes.
@@ -657,9 +658,31 @@ Run app on device; trigger `RemoteRefreshWorker` once via a debug-only method or
 
 ## Worker 2 — UI, Portal, Device Verification
 
+### Task 0: FigCraft UI Prototype (Design Gate, No Wiring)
+
+**Owner:** Worker 2; may start immediately after plan approval, in parallel with Worker 1 Task 1. No Compose/code/wiring and no repo file edits outside `design/**`. Do not edit `.ai/IMPLEMENTATION-PLAN.md`, `docs/*`, or `README.md`.
+
+**Deliverables in `design/eelmoo-ui-prototype/`:**
+- `eelmoo-ui-prototype.figcraft` — FigCraft document with one page per prototype section, phone frames `390 × 844`, dark-first Material 3 direction (plus a light variant of Beranda if inexpensive).
+- `screens/beranda.png`, `screens/jadwal.png`, `screens/portal.png`, `screens/akademik.png`, `screens/krs-import.png`, `screens/semester-wizard.png`, `screens/consent.png` — PNG exports from FigCraft.
+- `tokens.md` — color roles, type scale, spacing/radius, component inventory; no implementation code.
+
+**Screens and content (Indonesian copy, design from the approved spec):**
+1. **Beranda:** offline banner `"Mode Offline — menampilkan data tersimpan"`, next-class card, deadline card with `"Tandai selesai"`, announcements section, bottom nav (Beranda/Jadwal/Portal/Akademik), pull-to-refresh affordance.
+2. **Jadwal:** weekly list Senin–Minggu with today highlighted, course time/room/lecturer, `"Jadwal belum diatur"` empty state, `"Impor KRS"` and `"Tarik KRS dari SIAMIK"` entry points, archive selector.
+3. **Portal:** segmented `Ilmu2 | SIAMIK`, slim toolbar, WebView placeholder, `"Sinkronkan Ilmu2"`, `"Tarik KRS dari SIAMIK"`/`"Ambil Profil"`, `"Ingat NPM & Password"` menu, plus consent dialog state with `"Jangan tampilkan lagi"`.
+4. **Akademik:** profile summary, active semester card (`Tahun Akademik`, `Ganjil/Genap`, `Semester ke-N`), `"Mulai Semester Baru"`, `"Arsip Semester"`, roadmap PKL/KKN/Magang entry, `"Pengaturan"`.
+5. **KRS Import:** editable confirmation rows with `kode`, `nama`, `sks`, `kelas`, `ruang`, `dosen`, `hari`, `jam mulai`, `jam selesai`; add/remove; `"X baru, Y diperbarui"` summary; save/back actions.
+6. **Semester Wizard:** target form (`Tahun Akademik`, `Ganjil/Genap`, `Semester`), archive-only confirmation copy, post-wizard checklist `"Impor/Tarik KRS"` and `"Sinkronkan Ilmu2"`; include a `"Nanti"`/`"Mulai Semester Baru"` announcement popup variant.
+7. **Settings/Consent:** theme (`Gelap` default/`Terang`/`Sistem`), dynamic color, class reminder offset, notification permission state, `"Ingat NPM & Password"` toggle, consent notice.
+
+**Rules:** use FigCraft MCP (`figcraft` document/commands/batch/screenshot/export) and the installed design skills (`impeccable`, `apple-design`, `frontend-design`, `material-3`, `mobile-app-ui-design`, `android-design-guidelines`). Do not build Compose, assets, or ViewModels. Do not use real credentials. After finishing, export PNGs and report the FigCraft document path, screenshot paths, and any design decisions/risks in the Worker 2 status block. The Planner shows the exports to the user; **Task 7/9/10/11 UI implementation starts only after the user reviews this prototype**.
+
+**DoD:** FigCraft document exists and is exportable; all seven PNGs exist under `design/eelmoo-ui-prototype/screens/`; no code files changed; status updated with paths and a concise design summary.
+
 ### Task 7: Design System, Theme, Navigation Shell, Beranda, Settings, Offline Banner
 
-**Prerequisite gate:** Tasks 1, 2, 3, 5, 6 merged. Worker 2 may do Task 8 (Spike 0) after Task 1 while waiting for this gate.
+**Prerequisite gate:** Task 0 prototype approved by user, plus Tasks 1, 2, 3, 5, 6 merged. Worker 2 may do Task 8 (Spike 0) after Task 1 while waiting for this gate.
 
 **Files:**
 - Create: `app/src/main/java/id/eelmoo/app/ui/theme/{Theme.kt,Color.kt,Type.kt,Shape.kt}`
@@ -998,9 +1021,12 @@ Install; verify on `TOGQ9PRWPVGMDIL7`:
 
 ## Planner Integration & Final Verification
 
-- [ ] Create Worker 1 worktree after plan approval:
-  `git worktree add ../wt-worker-1 -b worker/1-core`
-- [ ] Create Worker 2 worktree after Task 1 (or after gate tasks) per ORCHESTRATION.md; do not mix worktree directories.
+- [ ] Create Worker 1 worktree after plan approval (unique path; `../wt-worker-*` belongs to another project):
+  `git worktree add ../Eelmoo-wt-worker-1 -b worker/1-core main`
+- [ ] Create Worker 2 worktree after plan approval for Task 0 and subsequent UI tasks:
+  `git worktree add ../Eelmoo-wt-worker-2 -b worker/2-ui main`
+- [ ] Review Task 0 FigCraft exports with the user before allowing Task 7/9/10/11 UI work.
+- [ ] Merge `main` into Worker 2's worktree/branch after Task 1 and each gate task before UI implementation.
 - [ ] After each worker task: review diff, run scoped tests, merge to local `main` (no push), update `.ai/STATUS.md`.
 - [ ] Write `docs/spike-0-ilmu2-sso.md` from Worker 2 evidence; record Google/CAS/UA/Custom Tabs outcome and selected fallback; update design/plan if the Custom Tabs branch applies.
 - [ ] Run live Playwright MCP checks against a fresh isolated Brave session with user login: `PortalOriginGuard` / `SiamikAutofillScript` / extraction scripts on live Ilmu2 and SIAMIK; no credentials committed; assert autofill events and focus; restore no-session fallback fixtures if login unavailable.
