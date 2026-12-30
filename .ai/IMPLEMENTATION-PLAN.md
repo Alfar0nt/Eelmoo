@@ -414,7 +414,7 @@ class AndroidKrsOcrExtractor(context: Context) : KrsOcrExtractor
 - Lecturer heuristic: split title on `" - "`; strip leading term segments (`TA ...`, `Semester ...`) and trailing `Kelas ...`; if segment equals/contains `MKU`, use the following segment; prefer segment containing honorific tokens (`Bu`, `Pak`, `Ibu`, `Bapak`, `Dr`, `Prof`) or `&`; return trimmed segment or `null` when uncertain. Do not return course-name-only segments.
 - Matcher: tokenize normalized names (remove term/kelas/lecturer segments, lowercase, strip non-alphanum); require at least one distinctive token; suggest when overlap/Jaccard >= 0.5; return confidence sorted descending; never return a match for empty names. Ilmu2 payloads have no course code, so matching is title-token based only.
 
-- [ ] **Step 1: Write failing tests with concrete fixtures**
+- [x] **Step 1: Write failing tests with concrete fixtures**
 
 `KrsTextParserTest`:
 ```kotlin
@@ -443,16 +443,16 @@ No | Kode | Nama Kuliah | SKS | Kelas | Ruang | Tanggal
 - `Dr. Budi - Basis Data` → `Dr. Budi`
 `CourseMatcherTest` asserts exact name match, partial match threshold, no match for unrelated names.
 
-- [ ] **Step 2: Run tests to confirm red**
+- [x] **Step 2: Run tests to confirm red**
 
 Run: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.data.krs.*' --tests 'id.eelmoo.app.data.matching.*'`
 Expected: FAIL.
 
-- [ ] **Step 3: Implement parser, lecturer extractor, matcher, OCR extractor**
+- [x] **Step 3: Implement parser, lecturer extractor, matcher, OCR extractor**
 
 Implement pure Kotlin parser/extractor/matcher first; then the Android OCR extractor. Add ML Kit bundled Latin artifact in Task 1 catalog if not already present. Ensure `KrsOcrExtractor` is thin and can be faked in tests.
 
-- [ ] **Step 4: Run scoped tests green**
+- [x] **Step 4: Run scoped tests green**
 
 Run: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.data.krs.*' --tests 'id.eelmoo.app.data.matching.*'`
 Expected: PASS.
