@@ -1056,3 +1056,87 @@ Install; verify on `TOGQ9PRWPVGMDIL7`:
 | Portal security/autofill | scoped `portal.*` + `node --check` + live Playwright | 10 |
 | Profile/semester/announcements/updates | scoped `ui.academic.*`, `ui.semester.*`, `ui.updates.*` + device | 11 |
 | Full app | `./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug` | Planner |
+
+---
+
+## Phase 2 — Post-V1 Manual Review (2026-12-31)
+
+Planning updated from user's manual review. No code is changed by this phase document update. Follow the same workflow, worker ownership, tests-first, and DoD rules as V1. Do not implement CAPTCHA automation; see §12 of the design doc.
+
+### Task 12 — Design Token Compliance Audit and Refactor (all screens)
+
+**Owner:** Worker 2 (UI).
+
+**Scope:** `ui/theme/*`, `ui/components/*`, `ui/home/*`, `ui/settings/*`, `ui/schedule/*`, `ui/krs/*`, `ui/portal/*`, `ui/academic/*`, `ui/profile/*`, `ui/semester/*`, `ui/roadmap/*`, `ui/updates/*`, `ui/announcements/*`, `ui/app/*`.
+
+**Required outcome:**
+- Apply B tokens from `design/eelmoo-ui-b/tokens.md` and approved references (`design/eelmoo-ui-b/screens/*`) consistently: colors (`background/surface/elevated/accent/separator`), typography scale/tracking, radii, spacing rhythm, grouped surfaces vs ad-hoc cards, primary/secondary buttons, top bars, bottom nav, empty states, and status pills.
+- Eliminate generic Material defaults and local hard-coded colors/spacing where a token exists.
+- Verify dark default and Terang; check 390dp phone layout, 48dp touch targets, accessibility labels, and no color-only status.
+- Do not change product flows or add new features in this task.
+
+**Tests/verification:** existing unit tests remain green; `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug`; device smoke on `TOGQ9PRWPVGMDIL7` with screenshots of Beranda/Jadwal/Portal/Akademik/Settings in dark + Terang; report any intentional token gaps in `.ai/STATUS.md`.
+
+### Task 13 — SIAMIK Login-First Default and Black-Page Fix
+
+**Owner:** Worker 2 (Portal/UI).
+
+**Scope:** `ui/portal/PortalViewModel.kt`, `PortalWebView.kt`, `PortalScreen.kt`, `portal/*` assets/tests, `ui/app/EelmooNav.kt` if needed.
+
+**Required outcome:**
+- When opening SIAMIK with no valid session, load `https://siamik.upnjatim.ac.id/html/siamik/login2023.asp` directly. Do not require hamburger → Login.
+- After successful login, continue to `main2.asp` (or requested KRS/profile request path).
+- Fix the observed black page on the SIAMIK login page; verify CSS injection does not hide the login form, and keep the origin guard intact.
+- Keep user credential autofill opt-in; NPM/password only; focus CAPTCHA; no auto-submit; no CAPTCHA reading/autofill.
+- Preserve existing behavior when a session already exists: open the intended page without forcing login.
+
+**Tests/verification:** unit tests for default URL selection/no-session vs session; live browser/Playwright check against logged-in Brave session or device smoke; verify login form visible, login succeeds, and KRS/profile request still works.
+
+### Task 14 — KRS Import Flow Priority: SIAMIK First, Upload Second, Manual Last
+
+**Owner:** Worker 2 (KRS/Portal/Jadwal UI).
+
+**Scope:** `ui/krs/*`, `ui/schedule/ScheduleScreen.kt`, `ui/portal/*` request contract, strings.
+
+**Required outcome:**
+- Primary CTA in KRS import/Jadwal: `"Ambil dari SIAMIK"` / `"Tarik KRS dari SIAMIK"` → open SIAMIK login/page → extract `cetakKRS.asp` → mandatory editable confirmation screen.
+- Secondary: upload PDF/photo (existing `KrsOcrExtractor` path).
+- Last resort: manual add/edit.
+- Keep all confirmation, validation, pairing, and save semantics; no silent save from extraction.
+- Make empty/error states clear if not logged in or extraction fails.
+
+**Tests/verification:** existing KRS/schedule tests plus new route/priority tests; device smoke with logged-in SIAMIK session and fixture fallback; verify no regression to PDF/image upload or manual edit.
+
+### Task 15 — Profile Entry as Top-Right Round Avatar on All Main Tabs
+
+**Owner:** Worker 2 (UI/Nav).
+
+**Scope:** `ui/app/*`, `ui/home/*`, `ui/schedule/ScheduleScreen.kt`, `ui/portal/PortalScreen.kt`, `ui/academic/AcademicScreen.kt`, `ui/profile/*`, `ui/components/*`.
+
+**Required outcome:**
+- Remove the large profile card/entry from Akademik; keep profile actions accessible via the avatar.
+- Add a circular avatar (photo if available, otherwise initials) in the top-right of Beranda, Jadwal, Portal, and Akademik. Tapping opens Profile.
+- Keep profile editing (`nama`, `NPM`, `prodi`, `semester`) and SIAMIK profile draft confirmation intact.
+- Ensure the avatar does not collide with top app bar titles/actions or edge-to-edge insets; accessible content description in Indonesian.
+
+**Tests/verification:** navigation/UI tests for avatar opening Profile from each tab; assemble + lint; device smoke in dark + Terang.
+
+### Task 16 — Live Verification, Documentation Sync, and Release Prep
+
+**Owner:** Planner (with worker reports).
+
+**Required outcome:**
+- Run live authenticated Playwright/Brave checks for Ilmu2/SIAMIK guarded portal behavior, autofill, extraction, login-first flow, and multi-tab prompt auto-Cancel (no credential/session committed).
+- Run final `./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug`; install on `TOGQ9PRWPVGMDIL7`; full smoke including widget, notifications, KRS sync/upload/manual, semester wizard, announcement action, update dialog, offline banner.
+- Update `README.md`, `docs/spike-0-ilmu2-sso.md`, design doc, `.ai/STATUS.md`, and plan checkboxes; remove merged worktrees/branches after verification.
+- Do not push without explicit user instruction.
+
+### Phase 2 verification matrix
+
+| Surface | Check |
+|---|---|
+| Design tokens | Full build/test/lint + screenshots dark/Terang for all main screens |
+| SIAMIK login-first | Unit route tests + live/device login smoke + no-session URL assertion |
+| KRS priority | Route/CTA tests + device SIAMIK extraction/confirmation smoke |
+| Profile avatar | Navigation tests + device smoke on all 4 tabs |
+| Regression | Full `:app:testDebugUnitTest :app:assembleDebug :app:lintDebug` |

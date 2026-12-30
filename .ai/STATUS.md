@@ -150,12 +150,21 @@ No page-error/HTTP-error events occurred during login; no credentials or cookies
 
 ## Planner
 
-- [ ] Create worktrees and confirm worker blocks
-- [ ] Review/merge Worker 1 tasks
-- [ ] Review/merge Worker 2 tasks after gates
-- [ ] Write `docs/spike-0-ilmu2-sso.md`
+- [x] Create worktrees and confirm worker blocks
+- [x] Review/merge Worker 1 tasks
+- [x] Review/merge Worker 2 tasks after gates
+- [x] Write `docs/spike-0-ilmu2-sso.md`
 - [ ] Run live Playwright MCP checks against fresh isolated Brave session
-- [ ] Final build/lint/device verification and README updates
+- [x] Final build/lint/device verification and README updates
 - [ ] Do not push without explicit user instruction
 
 **Notes:** Initial local commit `de57c985be`; GitHub remote `Alfar0nt/Eelmoo`; device `TOGQ9PRWPVGMDIL7` connected via Windows ADB.
+
+**2026-12-31 manual review / Phase 2 planning:** User reviewed V1 on device and requested (documented in `docs/superpowers/specs/2026-12-30-eelmoo-design.md` §12 and `.ai/IMPLEMENTATION-PLAN.md` Phase 2):
+1. Apply approved B design tokens consistently across every screen (currently too generic).
+2. SIAMIK tab should default to `login2023.asp` when no session exists and fix the black login page rendering.
+3. Make SIAMIK KRS sync the primary KRS import path; PDF/image upload secondary; manual edit last.
+4. Move profile entry to a round top-right avatar on all four main tabs.
+5. Confirm GitHub remote `https://github.com/Alfar0nt/Eelmoo.git`.
+
+**CAPTCHA note:** User asked about reading/autofilling the HTML CAPTCHA text automatically. Recorded as a note only; **not implemented** because it conflicts with the locked no-CAPTCHA-automation rule. Current autofill remains NPM/password only, human CAPTCHA, no auto-submit. No code changed during this documentation pass.
