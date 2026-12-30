@@ -680,6 +680,8 @@ Run app on device; trigger `RemoteRefreshWorker` once via a debug-only method or
 
 **DoD:** FigCraft document exists and is exportable; all seven PNGs exist under `design/eelmoo-ui-prototype/screens/`; no code files changed; status updated with paths and a concise design summary.
 
+**Selected final reference (user decision):** direction **B — Malam** plus light mode, expanded to 9 screens, in `design/eelmoo-ui-b/` (`eelmoo-ui-b.figcraft`, `screens/*.png`, `tokens.md`, `README.md`). The first prototype and A/C options are historical only. No UI wiring required for the prototype.
+
 ### Task 7: Design System, Theme, Navigation Shell, Beranda, Settings, Offline Banner
 
 **Prerequisite gate:** Task 0 prototype approved by user, plus Tasks 1, 2, 3, 5, 6 merged. Worker 2 may do Task 8 (Spike 0) after Task 1 while waiting for this gate.
