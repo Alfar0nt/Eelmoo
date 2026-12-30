@@ -126,6 +126,84 @@
     <string name="krs_pairing_remote">Ilmu2: %1$s</string>
     <string name="akademik_title">Akademik</string>
     <string name="akademik_placeholder">Profil, semester, dan roadmap akademik akan hadir di sini.</string>
+    <string name="akademik_profile_title">Profil</string>
+    <string name="akademik_profile_incomplete">Profil belum lengkap</string>
+    <string name="akademik_profile_complete">Lengkapi profil</string>
+    <string name="akademik_profile_edit">Ubah profil</string>
+    <string name="akademik_roadmap">Roadmap PKL/KKN/Magang</string>
+    <string name="akademik_roadmap_hint">Lihat tahapan PKL, KKN, dan magang</string>
+    <string name="akademik_active_semester">Semester aktif</string>
+    <string name="akademik_academic_year">Tahun Akademik</string>
+    <string name="akademik_term">Semester</string>
+    <string name="akademik_semester_number">Semester ke-%1$d</string>
+    <string name="akademik_start_new">Mulai Semester Baru</string>
+    <string name="akademik_archive">Arsip Semester</string>
+    <string name="akademik_import_krs">Impor KRS</string>
+    <string name="akademik_settings">Pengaturan</string>
+    <string name="akademik_semester_missing">Semester aktif belum tersedia</string>
+
+    <string name="profile_title">Profil</string>
+    <string name="profile_back_desc">Kembali ke akademik</string>
+    <string name="profile_nama">Nama</string>
+    <string name="profile_npm">NPM</string>
+    <string name="profile_prodi">Program Studi</string>
+    <string name="profile_semester">Semester</string>
+    <string name="profile_fetch_siamik">Ambil dari SIAMIK</string>
+    <string name="profile_save">Simpan Profil</string>
+    <string name="profile_saving">Menyimpan…</string>
+    <string name="profile_saved">Profil tersimpan</string>
+    <string name="profile_empty_title">Profil belum lengkap</string>
+    <string name="profile_empty_body">Lengkapi data profil atau ambil dari SIAMIK.</string>
+    <string name="profile_draft_title">Data dari SIAMIK</string>
+    <string name="profile_draft_body">Terapkan data berikut? Data profil tidak berubah sampai Anda menyimpan.</string>
+    <string name="profile_draft_apply">Terapkan</string>
+    <string name="profile_draft_dismiss">Batal</string>
+
+    <string name="roadmap_title">Roadmap</string>
+    <string name="roadmap_back_desc">Kembali ke akademik</string>
+    <string name="roadmap_unavailable">Roadmap untuk prodi ini belum tersedia</string>
+    <string name="roadmap_profile_hint">Lengkapi profil dengan program studi untuk melihat roadmap.</string>
+    <string name="roadmap_profile_action">Lengkapi profil</string>
+    <string name="roadmap_refresh">Segarkan roadmap</string>
+    <string name="roadmap_semester_range">Rentang: %1$s</string>
+
+    <string name="announcement_start_semester">Mulai Semester Baru</string>
+    <string name="announcement_later">Nanti</string>
+
+    <string name="wizard_title">Semester Baru</string>
+    <string name="wizard_back_desc">Kembali ke akademik</string>
+    <string name="wizard_year">Tahun Akademik</string>
+    <string name="wizard_term">Semester</string>
+    <string name="wizard_number">Semester ke-</string>
+    <string name="wizard_term_ganjil">Ganjil</string>
+    <string name="wizard_term_genap">Genap</string>
+    <string name="wizard_confirm_label">Konfirmasi</string>
+    <string name="wizard_confirm_body">Semester lama akan diarsipkan, bukan dihapus. Data mata kuliah tetap tersimpan di arsip.</string>
+    <string name="wizard_confirm_action">Mulai Semester Baru</string>
+    <string name="wizard_saving">Memproses…</string>
+    <string name="wizard_success_title">Semester baru aktif</string>
+    <string name="wizard_checklist">Langkah berikutnya</string>
+    <string name="wizard_import_krs">Impor/Tarik KRS</string>
+    <string name="wizard_sync_ilmu2">Sinkronkan Ilmu2</string>
+    <string name="wizard_active_label">%1$s · %2$s %3$s</string>
+
+    <string name="archive_title">Arsip Semester</string>
+    <string name="archive_back_desc">Kembali ke akademik</string>
+    <string name="archive_empty_title">Belum ada semester arsip</string>
+    <string name="archive_empty_body">Semester lama akan muncul di sini setelah Anda memulai semester baru.</string>
+    <string name="archive_readonly">Baca-saja</string>
+    <string name="archive_courses">Mata Kuliah</string>
+    <string name="archive_schedule">Jadwal</string>
+    <string name="archive_deadlines">Tenggat</string>
+    <string name="archive_no_courses">Tidak ada mata kuliah di semester ini</string>
+    <string name="archive_no_schedule">Tidak ada jadwal di semester ini</string>
+    <string name="archive_no_deadlines">Tidak ada tenggat di semester ini</string>
+
+    <string name="update_blocking_title">Pembaruan wajib</string>
+    <string name="update_blocking_body">Versi %1$s wajib dipasang untuk melanjutkan. Catatan rilis: %2$s.</string>
+    <string name="update_optional_title">Pembaruan tersedia</string>
+    <string name="update_optional_body">Versi %1$s tersedia. Catatan rilis: %2$s.</string>
+    <string name="update_open">Buka halaman unduh</string>
 
     <string name="settings_title">Pengaturan</string>
     <string name="settings_section_appearance">Tampilan</string>
