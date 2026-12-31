@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import id.eelmoo.app.R
+import id.eelmoo.app.ui.theme.EelmooSpacing
 import id.eelmoo.app.ui.theme.EelmooType
 import id.eelmoo.app.ui.theme.LocalEelmooColors
 import kotlin.math.roundToInt
@@ -54,7 +55,7 @@ fun KrsPairingDialog(
                     .fillMaxWidth()
                     .heightIn(max = 380.dp)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(EelmooSpacing.buttonVertical),
             ) {
                 Text(
                     text = stringResource(R.string.krs_pairing_body),
@@ -73,9 +74,9 @@ fun KrsPairingDialog(
                                     selected = if (value) selected + suggestion.courseId else selected - suggestion.courseId
                                 },
                             )
-                            .padding(vertical = 4.dp),
+                            .padding(vertical = EelmooSpacing.micro),
                         verticalAlignment = Alignment.Top,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(EelmooSpacing.tight),
                     ) {
                         Checkbox(
                             checked = checked,

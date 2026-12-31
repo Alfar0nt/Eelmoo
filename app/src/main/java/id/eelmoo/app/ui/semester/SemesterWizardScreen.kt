@@ -33,8 +33,10 @@ import id.eelmoo.app.ui.components.EelmooIcon
 import id.eelmoo.app.ui.components.EelmooIconButton
 import id.eelmoo.app.ui.components.EelmooPrimaryButton
 import id.eelmoo.app.ui.components.EelmooSecondaryButton
+import id.eelmoo.app.ui.theme.EelmooSpacing
 import id.eelmoo.app.ui.theme.EelmooType
 import id.eelmoo.app.ui.theme.LocalEelmooColors
+import id.eelmoo.app.ui.theme.eelmooScreenPadding
 
 @Composable
 fun SemesterWizardRoute(
@@ -75,8 +77,8 @@ fun SemesterWizardScreen(
     val colors = LocalEelmooColors.current
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        contentPadding = eelmooScreenPadding(),
+        verticalArrangement = Arrangement.spacedBy(EelmooSpacing.contentGap),
     ) {
         item(key = "header") {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -106,14 +108,14 @@ fun SemesterWizardScreen(
                         shape = MaterialTheme.shapes.small,
                         colors = wizardFieldColors(colors),
                     )
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(EelmooSpacing.tight))
                     Text(
                         text = stringResource(R.string.wizard_term),
                         style = EelmooType.subhead,
                         color = colors.muted,
                     )
-                    Spacer(Modifier.height(6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Spacer(Modifier.height(EelmooSpacing.micro + EelmooSpacing.hairline))
+                    Row(horizontalArrangement = Arrangement.spacedBy(EelmooSpacing.tight)) {
                         Term.entries.forEach { term ->
                             val selected = state.term == term
                             val label = stringResource(
@@ -134,7 +136,7 @@ fun SemesterWizardScreen(
                             }
                         }
                     }
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(EelmooSpacing.tight))
                     OutlinedTextField(
                         value = state.number,
                         onValueChange = onNumberChange,
@@ -159,17 +161,17 @@ fun SemesterWizardScreen(
                         text = stringResource(R.string.wizard_confirm_body),
                         style = EelmooType.callout,
                         color = colors.muted,
-                        modifier = Modifier.padding(top = 4.dp),
+                        modifier = Modifier.padding(top = EelmooSpacing.micro),
                     )
                     state.error?.let { error ->
                         Text(
                             text = error,
                             style = EelmooType.subhead,
                             color = colors.error,
-                            modifier = Modifier.padding(top = 8.dp),
+                            modifier = Modifier.padding(top = EelmooSpacing.tight),
                         )
                     }
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(EelmooSpacing.row))
                     EelmooPrimaryButton(
                         text = stringResource(
                             if (state.isSaving) R.string.wizard_saving else R.string.wizard_confirm_action,
@@ -198,21 +200,21 @@ fun SemesterWizardScreen(
                         ),
                         style = EelmooType.callout,
                         color = colors.muted,
-                        modifier = Modifier.padding(top = 4.dp),
+                        modifier = Modifier.padding(top = EelmooSpacing.micro),
                     )
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(EelmooSpacing.contentGap))
                     Text(
                         text = stringResource(R.string.wizard_checklist),
                         style = EelmooType.subhead,
                         color = colors.muted,
                     )
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(EelmooSpacing.tight))
                     EelmooPrimaryButton(
                         text = stringResource(R.string.wizard_import_krs),
                         onClick = onOpenImportKrs,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(EelmooSpacing.tight))
                     EelmooSecondaryButton(
                         text = stringResource(R.string.wizard_sync_ilmu2),
                         onClick = onSyncIlmu2,

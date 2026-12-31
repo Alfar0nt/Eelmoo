@@ -43,19 +43,23 @@ import id.eelmoo.app.ui.components.EelmooSecondaryButton
 import id.eelmoo.app.ui.components.EmptyState
 import id.eelmoo.app.ui.schedule.ScheduleDayPicker
 import id.eelmoo.app.ui.schedule.ScheduleTimeButton
+import id.eelmoo.app.ui.theme.EelmooSpacing
 import id.eelmoo.app.ui.theme.EelmooType
 import id.eelmoo.app.ui.theme.LocalEelmooColors
+import id.eelmoo.app.ui.theme.eelmooScreenPadding
 
 @Composable
 fun KrsImportRoute(
     container: AppContainer,
     onBack: () -> Unit,
+    onOpenSiamik: () -> Unit,
     viewModel: KrsImportViewModel = viewModel(factory = KrsImportViewModel.factory(container)),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     KrsImportScreen(
         state = state,
         onBack = onBack,
+        onOpenSiamik = onOpenSiamik,
         onImport = viewModel::importDocument,
         onUpdateRow = viewModel::updateRow,
         onAddRow = viewModel::addRow,
@@ -71,6 +75,7 @@ fun KrsImportRoute(
 fun KrsImportScreen(
     state: KrsImportUiState,
     onBack: () -> Unit,
+    onOpenSiamik: () -> Unit,
     onImport: (Uri) -> Unit,
     onUpdateRow: (Int, KrsCourseRow) -> Unit,
     onAddRow: () -> Unit,
@@ -106,14 +111,14 @@ fun KrsImportScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        contentPadding = eelmooScreenPadding(),
+        verticalArrangement = Arrangement.spacedBy(EelmooSpacing.contentGap),
     ) {
         item(key = "header", contentType = "header") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(EelmooSpacing.micro),
             ) {
                 EelmooIconButton(
                     icon = EelmooIcon.BACK,
@@ -124,13 +129,21 @@ fun KrsImportScreen(
                 Text(text = stringResource(R.string.krs_title), style = EelmooType.title, color = colors.ink)
             }
         }
+        item(key = "siamik_primary", contentType = "action") {
+            EelmooPrimaryButton(
+                text = stringResource(R.string.portal_pull_krs),
+                onClick = onOpenSiamik,
+                enabled = !state.isLoading,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         if (state.isLoading) {
             item(key = "loading", contentType = "loading") {
                 EelmooCard {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(EelmooSpacing.row),
                     ) {
                         CircularProgressIndicator(color = colors.accent)
                         Text(
@@ -198,7 +211,7 @@ fun KrsImportScreen(
                             style = EelmooType.headline,
                             color = colors.ink,
                         )
-                        Spacer(Modifier.height(4.dp))
+                        Spacer(Modifier.height(EelmooSpacing.micro))
                         Text(
                             text = state.resultMessage,
                             style = EelmooType.body,
@@ -221,14 +234,12 @@ fun KrsImportScreen(
             }
         }
         item(key = "pickers", contentType = "action") {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (state.rows.isNotEmpty()) {
-                    Text(
-                        text = stringResource(R.string.krs_replace_file),
-                        style = EelmooType.subheadMedium,
-                        color = colors.muted,
-                    )
-                }
+            Column(verticalArrangement = Arrangement.spacedBy(EelmooSpacing.tight)) {
+                Text(
+                    text = stringResource(R.string.krs_replace_file),
+                    style = EelmooType.subheadMedium,
+                    color = colors.muted,
+                )
                 EelmooSecondaryButton(
                     text = stringResource(R.string.krs_pick_pdf),
                     onClick = pickPdf,
@@ -241,6 +252,14 @@ fun KrsImportScreen(
                     enabled = !state.isLoading,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                if (state.rows.isEmpty()) {
+                    EelmooSecondaryButton(
+                        text = stringResource(R.string.krs_add_manual),
+                        onClick = onAddRow,
+                        enabled = !state.isLoading,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
         }
     }
@@ -252,7 +271,7 @@ private fun KrsHeaderCard(state: KrsImportUiState) {
     val header = state.header
     if (header.nama == null && header.npm == null && header.semester == null) return
     EelmooCard {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(EelmooSpacing.micro)) {
             if (!header.nama.isNullOrBlank()) {
                 Text(
                     text = "${stringResource(R.string.krs_header_nama)}: ${header.nama}",
@@ -306,7 +325,7 @@ private fun KrsRowCard(
                 )
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(EelmooSpacing.tight)) {
             KrsField(
                 label = stringResource(R.string.schedule_field_kode),
                 value = row.kode.orEmpty(),
@@ -341,14 +360,14 @@ private fun KrsRowCard(
                 onChange = { onChange(row.copy(dosen = it.ifBlank { null })) },
             )
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(EelmooSpacing.buttonVertical))
         ScheduleDayPicker(
             label = stringResource(R.string.schedule_day),
             day = row.dayOfWeek,
             onSelect = { onChange(row.copy(dayOfWeek = it)) },
         )
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Spacer(Modifier.height(EelmooSpacing.tight))
+        Row(horizontalArrangement = Arrangement.spacedBy(EelmooSpacing.buttonVertical)) {
             ScheduleTimeButton(
                 label = stringResource(R.string.schedule_start),
                 minutes = row.startMinutes,
@@ -378,7 +397,7 @@ private fun KrsRowCard(
                 text = error,
                 style = EelmooType.subheadMedium,
                 color = colors.error,
-                modifier = Modifier.padding(top = 4.dp),
+                modifier = Modifier.padding(top = EelmooSpacing.micro),
             )
         }
     }

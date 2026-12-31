@@ -18,6 +18,7 @@ import id.eelmoo.app.R
 import id.eelmoo.app.data.entity.AnnouncementEntity
 import id.eelmoo.app.ui.components.EelmooCard
 import id.eelmoo.app.ui.components.EelmooPrimaryButton
+import id.eelmoo.app.ui.theme.EelmooSpacing
 import id.eelmoo.app.ui.theme.EelmooType
 import id.eelmoo.app.ui.theme.LocalEelmooColors
 
@@ -105,11 +106,11 @@ fun AnnouncementBanner(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = announcement.title, style = EelmooType.headline, color = colors.ink)
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(EelmooSpacing.micro))
                 Text(text = announcement.body, style = EelmooType.subhead, color = colors.muted)
             }
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(EelmooSpacing.buttonVertical))
         EelmooPrimaryButton(
             text = stringResource(R.string.announcement_start_semester),
             onClick = onStartNewSemester,

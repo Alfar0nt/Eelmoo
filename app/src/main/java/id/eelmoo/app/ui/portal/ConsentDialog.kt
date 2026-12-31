@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import id.eelmoo.app.R
+import id.eelmoo.app.ui.theme.EelmooSpacing
 import id.eelmoo.app.ui.theme.EelmooType
 import id.eelmoo.app.ui.theme.LocalEelmooColors
 
@@ -51,7 +52,7 @@ fun ConsentDialog(
                             role = Role.Checkbox,
                             onValueChange = onNeverAgainChange,
                         )
-                        .padding(top = 12.dp),
+                        .padding(top = EelmooSpacing.row),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Checkbox(
@@ -67,7 +68,7 @@ fun ConsentDialog(
                         text = stringResource(R.string.settings_consent_never_again),
                         style = EelmooType.callout,
                         color = colors.ink,
-                        modifier = Modifier.padding(start = 8.dp),
+                        modifier = Modifier.padding(start = EelmooSpacing.tight),
                     )
                 }
             }

@@ -41,8 +41,12 @@ import id.eelmoo.app.ui.components.EmptyState
 import id.eelmoo.app.ui.components.SectionHeader
 import id.eelmoo.app.ui.components.StatusPill
 import id.eelmoo.app.ui.components.StatusTone
+import androidx.compose.foundation.shape.RoundedCornerShape
+import id.eelmoo.app.ui.theme.EelmooRadius
+import id.eelmoo.app.ui.theme.EelmooSpacing
 import id.eelmoo.app.ui.theme.EelmooType
 import id.eelmoo.app.ui.theme.LocalEelmooColors
+import id.eelmoo.app.ui.theme.eelmooScreenPadding
 
 @Composable
 fun ScheduleRoute(
@@ -70,8 +74,8 @@ fun ScheduleScreen(
     val colors = LocalEelmooColors.current
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        contentPadding = eelmooScreenPadding(),
+        verticalArrangement = Arrangement.spacedBy(EelmooSpacing.contentGap),
     ) {
         item(key = "header", contentType = "header") {
             EelmooLargeTitle(title = stringResource(R.string.jadwal_title))
@@ -86,7 +90,7 @@ fun ScheduleScreen(
                         text = stringResource(R.string.schedule_archive_readonly),
                         tone = StatusTone.NEUTRAL,
                     )
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(EelmooSpacing.tight))
                     Text(
                         text = stringResource(R.string.schedule_archived_readonly),
                         style = EelmooType.callout,
@@ -97,15 +101,15 @@ fun ScheduleScreen(
         }
         if (!state.isReadOnly) {
             item(key = "actions", contentType = "actions") {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(EelmooSpacing.tight)) {
                     EelmooPrimaryButton(
-                        text = stringResource(R.string.schedule_add_course),
-                        onClick = { onOpenEditor(null) },
+                        text = stringResource(R.string.portal_pull_krs),
+                        onClick = onImportKrs,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     EelmooSecondaryButton(
-                        text = stringResource(R.string.schedule_import_krs),
-                        onClick = onImportKrs,
+                        text = stringResource(R.string.schedule_add_course),
+                        onClick = { onOpenEditor(null) },
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -117,7 +121,7 @@ fun ScheduleScreen(
                     EmptyState(
                         title = stringResource(R.string.schedule_empty_title),
                         message = stringResource(R.string.schedule_empty_message),
-                        actionLabel = if (state.isReadOnly) null else stringResource(R.string.schedule_import_krs),
+                        actionLabel = if (state.isReadOnly) null else stringResource(R.string.portal_pull_krs),
                         onAction = if (state.isReadOnly) null else onImportKrs,
                     )
                 }
@@ -128,11 +132,11 @@ fun ScheduleScreen(
             key = { "day-${it.dayOfWeek}" },
             contentType = { "day" },
         ) { day ->
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(EelmooSpacing.tight)) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = EelmooSpacing.micro),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(EelmooSpacing.tight),
                 ) {
                     Text(text = day.label, style = EelmooType.headline, color = colors.ink)
                     if (day.isToday) {
@@ -144,7 +148,7 @@ fun ScheduleScreen(
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.Top,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(EelmooSpacing.row),
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
@@ -152,14 +156,14 @@ fun ScheduleScreen(
                                     style = EelmooType.calloutMedium,
                                     color = colors.accent,
                                 )
-                                Spacer(Modifier.height(4.dp))
+                                Spacer(Modifier.height(EelmooSpacing.micro))
                                 Text(text = entry.courseName, style = EelmooType.headline, color = colors.ink)
                                 if (entry.room.isNotBlank()) {
                                     Text(
                                         text = stringResource(R.string.schedule_room, entry.room),
                                         style = EelmooType.subhead,
                                         color = colors.muted,
-                                        modifier = Modifier.padding(top = 2.dp),
+                                        modifier = Modifier.padding(top = EelmooSpacing.hairline),
                                     )
                                 }
                                 if (!entry.lecturer.isNullOrBlank()) {
@@ -173,7 +177,7 @@ fun ScheduleScreen(
                             if (!state.isReadOnly) {
                                 TextButton(
                                     onClick = { onOpenEditor(entry.courseId) },
-                                    shape = MaterialTheme.shapes.small,
+                                    shape = RoundedCornerShape(EelmooRadius.segment),
                                 ) {
                                     Text(
                                         text = stringResource(R.string.schedule_edit),
@@ -202,10 +206,10 @@ fun ScheduleScreen(
                         text = stringResource(R.string.schedule_not_set),
                         style = EelmooType.subhead,
                         color = colors.muted,
-                        modifier = Modifier.padding(top = 2.dp),
+                        modifier = Modifier.padding(top = EelmooSpacing.hairline),
                     )
                     if (!state.isReadOnly) {
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(EelmooSpacing.tight))
                         EelmooSecondaryButton(
                             text = stringResource(R.string.schedule_set),
                             onClick = { onOpenEditor(course.courseId) },
@@ -224,13 +228,13 @@ private fun SemesterPicker(
 ) {
     val colors = LocalEelmooColors.current
     var expanded by remember { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(EelmooSpacing.tight)) {
         Box(modifier = Modifier.fillMaxWidth()) {
             OutlinedButton(
                 onClick = { expanded = true },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = state.semesterOptions.isNotEmpty(),
-                shape = MaterialTheme.shapes.medium,
+                shape = RoundedCornerShape(EelmooRadius.button),
                 border = BorderStroke(1.dp, colors.separator),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.ink),
             ) {
@@ -243,7 +247,7 @@ private fun SemesterPicker(
             DropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false },
-                shape = MaterialTheme.shapes.small,
+                shape = RoundedCornerShape(EelmooRadius.segment),
                 containerColor = colors.elevated,
             ) {
                 state.semesterOptions.forEach { option ->

@@ -96,10 +96,11 @@
     <string name="krs_title">Impor KRS</string>
     <string name="krs_back_desc">Kembali ke jadwal</string>
     <string name="krs_empty_title">Belum ada data KRS</string>
-    <string name="krs_empty_message">Pilih berkas PDF atau gambar KRS dari SIAMIK.</string>
+    <string name="krs_empty_message">Tarik dari SIAMIK, unggah berkas, atau tambahkan baris manual.</string>
     <string name="krs_pick_pdf">Pilih PDF KRS</string>
     <string name="krs_pick_image">Pilih gambar KRS</string>
-    <string name="krs_replace_file">Ganti berkas</string>
+    <string name="krs_replace_file">Atau unggah berkas KRS</string>
+    <string name="krs_add_manual">Tambah baris manual</string>
     <string name="krs_loading">Membaca berkas…</string>
     <string name="krs_header_nama">Nama</string>
     <string name="krs_header_npm">NPM</string>

@@ -57,3 +57,35 @@ a {
 img, input, select, textarea {
   max-width: 100% !important;
 }
+
+form, .card, .panel, .content {
+  background: var(--eelmoo-surface) !important;
+  color: var(--eelmoo-ink) !important;
+}
+
+form {
+  padding: 16px !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+
+input, select, textarea {
+  background: #ffffff !important;
+  color: #1c1c1e !important;
+  border: 1px solid var(--eelmoo-line) !important;
+  border-radius: 8px !important;
+  padding: 8px 10px !important;
+}
+
+input::placeholder, textarea::placeholder {
+  color: var(--eelmoo-muted) !important;
+}
+
+button, input[type="submit"], .btn {
+  background: var(--eelmoo-accent) !important;
+  color: #1c1c1e !important;
+  border: none !important;
+  border-radius: 10px !important;
+  min-height: 44px !important;
+  font-weight: 600 !important;
+}

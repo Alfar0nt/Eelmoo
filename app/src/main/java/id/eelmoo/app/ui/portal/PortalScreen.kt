@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -46,6 +47,9 @@ import id.eelmoo.app.ui.components.EelmooIconButton
 import id.eelmoo.app.ui.components.EelmooLargeTitle
 import id.eelmoo.app.ui.components.EelmooPrimaryButton
 import id.eelmoo.app.ui.components.EelmooSecondaryButton
+import id.eelmoo.app.ui.theme.EelmooRadius
+import id.eelmoo.app.ui.theme.EelmooSize
+import id.eelmoo.app.ui.theme.EelmooSpacing
 import id.eelmoo.app.ui.theme.EelmooType
 import id.eelmoo.app.ui.theme.LocalEelmooColors
 
@@ -147,9 +151,9 @@ fun PortalScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = EelmooSpacing.screen, vertical = EelmooSpacing.tight),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(EelmooSpacing.micro),
         ) {
             EelmooLargeTitle(
                 title = stringResource(R.string.portal_title),
@@ -210,8 +214,8 @@ fun PortalScreen(
             )
         }
         Column(
-            modifier = Modifier.padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(horizontal = EelmooSpacing.screen),
+            verticalArrangement = Arrangement.spacedBy(EelmooSpacing.buttonVertical),
         ) {
             PortalTabs(selected = state.tab, onSelect = onSelectTab)
             if (state.tab == PortalTab.ILMU2) {
@@ -221,7 +225,7 @@ fun PortalScreen(
                     modifier = Modifier.fillMaxWidth(),
                 )
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(EelmooSpacing.tight)) {
                     EelmooPrimaryButton(
                         text = stringResource(R.string.portal_pull_krs),
                         onClick = onRequestKrs,
@@ -239,7 +243,7 @@ fun PortalScreen(
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(EelmooSpacing.tight),
                     ) {
                         Text(
                             text = error,
@@ -295,12 +299,14 @@ fun PortalScreen(
                 Text(text = label, style = EelmooType.subhead, color = colors.muted)
             }
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(EelmooSpacing.tight))
         PortalWebView(
             url = state.startUrl,
             urlToken = state.urlToken,
             reloadSignal = state.reloadSignal,
             tab = state.tab,
+            request = state.request,
+            requestToken = state.urlToken,
             onPayload = onPayload,
             onPageVisited = onPageVisited,
             onWebError = onWebError,
@@ -320,15 +326,15 @@ private fun PortalTabs(
         modifier = Modifier
             .fillMaxWidth()
             .background(colors.segmentBg, MaterialTheme.shapes.small)
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+            .padding(EelmooSpacing.micro),
+        horizontalArrangement = Arrangement.spacedBy(EelmooSpacing.micro),
     ) {
         PortalTab.entries.forEach { tab ->
             val active = tab == selected
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(48.dp)
+                    .height(EelmooSize.touch)
                     .clip(MaterialTheme.shapes.small)
                     .background(if (active) colors.segmentActive else Color.Transparent)
                     .selectable(
@@ -370,7 +376,7 @@ private fun CredentialDialog(
             Text(text = stringResource(R.string.portal_remember_title), style = EelmooType.title)
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(EelmooSpacing.tight)) {
                 OutlinedTextField(
                     value = npm,
                     onValueChange = { npm = it.filter(Char::isDigit) },

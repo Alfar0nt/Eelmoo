@@ -25,6 +25,7 @@ import id.eelmoo.app.portal.PortalOriginGuard
 import id.eelmoo.app.portal.PortalPayload
 import id.eelmoo.app.portal.PortalTab
 import id.eelmoo.app.portal.SiamikAutofillScript
+import id.eelmoo.app.portal.SiamikSession
 import id.eelmoo.app.portal.SiamikKrsPayload
 import id.eelmoo.app.portal.SiamikProfilePayloadDto
 import id.eelmoo.app.portal.SyncErrorPayload
@@ -51,6 +52,7 @@ class PortalViewModel(
     private val krsDraftStore: KrsDraftStore,
     private val profileDraftStore: ProfileDraftStore,
     initialRequest: PortalRequest = PortalRequest.NONE,
+    private val siamikCookieHeader: () -> String? = { null },
     private val nowProvider: () -> Long = { System.currentTimeMillis() },
 ) : ViewModel() {
     private val json = Json { ignoreUnknownKeys = true }
@@ -85,7 +87,11 @@ class PortalViewModel(
     }
 
     fun selectTab(tab: PortalTab) {
-        val url = if (tab == PortalTab.ILMU2) PortalUrls.ILMU2_HOME else PortalUrls.SIAMIK_HOME
+        val url = if (tab == PortalTab.ILMU2) {
+            PortalUrls.ILMU2_HOME
+        } else {
+            SiamikSession.startUrl(siamikCookieHeader(), PortalUrls.SIAMIK_HOME)
+        }
         _uiState.update {
             it.copy(
                 tab = tab,
@@ -115,11 +121,16 @@ class PortalViewModel(
     fun requestProfile() = selectRequest(PortalRequest.PROFILE)
 
     private fun selectRequest(request: PortalRequest) {
-        val url = when (request) {
+        val requestedUrl = when (request) {
             PortalRequest.KRS -> PortalUrls.SIAMIK_KRS
             PortalRequest.PROFILE -> PortalUrls.SIAMIK_PROFILE
             PortalRequest.NONE -> PortalUrls.SIAMIK_HOME
             PortalRequest.SYNC -> PortalUrls.ILMU2_HOME
+        }
+        val url = if (request == PortalRequest.SYNC) {
+            requestedUrl
+        } else {
+            SiamikSession.startUrl(siamikCookieHeader(), requestedUrl)
         }
         val needsConsent = request == PortalRequest.KRS || request == PortalRequest.PROFILE
         _uiState.update {
@@ -208,12 +219,17 @@ class PortalViewModel(
         if (url == null) return
         val state = _uiState.value
         if (state.request != PortalRequest.KRS && state.request != PortalRequest.PROFILE) return
+        if (PortalOriginGuard.isSiamikLogin(url)) return
         val expectedPath = when (state.request) {
             PortalRequest.KRS -> PortalOriginGuard.SIAMIK_KRS_PATH
             PortalRequest.PROFILE -> PortalOriginGuard.SIAMIK_PROFILE_PATH
             PortalRequest.NONE -> return
         }
-        if (!PortalOriginGuard.isSiamikPath(url, expectedPath)) {
+        val loggedInMain = state.request == PortalRequest.KRS &&
+            PortalOriginGuard.isSiamikPath(url, PortalOriginGuard.SIAMIK_PROFILE_PATH)
+        if (PortalOriginGuard.isSiamikPath(url, expectedPath) || loggedInMain) {
+            _uiState.update { it.copy(error = null) }
+        } else {
             _uiState.update { it.copy(error = "Silakan login ke SIAMIK terlebih dahulu.") }
         }
     }
@@ -358,6 +374,12 @@ class PortalViewModel(
                 krsDraftStore = container.krsDraftStore,
                 profileDraftStore = container.profileDraftStore,
                 initialRequest = initialRequest,
+                siamikCookieHeader = {
+                    runCatching {
+                        android.webkit.CookieManager.getInstance()
+                            .getCookie("https://siamik.upnjatim.ac.id")
+                    }.getOrNull()
+                },
             ) as T
         }
     }

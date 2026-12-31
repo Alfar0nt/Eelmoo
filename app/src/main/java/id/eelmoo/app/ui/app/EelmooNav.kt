@@ -194,7 +194,9 @@ fun EelmooRoot(
                         onOpenEditor = { courseId ->
                             navController.navigate(EelmooRoutes.scheduleEditor(courseId))
                         },
-                        onImportKrs = { navController.navigate(EelmooRoutes.KRS_IMPORT) },
+                        onImportKrs = {
+                            navController.navigate(EelmooRoutes.portalRequest(PortalRequest.KRS))
+                        },
                     )
                 }
                 composable(EelmooDestinations.PORTAL) {
@@ -268,7 +270,9 @@ fun EelmooRoot(
                         container = container,
                         initialTarget = target,
                         onBack = { navController.popBackStack() },
-                        onOpenImportKrs = { navController.navigate(EelmooRoutes.KRS_IMPORT) },
+                        onOpenImportKrs = {
+                            navController.navigate(EelmooRoutes.portalRequest(PortalRequest.KRS))
+                        },
                         onSyncIlmu2 = {
                             navController.navigate(EelmooRoutes.portalRequest(PortalRequest.SYNC))
                         },
@@ -281,6 +285,9 @@ fun EelmooRoot(
                     KrsImportRoute(
                         container = container,
                         onBack = { navController.popBackStack() },
+                        onOpenSiamik = {
+                            navController.navigate(EelmooRoutes.portalRequest(PortalRequest.KRS))
+                        },
                     )
                 }
                 composable(EelmooRoutes.SCHEDULE_EDITOR) { entry ->

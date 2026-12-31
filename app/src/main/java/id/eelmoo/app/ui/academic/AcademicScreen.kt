@@ -27,8 +27,10 @@ import id.eelmoo.app.ui.components.EelmooSecondaryButton
 import id.eelmoo.app.ui.components.SectionHeader
 import id.eelmoo.app.ui.components.StatusPill
 import id.eelmoo.app.ui.components.StatusTone
+import id.eelmoo.app.ui.theme.EelmooSpacing
 import id.eelmoo.app.ui.theme.EelmooType
 import id.eelmoo.app.ui.theme.LocalEelmooColors
+import id.eelmoo.app.ui.theme.eelmooScreenPadding
 
 @Composable
 fun AcademicRoute(
@@ -66,8 +68,8 @@ fun AcademicScreen(
     val colors = LocalEelmooColors.current
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        contentPadding = eelmooScreenPadding(),
+        verticalArrangement = Arrangement.spacedBy(EelmooSpacing.contentGap),
     ) {
         item(key = "header") {
             EelmooLargeTitle(title = stringResource(R.string.akademik_title))
@@ -89,7 +91,7 @@ fun AcademicScreen(
                                 text = state.profile.nama,
                                 style = EelmooType.headline,
                                 color = colors.ink,
-                                modifier = Modifier.padding(top = 4.dp),
+                                modifier = Modifier.padding(top = EelmooSpacing.micro),
                             )
                             Text(
                                 text = state.profile.npm,
@@ -106,7 +108,7 @@ fun AcademicScreen(
                                 text = stringResource(R.string.akademik_profile_incomplete),
                                 style = EelmooType.headline,
                                 color = colors.ink,
-                                modifier = Modifier.padding(top = 4.dp),
+                                modifier = Modifier.padding(top = EelmooSpacing.micro),
                             )
                         }
                     }
@@ -117,7 +119,7 @@ fun AcademicScreen(
                         )
                     }
                 }
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(EelmooSpacing.buttonVertical))
                 EelmooSecondaryButton(
                     text = stringResource(
                         if (state.profile == null) R.string.akademik_profile_complete else R.string.akademik_profile_edit,
@@ -138,9 +140,9 @@ fun AcademicScreen(
                     text = stringResource(R.string.akademik_roadmap_hint),
                     style = EelmooType.subhead,
                     color = colors.muted,
-                    modifier = Modifier.padding(top = 4.dp),
+                    modifier = Modifier.padding(top = EelmooSpacing.micro),
                 )
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(EelmooSpacing.buttonVertical))
                 EelmooSecondaryButton(
                     text = stringResource(R.string.akademik_roadmap),
                     onClick = onOpenRoadmap,
@@ -170,10 +172,10 @@ fun AcademicScreen(
                         text = "${active.academicYear} · ${active.term.label}",
                         style = EelmooType.callout,
                         color = colors.muted,
-                        modifier = Modifier.padding(top = 4.dp),
+                        modifier = Modifier.padding(top = EelmooSpacing.micro),
                     )
                 }
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(EelmooSpacing.row))
                 EelmooPrimaryButton(
                     text = stringResource(R.string.akademik_start_new),
                     onClick = onStartNewSemester,
@@ -182,7 +184,7 @@ fun AcademicScreen(
             }
         }
         item(key = "actions") {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(EelmooSpacing.tight)) {
                 EelmooSecondaryButton(
                     text = stringResource(R.string.akademik_archive),
                     onClick = onOpenArchive,
