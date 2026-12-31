@@ -10,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import id.eelmoo.app.ui.theme.EelmooSpacing
 import id.eelmoo.app.ui.theme.EelmooType
 import id.eelmoo.app.ui.theme.LocalEelmooColors
 
@@ -23,9 +24,9 @@ fun EmptyState(
 ) {
     val colors = LocalEelmooColors.current
     Column(
-        modifier = modifier.fillMaxWidth().padding(vertical = 12.dp),
+        modifier = modifier.fillMaxWidth().padding(vertical = EelmooSpacing.row),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(EelmooSpacing.tight),
     ) {
         Text(
             text = title,
@@ -45,7 +46,7 @@ fun EmptyState(
             EelmooSecondaryButton(
                 text = actionLabel,
                 onClick = onAction,
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(top = EelmooSpacing.tight),
             )
         }
     }

@@ -21,6 +21,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import id.eelmoo.app.R
+import id.eelmoo.app.ui.theme.EelmooSize
+import id.eelmoo.app.ui.theme.EelmooSpacing
 import id.eelmoo.app.ui.theme.EelmooType
 import id.eelmoo.app.ui.theme.LocalEelmooColors
 
@@ -37,16 +39,16 @@ fun OfflineBanner(visible: Boolean, modifier: Modifier = Modifier) {
             modifier = Modifier
                 .fillMaxWidth()
                 .background(colors.accentSurface)
-                .padding(horizontal = 20.dp, vertical = 10.dp)
+                .padding(horizontal = EelmooSpacing.screen, vertical = EelmooSpacing.buttonVertical)
                 .semantics {
                     liveRegion = LiveRegionMode.Polite
                 },
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(EelmooSpacing.tight),
         ) {
             Box(
                 modifier = Modifier
-                    .size(6.dp)
+                    .size(EelmooSize.offlineDot)
                     .background(colors.accent, CircleShape),
             )
             Text(
