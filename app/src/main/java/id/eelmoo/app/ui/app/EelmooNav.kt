@@ -1,26 +1,32 @@
 package id.eelmoo.app.ui.app
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -53,6 +59,8 @@ import id.eelmoo.app.ui.schedule.ScheduleRoute
 import id.eelmoo.app.ui.semester.ArchiveRoute
 import id.eelmoo.app.ui.semester.SemesterWizardRoute
 import id.eelmoo.app.ui.settings.SettingsRoute
+import id.eelmoo.app.ui.theme.EelmooSize
+import id.eelmoo.app.ui.theme.EelmooSpacing
 import id.eelmoo.app.ui.theme.EelmooType
 import id.eelmoo.app.ui.theme.LocalEelmooColors
 import java.net.URLDecoder
@@ -152,7 +160,12 @@ fun EelmooRoot(
         ) {
             OfflineBanner(visible = appState.offline)
             if (currentRoute == EelmooDestinations.BERANDA && announcementState.banner != null) {
-                Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+                Box(
+                    modifier = Modifier.padding(
+                        horizontal = EelmooSpacing.screen,
+                        vertical = EelmooSpacing.top,
+                    ),
+                ) {
                     AnnouncementBanner(
                         announcement = announcementState.banner,
                         onStartNewSemester = {
@@ -313,40 +326,42 @@ private fun BottomBar(
     onSelect: (String) -> Unit,
 ) {
     val colors = LocalEelmooColors.current
-    Column {
-        HorizontalDivider(color = colors.navLine, thickness = 1.dp)
-        NavigationBar(
-            containerColor = colors.surface,
-            tonalElevation = 0.dp,
+    Column(modifier = Modifier.background(colors.surface)) {
+        HorizontalDivider(color = colors.navLine)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .height(EelmooSize.bottomBar),
         ) {
             tabs.forEach { tab ->
                 val selected = currentRoute == tab.route
                 val label = stringResource(tab.labelRes)
-                NavigationBarItem(
-                    selected = selected,
-                    onClick = { onSelect(tab.route) },
-                    icon = {
-                        EelmooIcon(
-                            icon = tab.icon,
-                            tint = if (selected) colors.accent else colors.muted,
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxSize()
+                        .selectable(
                             selected = selected,
+                            role = Role.Tab,
+                            onClick = { onSelect(tab.route) },
                         )
-                    },
-                    label = {
-                        Text(
-                            text = label,
-                            style = EelmooType.micro,
-                            color = if (selected) colors.accent else colors.muted,
-                        )
-                    },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = colors.accent,
-                        selectedTextColor = colors.accent,
-                        indicatorColor = Color.Transparent,
-                        unselectedIconColor = colors.muted,
-                        unselectedTextColor = colors.muted,
-                    ),
-                )
+                        .semantics { contentDescription = label },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    EelmooIcon(
+                        icon = tab.icon,
+                        tint = if (selected) colors.accent else colors.muted,
+                        selected = selected,
+                    )
+                    Text(
+                        text = label,
+                        style = EelmooType.micro,
+                        color = if (selected) colors.accent else colors.muted,
+                        modifier = Modifier.padding(top = EelmooSpacing.micro / 2),
+                    )
+                }
             }
         }
     }

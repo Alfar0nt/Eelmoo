@@ -24,18 +24,21 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import id.eelmoo.app.ui.theme.EelmooRadius
+import id.eelmoo.app.ui.theme.EelmooSize
+import id.eelmoo.app.ui.theme.EelmooSpacing
 import id.eelmoo.app.ui.theme.EelmooType
 import id.eelmoo.app.ui.theme.LocalEelmooColors
 
 @Composable
 fun EelmooCard(
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(18.dp),
+    contentPadding: PaddingValues = PaddingValues(EelmooSpacing.cardPadding),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(EelmooRadius.card),
         color = LocalEelmooColors.current.surface,
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
@@ -53,9 +56,9 @@ fun EelmooLargeTitle(
 ) {
     val colors = LocalEelmooColors.current
     Row(
-        modifier = modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp),
+        modifier = modifier.fillMaxWidth().padding(top = EelmooSpacing.row, bottom = EelmooSpacing.micro),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(EelmooSpacing.row),
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(text = title, style = EelmooType.largeTitle, color = colors.ink)
@@ -64,7 +67,7 @@ fun EelmooLargeTitle(
                     text = subtitle,
                     style = EelmooType.callout,
                     color = colors.muted,
-                    modifier = Modifier.padding(top = 2.dp),
+                    modifier = Modifier.padding(top = EelmooSpacing.hairline),
                 )
             }
         }
@@ -78,21 +81,21 @@ fun EelmooPrimaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    height: Dp = 48.dp,
+    height: Dp = EelmooSize.touch,
 ) {
     val colors = LocalEelmooColors.current
     Button(
         onClick = onClick,
         modifier = modifier.defaultMinSize(minHeight = height),
         enabled = enabled,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(EelmooRadius.button),
         colors = ButtonDefaults.buttonColors(
             containerColor = colors.accentFill,
             contentColor = colors.onAccent,
             disabledContainerColor = colors.toggleOff,
             disabledContentColor = colors.muted,
         ),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+        contentPadding = PaddingValues(horizontal = EelmooSpacing.cardPadding, vertical = EelmooSpacing.buttonVertical),
     ) {
         Text(text = text, style = EelmooType.calloutMedium)
     }
@@ -104,21 +107,21 @@ fun EelmooSecondaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    height: Dp = 48.dp,
+    height: Dp = EelmooSize.touch,
 ) {
     val colors = LocalEelmooColors.current
     Button(
         onClick = onClick,
         modifier = modifier.defaultMinSize(minHeight = height),
         enabled = enabled,
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(EelmooRadius.button),
         colors = ButtonDefaults.buttonColors(
             containerColor = colors.elevated,
             contentColor = colors.accent,
             disabledContainerColor = colors.elevated,
             disabledContentColor = colors.muted,
         ),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+        contentPadding = PaddingValues(horizontal = EelmooSpacing.cardPadding, vertical = EelmooSpacing.buttonVertical),
     ) {
         Text(text = text, style = EelmooType.calloutMedium)
     }
@@ -143,9 +146,9 @@ fun EelmooSwitchRow(
                 role = Role.Switch,
                 onValueChange = onCheckedChange,
             )
-            .padding(vertical = 6.dp),
+            .padding(vertical = EelmooSpacing.tight),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(EelmooSpacing.row),
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(text = title, style = EelmooType.bodyMedium, color = colors.ink)
@@ -154,7 +157,7 @@ fun EelmooSwitchRow(
                     text = hint,
                     style = EelmooType.subhead,
                     color = colors.muted,
-                    modifier = Modifier.padding(top = 2.dp),
+                    modifier = Modifier.padding(top = EelmooSpacing.hairline),
                 )
             }
         }

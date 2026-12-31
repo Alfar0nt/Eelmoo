@@ -1,6 +1,7 @@
 package id.eelmoo.app.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
@@ -15,6 +16,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import id.eelmoo.app.ui.theme.EelmooSize
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -29,7 +31,11 @@ fun EelmooIconButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    IconButton(onClick = onClick, modifier = modifier, enabled = enabled) {
+    IconButton(
+        onClick = onClick,
+        modifier = modifier.defaultMinSize(minWidth = EelmooSize.touch, minHeight = EelmooSize.touch),
+        enabled = enabled,
+    ) {
         EelmooIcon(icon = icon, tint = tint, contentDescription = contentDescription)
     }
 }
@@ -47,7 +53,7 @@ fun EelmooIcon(
     } else {
         modifier.semantics { this.contentDescription = contentDescription }
     }
-    Canvas(semantics.size(24.dp)) {
+    Canvas(semantics.size(EelmooSize.icon)) {
         val w = size.width
         val h = size.height
         val sw = (if (selected) 2.4f else 1.9f).dp.toPx()
