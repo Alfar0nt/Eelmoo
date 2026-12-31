@@ -168,3 +168,5 @@ No page-error/HTTP-error events occurred during login; no credentials or cookies
 5. Confirm GitHub remote `https://github.com/Alfar0nt/Eelmoo.git`.
 
 **CAPTCHA note:** User asked about reading/autofilling the HTML CAPTCHA text automatically. Recorded as a note only; **not implemented** because it conflicts with the locked no-CAPTCHA-automation rule. Current autofill remains NPM/password only, human CAPTCHA, no auto-submit. No code changed during this documentation pass.
+
+**Deferred help/guide:** User requested an in-app help/guide (e.g. `?`/Bantuan) later, after all Phase 2 work is complete. Planned as Task 17 in `.ai/IMPLEMENTATION-PLAN.md`; no code changes now. Placement and one-help-center vs contextual help remain open.

@@ -404,6 +404,9 @@ User reviewed the installed V1 build manually. These items are **planned for the
 3. **KRS import flow priority should be SIAMIK sync first.** Make `"Ambil dari SIAMIK"` / `"Tarik KRS dari SIAMIK"` the primary CTA in the KRS import/Jadwal flow: open SIAMIK (login if needed), extract `cetakKRS.asp`, show the mandatory editable confirmation. PDF/image upload becomes secondary; manual edit remains the last-resort fallback. All paths still require confirmation before saving to Room.
 4. **Profile entry point: round avatar in the top-right of all four main tabs.** Replace the large profile card on Akademik with a circular avatar (photo if available, otherwise initials) in the top-right of Beranda, Jadwal, Portal, and Akademik. Tapping opens the Profile screen. Profile fields remain `nama`, `NPM`, `prodi`, `semester` and are editable manually.
 5. **GitHub remote confirmed:** `https://github.com/Alfar0nt/Eelmoo.git`; static JSON base URL is `https://raw.githubusercontent.com/Alfar0nt/Eelmoo/main/data`.
+6. **In-app help/guide (deferred):** after Phase 2 is complete, add a `?`/Bantuan entry point with a concise Indonesian guide to the app's features and flows. Planning placeholder only; placement and single-help-center vs contextual-help choice to be confirmed later. No code changes now.
+
+**Phase 2 confirmed details (2026-12-31):** profile avatar uses initials only (no photo picker); SIAMIK session detection uses the SIAMIK cookie (no cookie → login page, existing session → `main2.asp`); the KRS SIAMIK CTA switches to the Portal SIAMIK tab first, then returns to editable confirmation. Worker 1 and Worker 2 may work in parallel on file-disjoint Task 12 screen sets, with Planner reviewing and merging.
 
 ### CAPTCHA note (recorded, not changed)
 

@@ -1065,9 +1065,14 @@ Planning updated from user's manual review. No code is changed by this phase doc
 
 ### Task 12 — Design Token Compliance Audit and Refactor (all screens)
 
-**Owner:** Worker 2 (UI).
+**Owner:** Worker 2 (UI) + Worker 1 (parallel screen subset; see split below).
 
 **Scope:** `ui/theme/*`, `ui/components/*`, `ui/home/*`, `ui/settings/*`, `ui/schedule/*`, `ui/krs/*`, `ui/portal/*`, `ui/academic/*`, `ui/profile/*`, `ui/semester/*`, `ui/roadmap/*`, `ui/updates/*`, `ui/announcements/*`, `ui/app/*`.
+
+**Parallel split (2026-12-31):**
+- **Worker 2:** `ui/theme/*`, `ui/components/*`, `ui/app/*`, `ui/home/*`, `ui/settings/*` — design system, shared components, app shell, Beranda, Settings.
+- **Worker 1:** `ui/schedule/*`, `ui/krs/*`, `ui/portal/*`, `ui/academic/*`, `ui/profile/*`, `ui/semester/*`, `ui/roadmap/*`, `ui/updates/*`, `ui/announcements/*` — secondary screens. Worker 1 must not edit Worker 2's shared components; report any shared-component gap to Planner.
+- Both branches must stay file-disjoint; Planner reviews and merges Worker 2 first, then Worker 1, resolving only integration glue.
 
 **Required outcome:**
 - Apply B tokens from `design/eelmoo-ui-b/tokens.md` and approved references (`design/eelmoo-ui-b/screens/*`) consistently: colors (`background/surface/elevated/accent/separator`), typography scale/tracking, radii, spacing rhythm, grouped surfaces vs ad-hoc cards, primary/secondary buttons, top bars, bottom nav, empty states, and status pills.
@@ -1083,7 +1088,7 @@ Planning updated from user's manual review. No code is changed by this phase doc
 
 **Scope:** `ui/portal/PortalViewModel.kt`, `PortalWebView.kt`, `PortalScreen.kt`, `portal/*` assets/tests, `ui/app/EelmooNav.kt` if needed.
 
-**Required outcome:**
+**Confirmed decisions (2026-12-31):** detect an existing SIAMIK session via SIAMIK cookie; no cookie → open `login2023.asp`; existing session → open `main2.asp`. After a successful login continue to the requested page (`main2.asp` by default).
 - When opening SIAMIK with no valid session, load `https://siamik.upnjatim.ac.id/html/siamik/login2023.asp` directly. Do not require hamburger → Login.
 - After successful login, continue to `main2.asp` (or requested KRS/profile request path).
 - Fix the observed black page on the SIAMIK login page; verify CSS injection does not hide the login form, and keep the origin guard intact.
@@ -1098,7 +1103,7 @@ Planning updated from user's manual review. No code is changed by this phase doc
 
 **Scope:** `ui/krs/*`, `ui/schedule/ScheduleScreen.kt`, `ui/portal/*` request contract, strings.
 
-**Required outcome:**
+**Confirmed decisions (2026-12-31):** pressing the primary SIAMIK CTA switches to the Portal SIAMIK tab first (login if needed), requests `cetakKRS.asp`, then returns to the editable confirmation flow.
 - Primary CTA in KRS import/Jadwal: `"Ambil dari SIAMIK"` / `"Tarik KRS dari SIAMIK"` → open SIAMIK login/page → extract `cetakKRS.asp` → mandatory editable confirmation screen.
 - Secondary: upload PDF/photo (existing `KrsOcrExtractor` path).
 - Last resort: manual add/edit.
@@ -1113,7 +1118,7 @@ Planning updated from user's manual review. No code is changed by this phase doc
 
 **Scope:** `ui/app/*`, `ui/home/*`, `ui/schedule/ScheduleScreen.kt`, `ui/portal/PortalScreen.kt`, `ui/academic/AcademicScreen.kt`, `ui/profile/*`, `ui/components/*`.
 
-**Required outcome:**
+**Confirmed decisions (2026-12-31):** avatar uses initials only in Phase 2 (no photo picker/storage/permission changes).
 - Remove the large profile card/entry from Akademik; keep profile actions accessible via the avatar.
 - Add a circular avatar (photo if available, otherwise initials) in the top-right of Beranda, Jadwal, Portal, and Akademik. Tapping opens Profile.
 - Keep profile editing (`nama`, `NPM`, `prodi`, `semester`) and SIAMIK profile draft confirmation intact.
@@ -1140,3 +1145,21 @@ Planning updated from user's manual review. No code is changed by this phase doc
 | KRS priority | Route/CTA tests + device SIAMIK extraction/confirmation smoke |
 | Profile avatar | Navigation tests + device smoke on all 4 tabs |
 | Regression | Full `:app:testDebugUnitTest :app:assembleDebug :app:lintDebug` |
+
+---
+
+## Phase 3 — Deferred Help / Guide (after Phase 2 is complete)
+
+Do not implement until Tasks 12–16 are verified and the app is otherwise finished. This is a planning placeholder only.
+
+### Task 17 — In-App Help / Panduan Penggunaan
+
+**Owner:** TBD (UI, after Phase 2).
+
+**Required outcome (draft):**
+- Add an accessible help entry point (`?` / "Bantuan") reachable from Settings and/or the main tabs.
+- Provide a concise Indonesian guide covering: the four tabs, KRS import order (SIAMIK → PDF/foto → manual), Ilmu2/SIAMIK portal login and autofill (CAPTCHA is manual), offline mode, semester rollover/archive, announcements/updates, notifications, and the Glance widget.
+- Static/offline content only; no credentials, no network requirement, no CAPTCHA automation.
+- Keep the help UI consistent with the approved B design tokens.
+
+**Open choices:** one help center vs contextual help per screen; placement of the entry icon. Confirm when Phase 2 is done.
