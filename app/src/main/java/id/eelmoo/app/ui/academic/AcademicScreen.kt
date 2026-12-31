@@ -38,6 +38,7 @@ fun AcademicRoute(
     onOpenArchive: () -> Unit,
     onImportKrs: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenHistory: () -> Unit,
     viewModel: AcademicViewModel = viewModel(factory = AcademicViewModel.factory(container)),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -49,6 +50,7 @@ fun AcademicRoute(
         onOpenArchive = onOpenArchive,
         onImportKrs = onImportKrs,
         onOpenSettings = onOpenSettings,
+        onOpenHistory = onOpenHistory,
     )
 }
 
@@ -61,6 +63,7 @@ fun AcademicScreen(
     onOpenArchive: () -> Unit,
     onImportKrs: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenHistory: () -> Unit,
 ) {
     val colors = LocalEelmooColors.current
     LazyColumn(
@@ -78,6 +81,35 @@ fun AcademicScreen(
                     )
                 },
             )
+        }
+        if (state.siamikHistory.hasData) {
+            item(key = "history_summary_header") {
+                SectionHeader(title = stringResource(R.string.akademik_summary_title))
+            }
+            item(key = "history_summary") {
+                AcademicSummaryCards(state.siamikHistory.summary)
+            }
+        }
+        item(key = "history_entry") {
+            EelmooCard {
+                Text(
+                    text = stringResource(R.string.akademik_history_title),
+                    style = EelmooType.headline,
+                    color = colors.ink,
+                )
+                Text(
+                    text = stringResource(R.string.akademik_history_entry_hint),
+                    style = EelmooType.subhead,
+                    color = colors.muted,
+                    modifier = Modifier.padding(top = EelmooSpacing.micro),
+                )
+                Spacer(Modifier.height(EelmooSpacing.buttonVertical))
+                EelmooSecondaryButton(
+                    text = stringResource(R.string.akademik_history_open),
+                    onClick = onOpenHistory,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
         item(key = "roadmap") {
             EelmooCard {

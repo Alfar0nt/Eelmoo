@@ -41,6 +41,7 @@ class AcademicAvatarTest {
                     onOpenArchive = {},
                     onImportKrs = {},
                     onOpenSettings = {},
+                    onOpenHistory = {},
                 )
             }
         }

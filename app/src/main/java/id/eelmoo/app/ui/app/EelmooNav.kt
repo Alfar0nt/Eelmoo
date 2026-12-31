@@ -43,6 +43,7 @@ import id.eelmoo.app.core.feedback.FeedbackBus
 import id.eelmoo.app.core.navigation.EelmooDestinations
 import id.eelmoo.app.domain.model.RolloverTarget
 import id.eelmoo.app.domain.model.Term
+import id.eelmoo.app.ui.academic.AcademicHistoryRoute
 import id.eelmoo.app.ui.academic.AcademicRoute
 import id.eelmoo.app.ui.announcements.AnnouncementDetailDialog
 import id.eelmoo.app.ui.announcements.AnnouncementBanner
@@ -77,6 +78,7 @@ object EelmooRoutes {
     const val PROFILE = "akademik/profil"
     const val ROADMAP = "akademik/roadmap"
     const val ARCHIVE = "akademik/arsip"
+    const val ACADEMIC_HISTORY = "akademik/riwayat"
     const val SEMESTER_WIZARD = "semester-baru?target={target}"
 
     fun scheduleEditor(courseId: Long?): String = "jadwal/edit/${courseId ?: 0L}"
@@ -245,6 +247,16 @@ fun EelmooRoot(
                         onOpenArchive = { navController.navigate(EelmooRoutes.ARCHIVE) },
                         onImportKrs = { navController.navigate(EelmooRoutes.KRS_IMPORT) },
                         onOpenSettings = { navController.navigate(EelmooRoutes.SETTINGS) },
+                        onOpenHistory = { navController.navigate(EelmooRoutes.ACADEMIC_HISTORY) },
+                    )
+                }
+                composable(EelmooRoutes.ACADEMIC_HISTORY) {
+                    AcademicHistoryRoute(
+                        container = container,
+                        onBack = { navController.popBackStack() },
+                        onSyncSiamik = {
+                            navController.navigate(EelmooRoutes.portalRequest(PortalRequest.SYNC_SIAMIK))
+                        },
                     )
                 }
                 composable(EelmooRoutes.PROFILE) {
