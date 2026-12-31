@@ -408,6 +408,8 @@ User reviewed the installed V1 build manually. These items are **planned for the
 
 **Phase 2 confirmed details (2026-12-31):** profile avatar uses initials only (no photo picker); SIAMIK session detection uses the SIAMIK cookie (no cookie → login page, existing session → `main2.asp`); the KRS SIAMIK CTA switches to the Portal SIAMIK tab first, then returns to editable confirmation. Worker 1 and Worker 2 may work in parallel on file-disjoint Task 12 screen sets, with Planner reviewing and merging.
 
+**Phase 2 implementation status (2026-12-31):** Tasks 12–16 implemented and merged locally. Integrated `:app:testDebugUnitTest :app:assembleDebug :app:lintDebug` passed (118 tests, 0 failures/errors, lint 0 errors); device smoke verified design tokens dark/Terang, SIAMIK login-first page rendering, KRS priority order, and avatar navigation on all four tabs. Remaining verification: live authenticated Ilmu2/SIAMIK extraction and Moodle multi-tab prompt, and remote GitHub JSON fixtures. Task 17 help/guide remains deferred. No push pending manual review.
+
 ### CAPTCHA note (recorded, not changed)
 
 The SIAMIK CAPTCHA is currently ordinary text in the HTML response and refreshes with the page. User asked whether it could be read and autofilled automatically. **Decision: do not implement.** This would be CAPTCHA automation/bypass and conflicts with the existing locked rule: autofill only NPM + password, keep auto-submit OFF, and focus the CAPTCHA field for manual input. No code or rule change was made; the existing security rule remains in force unless explicitly overridden as a separate decision.

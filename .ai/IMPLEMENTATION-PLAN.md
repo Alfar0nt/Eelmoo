@@ -1065,6 +1065,8 @@ Planning updated from user's manual review. No code is changed by this phase doc
 
 ### Task 12 — Design Token Compliance Audit and Refactor (all screens)
 
+**Status:** Complete locally (2026-12-31); merged and verified.
+
 **Owner:** Worker 2 (UI) + Worker 1 (parallel screen subset; see split below).
 
 **Scope:** `ui/theme/*`, `ui/components/*`, `ui/home/*`, `ui/settings/*`, `ui/schedule/*`, `ui/krs/*`, `ui/portal/*`, `ui/academic/*`, `ui/profile/*`, `ui/semester/*`, `ui/roadmap/*`, `ui/updates/*`, `ui/announcements/*`, `ui/app/*`.
@@ -1085,6 +1087,8 @@ Planning updated from user's manual review. No code is changed by this phase doc
 
 ### Task 13 — SIAMIK Login-First Default and Black-Page Fix
 
+**Status:** Complete locally (2026-12-31); merged and verified. Live authenticated login/extraction remains a verification gap.
+
 **Current dispatch:** Worker 1 owns Task 13 + Task 14 + post-merge token cleanup; Worker 2 starts Task 15 shared avatar component/Beranda only, then finishes Task 15 after Worker 1 merges.
 
 **Owner:** Worker 2 (Portal/UI).
@@ -1102,6 +1106,8 @@ Planning updated from user's manual review. No code is changed by this phase doc
 
 ### Task 14 — KRS Import Flow Priority: SIAMIK First, Upload Second, Manual Last
 
+**Status:** Complete locally (2026-12-31); merged and verified (live authenticated extraction remains a verification gap).
+
 **Owner:** Worker 2 (KRS/Portal/Jadwal UI).
 
 **Scope:** `ui/krs/*`, `ui/schedule/ScheduleScreen.kt`, `ui/portal/*` request contract, strings.
@@ -1116,6 +1122,8 @@ Planning updated from user's manual review. No code is changed by this phase doc
 **Tests/verification:** existing KRS/schedule tests plus new route/priority tests; device smoke with logged-in SIAMIK session and fixture fallback; verify no regression to PDF/image upload or manual edit.
 
 ### Task 15 — Profile Entry as Top-Right Round Avatar on All Main Tabs
+
+**Status:** Complete locally (2026-12-31); merged and verified.
 
 **Current dispatch:** Worker 2 starts with shared `ProfileAvatarButton` in `ui/components` and Beranda integration; final integration on Schedule/Portal/Academic and `EelmooNav.kt` waits for Worker 1's Task 13/14 merge to avoid file conflicts.
 
@@ -1132,6 +1140,8 @@ Planning updated from user's manual review. No code is changed by this phase doc
 **Tests/verification:** navigation/UI tests for avatar opening Profile from each tab; assemble + lint; device smoke in dark + Terang.
 
 ### Task 16 — Live Verification, Documentation Sync, and Release Prep
+
+**Status:** Complete locally (2026-12-31); docs synced, integrated verification and cleanup done. Live authenticated portal checks remain documented as a gap.
 
 **Owner:** Planner (with worker reports).
 

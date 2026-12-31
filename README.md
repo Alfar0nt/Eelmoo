@@ -2,7 +2,7 @@
 
 Pendamping akademik offline-first untuk mahasiswa UPNVJT (Ilmu2 & SIAMIK).
 
-**Status:** V1 implementation complete locally (Android native, Kotlin + Jetpack Compose + Material 3, `minSdk = 26`). GitHub remote: `https://github.com/Alfar0nt/Eelmoo`.
+**Status:** V1 + Phase 2 review fixes complete locally (Android native, Kotlin + Jetpack Compose + Material 3, `minSdk = 26`). GitHub remote: `https://github.com/Alfar0nt/Eelmoo`. Not pushed pending manual review.
 
 ## Build & install
 
@@ -22,9 +22,10 @@ Run checks:
 ## Features (V1)
 
 - Offline-first Room-backed schedule, deadlines, announcements, profile, and semester archive.
-- Beranda, Jadwal, Portal, and Akademik tabs; dark default with Terang/System option and dynamic color.
-- KRS import: PDF/image OCR confirmation, manual editing, SIAMIK extraction path, and Ilmu2 course pairing.
+- Beranda, Jadwal, Portal, and Akademik tabs with approved B design tokens (Gelap default + Terang/System), initials avatar top-right on all four tabs, and dynamic color.
+- KRS import priority: SIAMIK sync primary (`Tarik KRS dari SIAMIK` → Portal SIAMIK → editable confirmation), PDF/image OCR secondary, manual edit last.
 - Portal WebViews for Ilmu2 and SIAMIK with strict origin guard, consent dialog, NPM/password autofill (human-entered CAPTCHA), and read-only bridge extraction.
+- SIAMIK opens `login2023.asp` by default when no SIAMIK cookie exists; existing session opens `main2.asp`; login form is visible/legible in both themes.
 - Semester wizard/archive, announcement-triggered rollover action, update dialog, and roadmap view.
 - Local notifications/WorkManager reminders and Glance home-screen widget.
 
@@ -38,15 +39,17 @@ The app polls static files from the `data/` directory on the repository `Alfar0n
 
 Remote config: `https://raw.githubusercontent.com/Alfar0nt/Eelmoo/main/data`.
 
-## Next pass (post-V1 review)
+## Phase 2 review fixes (completed locally, 2026-12-31)
 
 See `docs/superpowers/specs/2026-12-30-eelmoo-design.md` §12 and `.ai/IMPLEMENTATION-PLAN.md` Phase 2:
 
-1. Apply approved design tokens consistently across every screen (dark + Terang).
-2. SIAMIK opens login page by default when no session exists; fix black login rendering.
-3. Make SIAMIK KRS sync the primary import path; PDF/image secondary; manual edit last.
-4. Move Profile entry to a round top-right avatar on all four main tabs.
-5. Live authenticated verification, cleanup, and release prep.
+1. Design tokens applied consistently across every screen (dark + Terang).
+2. SIAMIK opens login page by default when no session exists; black login rendering fixed.
+3. SIAMIK KRS sync is the primary import path; PDF/image secondary; manual edit last.
+4. Profile entry is an initials avatar in the top-right of all four main tabs; large Akademik profile card removed.
+5. Integrated build/test/lint and device smoke completed locally; no push pending manual review.
+
+**Remaining verification / deferred:** live authenticated Ilmu2/SIAMIK extraction and Moodle multi-tab prompt require a real logged-in session; remote GitHub JSON fixtures are still placeholders. In-app help/guide is deferred as Task 17 (planning only).
 
 CAPTCHA automation remains intentionally **not implemented** (NPM/password autofill only; human types CAPTCHA; no auto-submit).
 
