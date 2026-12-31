@@ -39,6 +39,9 @@ data class ScheduleEntryUi(
     val timeLabel: String,
     val room: String,
     val lecturer: String?,
+    val sks: Int?,
+    val startMinutes: Int,
+    val endMinutes: Int,
 )
 
 data class ScheduleDayUi(
@@ -59,6 +62,7 @@ data class ScheduleUiState(
     val semesterOptions: List<SemesterOptionUi> = emptyList(),
     val selectedSemesterId: Long? = null,
     val selectedSemesterLabel: String = "Semester belum diatur",
+    val selectedDayOfWeek: Int = 1,
     val isReadOnly: Boolean = false,
     val days: List<ScheduleDayUi> = emptyList(),
     val unscheduled: List<ScheduleCourseUi> = emptyList(),
@@ -76,6 +80,7 @@ class ScheduleViewModel(
     private val zone: ZoneId = ZoneId.systemDefault(),
 ) : ViewModel() {
     private val selectedSemesterId = MutableStateFlow<Long?>(null)
+    private val selectedDay = MutableStateFlow(defaultDayOfWeek(zone))
 
     private val semesters: Flow<List<SemesterEntity>> = combine(
         semesterRepository.observeActive(),
@@ -103,7 +108,8 @@ class ScheduleViewModel(
         selectedSemesterId,
         schedule,
         profileRepository.observeProfile(),
-    ) { all, selected, data, profile ->
+        selectedDay,
+    ) { all, selected, data, profile, day ->
         val semester = all.find { it.id == selected }
             ?: all.firstOrNull { it.isActive }
             ?: all.firstOrNull()
@@ -118,9 +124,10 @@ class ScheduleViewModel(
                     isActive = it.isActive,
                 )
             },
-            selectedSemesterId = semester?.id,
-            selectedSemesterLabel = semester?.let(::semesterLabel) ?: "Semester belum diatur",
-            isReadOnly = semester != null && !semester.isActive,
+             selectedSemesterId = semester?.id,
+             selectedSemesterLabel = semester?.let(::semesterLabel) ?: "Semester belum diatur",
+             selectedDayOfWeek = day,
+             isReadOnly = semester != null && !semester.isActive,
             days = items
                 .groupBy { it.dayOfWeek }
                 .toSortedMap()
@@ -137,6 +144,9 @@ class ScheduleViewModel(
                                 timeLabel = "${formatMinutes(it.startMinutes)}–${formatMinutes(it.endMinutes)}",
                                 room = it.room,
                                 lecturer = it.lecturer,
+                                sks = it.sks,
+                                startMinutes = it.startMinutes,
+                                endMinutes = it.endMinutes,
                             )
                         },
                     )
@@ -177,10 +187,19 @@ class ScheduleViewModel(
         selectedSemesterId.value = id
     }
 
+    fun selectDay(dayOfWeek: Int) {
+        if (dayOfWeek in 1..5) selectedDay.value = dayOfWeek
+    }
+
     private fun semesterLabel(semester: SemesterEntity): String =
         "Semester ${semester.number} · ${semester.academicYear} ${semester.term.label}"
 
     companion object {
+        private fun defaultDayOfWeek(zone: ZoneId): Int {
+            val day = LocalDate.now(zone).dayOfWeek.value
+            return if (day in 1..5) day else 1
+        }
+
         fun factory(container: AppContainer): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T = ScheduleViewModel(

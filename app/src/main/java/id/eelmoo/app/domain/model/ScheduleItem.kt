@@ -9,4 +9,5 @@ data class ScheduleItem(
     val dayOfWeek: Int,
     val startMinutes: Int,
     val endMinutes: Int,
+    val sks: Int? = null,
 )

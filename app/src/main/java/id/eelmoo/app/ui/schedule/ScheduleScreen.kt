@@ -1,5 +1,8 @@
 package id.eelmoo.app.ui.schedule
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,10 +14,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -25,7 +30,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -40,12 +47,28 @@ import id.eelmoo.app.ui.components.ProfileAvatarButton
 import id.eelmoo.app.ui.components.SectionHeader
 import id.eelmoo.app.ui.components.StatusPill
 import id.eelmoo.app.ui.components.StatusTone
-import androidx.compose.foundation.shape.RoundedCornerShape
-import id.eelmoo.app.ui.theme.EelmooRadius
-import id.eelmoo.app.ui.theme.EelmooSpacing
-import id.eelmoo.app.ui.theme.EelmooType
 import id.eelmoo.app.ui.theme.LocalEelmooDesign
+import id.eelmoo.app.ui.theme.eelmooHardShadow
 import id.eelmoo.app.ui.theme.eelmooScreenPadding
+import id.eelmoo.app.ui.theme.eelmooSurface
+import java.time.LocalTime
+import java.util.Locale
+
+private val weekdayChips = listOf(
+    1 to "SEN",
+    2 to "SEL",
+    3 to "RAB",
+    4 to "KAM",
+    5 to "JUM",
+)
+
+private val weekdayNames = mapOf(
+    1 to "Senin",
+    2 to "Selasa",
+    3 to "Rabu",
+    4 to "Kamis",
+    5 to "Jumat",
+)
 
 @Composable
 fun ScheduleRoute(
@@ -59,6 +82,7 @@ fun ScheduleRoute(
     ScheduleScreen(
         state = state,
         onSelectSemester = viewModel::selectSemester,
+        onSelectDay = viewModel::selectDay,
         onOpenEditor = onOpenEditor,
         onImportKrs = onImportKrs,
         onOpenProfile = onOpenProfile,
@@ -69,26 +93,40 @@ fun ScheduleRoute(
 fun ScheduleScreen(
     state: ScheduleUiState,
     onSelectSemester: (Long) -> Unit,
+    onSelectDay: (Int) -> Unit = {},
     onOpenEditor: (Long?) -> Unit,
     onImportKrs: () -> Unit,
     onOpenProfile: () -> Unit = {},
 ) {
-    val design = LocalEelmooDesign.current; val colors = design.colors
+    val design = LocalEelmooDesign.current
+    val colors = design.colors
+    val nowMinutes = remember { LocalTime.now().let { it.hour * 60 + it.minute } }
+    val selectedDay = state.days.firstOrNull { it.dayOfWeek == state.selectedDayOfWeek }
+    val selectedLabel = selectedDay?.label ?: weekdayNames[state.selectedDayOfWeek] ?: "Senin"
+    val selectedSks = selectedDay?.entries?.sumOf { it.sks ?: 0 } ?: 0
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = eelmooScreenPadding(),
-        verticalArrangement = Arrangement.spacedBy(EelmooSpacing.contentGap),
+        verticalArrangement = Arrangement.spacedBy(design.spacing.contentGap),
     ) {
         item(key = "header", contentType = "header") {
-            EelmooLargeTitle(
-                title = stringResource(R.string.jadwal_title),
-                trailing = {
-                    ProfileAvatarButton(
-                        name = state.profileName,
-                        onClick = onOpenProfile,
-                    )
-                },
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(design.spacing.micro)) {
+                Text(
+                    text = "SEMESTER ${state.selectedSemesterLabel.substringAfter("Semester ", "").uppercase(Locale.ROOT)}",
+                    style = design.type.micro,
+                    color = colors.muted,
+                )
+                EelmooLargeTitle(
+                    title = stringResource(R.string.jadwal_title),
+                    trailing = {
+                        ProfileAvatarButton(
+                            name = state.profileName,
+                            onClick = onOpenProfile,
+                        )
+                    },
+                )
+            }
         }
         item(key = "semester", contentType = "semester") {
             SemesterPicker(state = state, onSelectSemester = onSelectSemester)
@@ -100,10 +138,10 @@ fun ScheduleScreen(
                         text = stringResource(R.string.schedule_archive_readonly),
                         tone = StatusTone.NEUTRAL,
                     )
-                    Spacer(Modifier.height(EelmooSpacing.tight))
+                    Spacer(Modifier.height(design.spacing.tight))
                     Text(
                         text = stringResource(R.string.schedule_archived_readonly),
-                        style = EelmooType.callout,
+                        style = design.type.callout,
                         color = colors.muted,
                     )
                 }
@@ -111,7 +149,7 @@ fun ScheduleScreen(
         }
         if (!state.isReadOnly) {
             item(key = "actions", contentType = "actions") {
-                Column(verticalArrangement = Arrangement.spacedBy(EelmooSpacing.tight)) {
+                Column(verticalArrangement = Arrangement.spacedBy(design.spacing.tight)) {
                     EelmooPrimaryButton(
                         text = stringResource(R.string.portal_pull_krs),
                         onClick = onImportKrs,
@@ -137,64 +175,178 @@ fun ScheduleScreen(
                 }
             }
         }
-        items(
-            items = state.days,
-            key = { "day-${it.dayOfWeek}" },
-            contentType = { "day" },
-        ) { day ->
-            Column(verticalArrangement = Arrangement.spacedBy(EelmooSpacing.tight)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = EelmooSpacing.micro),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(EelmooSpacing.tight),
-                ) {
-                    Text(text = day.label, style = EelmooType.headline, color = colors.ink)
-                    if (day.isToday) {
-                        StatusPill(text = stringResource(R.string.schedule_today))
+        item(key = "day_selector", contentType = "day_selector") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(design.spacing.micro),
+            ) {
+                weekdayChips.forEach { (day, label) ->
+                    val active = state.selectedDayOfWeek == day
+                    val shape = RoundedCornerShape(design.radius.segment)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(38.dp)
+                            .then(
+                                if (active && design.isNeo) {
+                                    Modifier.eelmooHardShadow(design, shape = shape)
+                                } else {
+                                    Modifier
+                                },
+                            )
+                            .clip(shape)
+                            .background(if (active) colors.segmentActive else colors.surface)
+                            .border(
+                                width = if (design.isNeo) design.border.width else 1.dp,
+                                color = if (design.isNeo) design.border.color else colors.separator,
+                                shape = shape,
+                            )
+                            .selectable(
+                                selected = active,
+                                role = Role.Tab,
+                                onClick = { onSelectDay(day) },
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = label,
+                            style = design.type.micro,
+                            color = if (active) colors.onAccent else colors.ink,
+                        )
                     }
                 }
-                day.entries.forEach { entry ->
-                    EelmooCard {
+            }
+        }
+        item(key = "selected_day_header", contentType = "selected_day_header") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = selectedLabel.uppercase(Locale.ROOT),
+                    style = design.type.title,
+                    color = colors.ink,
+                )
+                Text(
+                    text = "$selectedSks SKS HARI INI",
+                    style = design.type.micro,
+                    color = colors.muted,
+                )
+            }
+        }
+        if (selectedDay == null || selectedDay.entries.isEmpty()) {
+            item(key = "selected_empty", contentType = "selected_empty") {
+                EelmooCard {
+                    Text(
+                        text = "Tidak ada mata kuliah pada hari ini.",
+                        style = design.type.callout,
+                        color = colors.muted,
+                    )
+                }
+            }
+        } else {
+            items(
+                items = selectedDay.entries,
+                key = { "slot-${it.slotId}" },
+                contentType = { "entry" },
+            ) { entry ->
+                val isNow = selectedDay.isToday &&
+                    nowMinutes >= entry.startMinutes &&
+                    nowMinutes < entry.endMinutes
+                val highlighted = isNow && design.isNeo
+                val cardBg = if (highlighted) colors.segmentActive else colors.surface
+                val cardInk = if (highlighted) colors.onAccent else colors.ink
+                val cardMuted = if (highlighted) colors.onAccent else colors.muted
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .eelmooSurface(
+                            design = design,
+                            background = cardBg,
+                            shape = RoundedCornerShape(design.radius.card),
+                        )
+                        .padding(design.spacing.cardPadding),
+                    verticalArrangement = Arrangement.spacedBy(design.spacing.tight),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .border(
+                                    width = if (design.isNeo) design.border.width else 1.dp,
+                                    color = if (design.isNeo) design.border.color else colors.separator,
+                                    shape = RoundedCornerShape(design.radius.segment),
+                                )
+                                .background(colors.surface)
+                                .padding(horizontal = design.spacing.tight, vertical = design.spacing.micro),
+                        ) {
+                            Text(
+                                text = entry.timeLabel,
+                                style = design.type.micro,
+                                color = colors.ink,
+                            )
+                        }
+                        val status = when {
+                            isNow -> "BERLANGSUNG"
+                            entry.startMinutes < 12 * 60 -> "SESI PAGI"
+                            else -> "SESI SIANG"
+                        }
+                        Text(
+                            text = status,
+                            style = design.type.micro,
+                            color = cardMuted,
+                        )
+                    }
+                    Text(
+                        text = entry.courseName,
+                        style = design.type.headline,
+                        color = cardInk,
+                    )
+                    if (!entry.lecturer.isNullOrBlank()) {
+                        Text(
+                            text = "Dosen: ${entry.lecturer}",
+                            style = design.type.callout,
+                            color = cardMuted,
+                        )
+                    }
+                    HorizontalDivider(
+                        color = if (design.isNeo) design.border.color else colors.separator,
+                        thickness = if (design.isNeo) design.border.width else 1.dp,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = "RUANG: ${entry.room.ifBlank { "-" }}",
+                            style = design.type.micro,
+                            color = cardMuted,
+                        )
+                        Text(
+                            text = "${entry.sks ?: 0} SKS",
+                            style = design.type.micro,
+                            color = cardMuted,
+                        )
+                    }
+                    if (!state.isReadOnly) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.Top,
-                            horizontalArrangement = Arrangement.spacedBy(EelmooSpacing.row),
+                            horizontalArrangement = Arrangement.End,
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
+                            TextButton(
+                                onClick = { onOpenEditor(entry.courseId) },
+                                shape = RoundedCornerShape(design.radius.segment),
+                            ) {
                                 Text(
-                                    text = entry.timeLabel,
-                                    style = EelmooType.calloutMedium,
-                                    color = colors.accent,
+                                    text = stringResource(R.string.schedule_edit),
+                                    style = design.type.calloutMedium,
+                                    color = cardInk,
                                 )
-                                Spacer(Modifier.height(EelmooSpacing.micro))
-                                Text(text = entry.courseName, style = EelmooType.headline, color = colors.ink)
-                                if (entry.room.isNotBlank()) {
-                                    Text(
-                                        text = stringResource(R.string.schedule_room, entry.room),
-                                        style = EelmooType.subhead,
-                                        color = colors.muted,
-                                        modifier = Modifier.padding(top = EelmooSpacing.hairline),
-                                    )
-                                }
-                                if (!entry.lecturer.isNullOrBlank()) {
-                                    Text(
-                                        text = entry.lecturer,
-                                        style = EelmooType.subhead,
-                                        color = colors.muted,
-                                    )
-                                }
-                            }
-                            if (!state.isReadOnly) {
-                                TextButton(
-                                    onClick = { onOpenEditor(entry.courseId) },
-                                    shape = RoundedCornerShape(EelmooRadius.segment),
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.schedule_edit),
-                                        style = EelmooType.calloutMedium,
-                                        color = colors.accent,
-                                    )
-                                }
                             }
                         }
                     }
@@ -211,15 +363,15 @@ fun ScheduleScreen(
                 contentType = { "unscheduled" },
             ) { course ->
                 EelmooCard {
-                    Text(text = course.courseName, style = EelmooType.headline, color = colors.ink)
+                    Text(text = course.courseName, style = design.type.headline, color = colors.ink)
                     Text(
                         text = stringResource(R.string.schedule_not_set),
-                        style = EelmooType.subhead,
+                        style = design.type.subhead,
                         color = colors.muted,
-                        modifier = Modifier.padding(top = EelmooSpacing.hairline),
+                        modifier = Modifier.padding(top = design.spacing.hairline),
                     )
                     if (!state.isReadOnly) {
-                        Spacer(Modifier.height(EelmooSpacing.tight))
+                        Spacer(Modifier.height(design.spacing.tight))
                         EelmooSecondaryButton(
                             text = stringResource(R.string.schedule_set),
                             onClick = { onOpenEditor(course.courseId) },
@@ -236,49 +388,51 @@ private fun SemesterPicker(
     state: ScheduleUiState,
     onSelectSemester: (Long) -> Unit,
 ) {
-    val design = LocalEelmooDesign.current; val colors = design.colors
+    val design = LocalEelmooDesign.current
+    val colors = design.colors
     var expanded by remember { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(EelmooSpacing.tight)) {
-        Box(modifier = Modifier.fillMaxWidth()) {
-            OutlinedButton(
-                onClick = { expanded = true },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = state.semesterOptions.isNotEmpty(),
-                shape = RoundedCornerShape(EelmooRadius.button),
-                border = BorderStroke(1.dp, colors.separator),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.ink),
-            ) {
-                Text(
-                    text = state.selectedSemesterLabel,
-                    style = EelmooType.calloutMedium,
-                    color = colors.ink,
+    Box(modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(
+            onClick = { expanded = true },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = state.semesterOptions.isNotEmpty(),
+            shape = RoundedCornerShape(design.radius.button),
+            border = BorderStroke(
+                width = if (design.isNeo) design.border.width else 1.dp,
+                color = if (design.isNeo) design.border.color else colors.separator,
+            ),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.ink),
+        ) {
+            Text(
+                text = state.selectedSemesterLabel,
+                style = design.type.calloutMedium,
+                color = colors.ink,
+            )
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            shape = RoundedCornerShape(design.radius.segment),
+            containerColor = colors.elevated,
+        ) {
+            state.semesterOptions.forEach { option ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = if (option.isActive) {
+                                "${option.label} · ${stringResource(R.string.schedule_active)}"
+                            } else {
+                                option.label
+                            },
+                            style = design.type.callout,
+                            color = colors.ink,
+                        )
+                    },
+                    onClick = {
+                        expanded = false
+                        onSelectSemester(option.id)
+                    },
                 )
-            }
-            DropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false },
-                shape = RoundedCornerShape(EelmooRadius.segment),
-                containerColor = colors.elevated,
-            ) {
-                state.semesterOptions.forEach { option ->
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = if (option.isActive) {
-                                    "${option.label} · ${stringResource(R.string.schedule_active)}"
-                                } else {
-                                    option.label
-                                },
-                                style = EelmooType.callout,
-                                color = colors.ink,
-                            )
-                        },
-                        onClick = {
-                            expanded = false
-                            onSelectSemester(option.id)
-                        },
-                    )
-                }
             }
         }
     }

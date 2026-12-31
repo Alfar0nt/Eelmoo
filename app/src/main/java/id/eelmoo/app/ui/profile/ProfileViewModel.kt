@@ -146,6 +146,7 @@ class ProfileViewModel(
                     semesterRepository.updateActiveNumber(semester!!)
                 }
                 form.value = null
+                profileDraftStore.clear()
                 Feedback.bus.success("Profil disimpan")
                 status.value = ProfileStatus(saved = true)
             } catch (e: Exception) {

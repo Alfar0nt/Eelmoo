@@ -113,21 +113,21 @@ fun KrsImportScreen(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = eelmooScreenPadding(),
-        verticalArrangement = Arrangement.spacedBy(EelmooSpacing.contentGap),
+        verticalArrangement = Arrangement.spacedBy(design.spacing.contentGap),
     ) {
         item(key = "header", contentType = "header") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(EelmooSpacing.micro),
+                horizontalArrangement = Arrangement.spacedBy(design.spacing.micro),
             ) {
                 EelmooIconButton(
                     icon = EelmooIcon.BACK,
                     contentDescription = stringResource(R.string.krs_back_desc),
-                    tint = colors.accent,
+                    tint = colors.accentInk,
                     onClick = onBack,
                 )
-                Text(text = stringResource(R.string.krs_title), style = EelmooType.title, color = colors.ink)
+                Text(text = stringResource(R.string.krs_title), style = design.type.title, color = colors.ink)
             }
         }
         item(key = "siamik_primary", contentType = "action") {
@@ -156,11 +156,11 @@ fun KrsImportScreen(
         state.error?.let { error ->
             item(key = "error", contentType = "error") {
                 EelmooCard {
-                    Text(text = error, style = EelmooType.calloutMedium, color = colors.error)
+                    Text(text = error, style = design.type.calloutMedium, color = colors.error)
                     TextButton(onClick = onClearError, shape = MaterialTheme.shapes.small) {
                         Text(
                             text = stringResource(R.string.common_cancel),
-                            style = EelmooType.subheadMedium,
+                            style = design.type.subheadMedium,
                             color = colors.muted,
                         )
                     }
@@ -206,13 +206,13 @@ fun KrsImportScreen(
                     EelmooCard {
                         Text(
                             text = stringResource(R.string.krs_saved),
-                            style = EelmooType.headline,
+                            style = design.type.headline,
                             color = colors.ink,
                         )
-                        Spacer(Modifier.height(EelmooSpacing.micro))
+                        Spacer(Modifier.height(design.spacing.micro))
                         Text(
                             text = state.resultMessage,
-                            style = EelmooType.body,
+                            style = design.type.body,
                             color = colors.success,
                         )
                     }
@@ -232,10 +232,10 @@ fun KrsImportScreen(
             }
         }
         item(key = "pickers", contentType = "action") {
-            Column(verticalArrangement = Arrangement.spacedBy(EelmooSpacing.tight)) {
+            Column(verticalArrangement = Arrangement.spacedBy(design.spacing.tight)) {
                 Text(
                     text = stringResource(R.string.krs_replace_file),
-                    style = EelmooType.subheadMedium,
+                    style = design.type.subheadMedium,
                     color = colors.muted,
                 )
                 EelmooSecondaryButton(
@@ -269,25 +269,25 @@ private fun KrsHeaderCard(state: KrsImportUiState) {
     val header = state.header
     if (header.nama == null && header.npm == null && header.semester == null) return
     EelmooCard {
-        Column(verticalArrangement = Arrangement.spacedBy(EelmooSpacing.micro)) {
+        Column(verticalArrangement = Arrangement.spacedBy(design.spacing.micro)) {
             if (!header.nama.isNullOrBlank()) {
                 Text(
                     text = "${stringResource(R.string.krs_header_nama)}: ${header.nama}",
-                    style = EelmooType.bodyMedium,
+                    style = design.type.bodyMedium,
                     color = colors.ink,
                 )
             }
             if (!header.npm.isNullOrBlank()) {
                 Text(
                     text = "${stringResource(R.string.krs_header_npm)}: ${header.npm}",
-                    style = EelmooType.callout,
+                    style = design.type.callout,
                     color = colors.muted,
                 )
             }
             if (header.semester != null) {
                 Text(
                     text = "${stringResource(R.string.krs_header_semester)}: ${header.semester}",
-                    style = EelmooType.callout,
+                    style = design.type.callout,
                     color = colors.muted,
                 )
             }
@@ -312,18 +312,18 @@ private fun KrsRowCard(
         ) {
             Text(
                 text = stringResource(R.string.krs_row_title, index + 1),
-                style = EelmooType.headline,
+                style = design.type.headline,
                 color = colors.ink,
             )
             TextButton(onClick = onRemove, shape = MaterialTheme.shapes.small) {
                 Text(
                     text = stringResource(R.string.krs_remove_row),
-                    style = EelmooType.subheadMedium,
+                    style = design.type.subheadMedium,
                     color = colors.error,
                 )
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(EelmooSpacing.tight)) {
+        Column(verticalArrangement = Arrangement.spacedBy(design.spacing.tight)) {
             KrsField(
                 label = stringResource(R.string.schedule_field_kode),
                 value = row.kode.orEmpty(),
@@ -358,14 +358,14 @@ private fun KrsRowCard(
                 onChange = { onChange(row.copy(dosen = it.ifBlank { null })) },
             )
         }
-        Spacer(Modifier.height(EelmooSpacing.buttonVertical))
+        Spacer(Modifier.height(design.spacing.buttonVertical))
         ScheduleDayPicker(
             label = stringResource(R.string.schedule_day),
             day = row.dayOfWeek,
             onSelect = { onChange(row.copy(dayOfWeek = it)) },
         )
-        Spacer(Modifier.height(EelmooSpacing.tight))
-        Row(horizontalArrangement = Arrangement.spacedBy(EelmooSpacing.buttonVertical)) {
+        Spacer(Modifier.height(design.spacing.tight))
+        Row(horizontalArrangement = Arrangement.spacedBy(design.spacing.buttonVertical)) {
             ScheduleTimeButton(
                 label = stringResource(R.string.schedule_start),
                 minutes = row.startMinutes,
@@ -385,7 +385,7 @@ private fun KrsRowCard(
             }) {
                 Text(
                     text = stringResource(R.string.krs_clear_schedule),
-                    style = EelmooType.subheadMedium,
+                    style = design.type.subheadMedium,
                     color = colors.muted,
                 )
             }
@@ -393,9 +393,9 @@ private fun KrsRowCard(
         if (error != null) {
             Text(
                 text = error,
-                style = EelmooType.subheadMedium,
+                style = design.type.subheadMedium,
                 color = colors.error,
-                modifier = Modifier.padding(top = EelmooSpacing.micro),
+                modifier = Modifier.padding(top = design.spacing.micro),
             )
         }
     }
@@ -412,17 +412,17 @@ private fun KrsField(
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
-        label = { Text(label, style = EelmooType.subhead, color = colors.muted) },
+        label = { Text(label, style = design.type.subhead, color = colors.muted) },
         singleLine = true,
-        textStyle = EelmooType.body,
+        textStyle = design.type.body,
         shape = MaterialTheme.shapes.small,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = colors.accent,
+            focusedBorderColor = colors.accentInk,
             unfocusedBorderColor = colors.separator,
-            focusedLabelColor = colors.accent,
+            focusedLabelColor = colors.accentInk,
             unfocusedLabelColor = colors.muted,
-            cursorColor = colors.accent,
+            cursorColor = colors.accentInk,
             focusedTextColor = colors.ink,
             unfocusedTextColor = colors.ink,
         ),

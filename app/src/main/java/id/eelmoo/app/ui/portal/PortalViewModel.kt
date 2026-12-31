@@ -37,6 +37,7 @@ import id.eelmoo.app.portal.SiamikSession
 import id.eelmoo.app.portal.SiamikSyncPayload
 import id.eelmoo.app.core.feedback.Feedback
 import id.eelmoo.app.portal.SyncErrorPayload
+import java.text.Normalizer
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -454,18 +455,18 @@ class PortalViewModel(
 
     private suspend fun offerProfileDraft(profile: SiamikProfilePayload): Boolean {
         val normalized = profile.copy(
-            nama = profile.nama.trim(),
+            nama = profile.nama.trim().replace(Regex("\\s+"), " "),
             npm = profile.npm.trim(),
-            prodi = profile.prodi.trim(),
+            prodi = profile.prodi.trim().replace(Regex("\\s+"), " "),
         )
         if (normalized.nama.isBlank() || normalized.npm.isBlank() || normalized.prodi.isBlank()) {
             return false
         }
         val saved = profileRepository.observeProfile().first()
         val same = saved != null &&
-            saved.nama.trim() == normalized.nama &&
+            canonicalText(saved.nama) == canonicalText(normalized.nama) &&
             saved.npm.trim() == normalized.npm &&
-            saved.prodi.trim() == normalized.prodi
+            canonicalText(saved.prodi) == canonicalText(normalized.prodi)
         if (same) {
             profileDraftStore.clear()
         } else {
@@ -473,6 +474,12 @@ class PortalViewModel(
         }
         return true
     }
+
+    private fun canonicalText(value: String): String =
+        Normalizer.normalize(value, Normalizer.Form.NFC)
+            .trim()
+            .replace(Regex("\\s+"), " ")
+            .lowercase(Locale.ROOT)
 
     private suspend fun handleSiamikSync(payload: PortalPayload) {
         DebugLog.record("SIAMIK", "sync start")

@@ -33,6 +33,7 @@ interface ScheduleSlotDao {
         SELECT s.id AS slotId,
                c.id AS courseId,
                c.nama AS courseName,
+               c.sks AS sks,
                COALESCE(NULLIF(s.room, ''), c.ruang, '') AS room,
                c.dosen AS lecturer,
                s.dayOfWeek AS dayOfWeek,
