@@ -26,8 +26,10 @@ import id.eelmoo.app.ui.components.EelmooIconButton
 import id.eelmoo.app.ui.components.EelmooLargeTitle
 import id.eelmoo.app.ui.components.EelmooSecondaryButton
 import id.eelmoo.app.ui.components.EmptyState
+import id.eelmoo.app.ui.theme.EelmooSpacing
 import id.eelmoo.app.ui.theme.EelmooType
 import id.eelmoo.app.ui.theme.LocalEelmooColors
+import id.eelmoo.app.ui.theme.eelmooScreenPadding
 
 @Composable
 fun RoadmapRoute(
@@ -55,8 +57,8 @@ fun RoadmapScreen(
     val colors = LocalEelmooColors.current
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        contentPadding = eelmooScreenPadding(),
+        verticalArrangement = Arrangement.spacedBy(EelmooSpacing.contentGap),
     ) {
         item(key = "header") {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -124,13 +126,13 @@ fun RoadmapScreen(
                         text = stringResource(R.string.roadmap_semester_range, milestone.semesterRange),
                         style = EelmooType.subhead,
                         color = colors.accent,
-                        modifier = Modifier.padding(top = 4.dp),
+                        modifier = Modifier.padding(top = EelmooSpacing.micro),
                     )
                     Text(
                         text = milestone.summary,
                         style = EelmooType.callout,
                         color = colors.muted,
-                        modifier = Modifier.padding(top = 4.dp),
+                        modifier = Modifier.padding(top = EelmooSpacing.micro),
                     )
                 }
             }

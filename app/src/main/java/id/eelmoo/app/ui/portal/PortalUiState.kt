@@ -1,12 +1,14 @@
 package id.eelmoo.app.ui.portal
 
 import id.eelmoo.app.portal.PortalTab
+import id.eelmoo.app.portal.SiamikSession
 
 enum class PortalRequest { NONE, PROFILE, KRS, SYNC }
 
 object PortalUrls {
     const val ILMU2_HOME = "https://ilmu2.upnjatim.ac.id/my/courses.php"
     const val SIAMIK_HOME = "https://siamik.upnjatim.ac.id/html/siamik/main2.asp"
+    const val SIAMIK_LOGIN = SiamikSession.SIAMIK_LOGIN_URL
     const val SIAMIK_KRS = "https://siamik.upnjatim.ac.id/html/siamik/cetakKRS.asp"
     const val SIAMIK_PROFILE = "https://siamik.upnjatim.ac.id/html/siamik/main2.asp"
 }

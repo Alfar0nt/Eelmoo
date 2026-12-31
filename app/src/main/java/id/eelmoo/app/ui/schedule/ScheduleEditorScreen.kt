@@ -48,8 +48,10 @@ import id.eelmoo.app.ui.components.EelmooIconButton
 import id.eelmoo.app.ui.components.EelmooPrimaryButton
 import id.eelmoo.app.ui.components.EelmooSecondaryButton
 import id.eelmoo.app.ui.components.SectionHeader
+import id.eelmoo.app.ui.theme.EelmooSpacing
 import id.eelmoo.app.ui.theme.EelmooType
 import id.eelmoo.app.ui.theme.LocalEelmooColors
+import id.eelmoo.app.ui.theme.eelmooScreenPadding
 
 @Composable
 fun ScheduleEditorRoute(
@@ -124,14 +126,14 @@ fun ScheduleEditorScreen(
     }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        contentPadding = eelmooScreenPadding(),
+        verticalArrangement = Arrangement.spacedBy(EelmooSpacing.contentGap),
     ) {
         item(key = "header", contentType = "header") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(EelmooSpacing.micro),
             ) {
                 EelmooIconButton(
                     icon = EelmooIcon.BACK,
@@ -152,7 +154,11 @@ fun ScheduleEditorScreen(
         }
         if (state.isLoading) {
             item(key = "loading", contentType = "loading") {
-                Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier.fillMaxWidth()
+                        .padding(EelmooSpacing.section + EelmooSpacing.tight),
+                    contentAlignment = Alignment.Center,
+                ) {
                     CircularProgressIndicator(color = colors.accent)
                 }
             }
@@ -166,7 +172,7 @@ fun ScheduleEditorScreen(
             }
             item(key = "course_fields", contentType = "course_fields") {
                 EelmooCard {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(EelmooSpacing.buttonVertical)) {
                         FormField(
                             label = stringResource(R.string.schedule_field_kode),
                             value = state.kode,
@@ -319,14 +325,14 @@ private fun SlotEditorCard(
                 )
             }
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(EelmooSpacing.micro))
         ScheduleDayPicker(
             label = stringResource(R.string.schedule_day),
             day = slot.dayOfWeek,
             onSelect = { onUpdate(slot.copy(dayOfWeek = it)) },
         )
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Spacer(Modifier.height(EelmooSpacing.tight))
+        Row(horizontalArrangement = Arrangement.spacedBy(EelmooSpacing.buttonVertical)) {
             ScheduleTimeButton(
                 label = stringResource(R.string.schedule_start),
                 minutes = slot.startMinutes,
@@ -340,7 +346,7 @@ private fun SlotEditorCard(
                 onPick = { onUpdate(slot.copy(endMinutes = it)) },
             )
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(EelmooSpacing.tight))
         OutlinedTextField(
             value = slot.room,
             onValueChange = { onUpdate(slot.copy(room = it)) },
@@ -369,7 +375,7 @@ fun ScheduleDayPicker(
 ) {
     val colors = LocalEelmooColors.current
     var expanded by remember { mutableStateOf(false) }
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(EelmooSpacing.micro)) {
         Text(text = label, style = EelmooType.subhead, color = colors.muted)
         Box(modifier = Modifier.fillMaxWidth()) {
             OutlinedButton(
@@ -414,7 +420,7 @@ fun ScheduleTimeButton(
 ) {
     val colors = LocalEelmooColors.current
     val context = LocalContext.current
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(EelmooSpacing.micro)) {
         Text(text = label, style = EelmooType.subhead, color = colors.muted)
         OutlinedButton(
             onClick = {

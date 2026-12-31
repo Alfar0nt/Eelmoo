@@ -38,8 +38,10 @@ import id.eelmoo.app.ui.components.EmptyState
 import id.eelmoo.app.ui.components.SectionHeader
 import id.eelmoo.app.ui.components.StatusPill
 import id.eelmoo.app.ui.components.StatusTone
+import id.eelmoo.app.ui.theme.EelmooSpacing
 import id.eelmoo.app.ui.theme.EelmooType
 import id.eelmoo.app.ui.theme.LocalEelmooColors
+import id.eelmoo.app.ui.theme.eelmooScreenPadding
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -69,8 +71,8 @@ fun ArchiveScreen(
     var expanded by remember { mutableStateOf(false) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        contentPadding = eelmooScreenPadding(),
+        verticalArrangement = Arrangement.spacedBy(EelmooSpacing.contentGap),
     ) {
         item(key = "header") {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -143,7 +145,7 @@ fun ArchiveScreen(
                         text = stringResource(R.string.archive_readonly),
                         tone = StatusTone.NEUTRAL,
                     )
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(EelmooSpacing.tight))
                     Text(
                         text = stringResource(R.string.schedule_archived_readonly),
                         style = EelmooType.callout,
@@ -180,7 +182,7 @@ fun ArchiveScreen(
                                     text = detail,
                                     style = EelmooType.subhead,
                                     color = colors.muted,
-                                    modifier = Modifier.padding(top = 4.dp),
+                                    modifier = Modifier.padding(top = EelmooSpacing.micro),
                                 )
                             }
                         }
@@ -213,7 +215,7 @@ fun ArchiveScreen(
                                 text = item.courseName,
                                 style = EelmooType.headline,
                                 color = colors.ink,
-                                modifier = Modifier.padding(top = 2.dp),
+                                modifier = Modifier.padding(top = EelmooSpacing.hairline),
                             )
                             if (item.room.isNotBlank()) {
                                 Text(
@@ -249,7 +251,7 @@ fun ArchiveScreen(
                                     .format(Instant.ofEpochMilli(deadline.dueAt).atZone(ZoneId.systemDefault())),
                                 style = EelmooType.subhead,
                                 color = colors.muted,
-                                modifier = Modifier.padding(top = 2.dp),
+                                modifier = Modifier.padding(top = EelmooSpacing.hairline),
                             )
                         }
                     }
