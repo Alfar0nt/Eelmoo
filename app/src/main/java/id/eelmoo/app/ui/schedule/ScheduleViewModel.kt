@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import id.eelmoo.app.AppContainer
 import id.eelmoo.app.data.entity.CourseEntity
 import id.eelmoo.app.data.entity.SemesterEntity
+import id.eelmoo.app.core.feedback.Feedback
 import id.eelmoo.app.data.repository.CourseRepository
 import id.eelmoo.app.data.repository.ProfileRepository
 import id.eelmoo.app.data.repository.SemesterRepository
@@ -388,8 +389,10 @@ class ScheduleEditorViewModel(
                         }
                     }
                 }
+                Feedback.bus.success("Mata kuliah disimpan")
                 _uiState.value = _uiState.value.copy(isSaving = false, saved = true)
             } catch (e: Exception) {
+                Feedback.bus.error("Mata kuliah gagal disimpan")
                 _uiState.value = _uiState.value.copy(
                     isSaving = false,
                     error = e.message ?: "Mata kuliah gagal disimpan",
@@ -403,15 +406,17 @@ class ScheduleEditorViewModel(
         if (_uiState.value.isSaving) return
         _uiState.value = _uiState.value.copy(isSaving = true, error = null)
         viewModelScope.launch {
-            try {
-                courseRepository.deleteCourse(id)
-                _uiState.value = _uiState.value.copy(isSaving = false, deleted = true)
-            } catch (e: Exception) {
-                _uiState.value = _uiState.value.copy(
-                    isSaving = false,
-                    error = e.message ?: "Mata kuliah gagal dihapus",
-                )
-            }
+                try {
+                    courseRepository.deleteCourse(id)
+                    Feedback.bus.success("Mata kuliah dihapus")
+                    _uiState.value = _uiState.value.copy(isSaving = false, deleted = true)
+                } catch (e: Exception) {
+                    Feedback.bus.error("Mata kuliah gagal dihapus")
+                    _uiState.value = _uiState.value.copy(
+                        isSaving = false,
+                        error = e.message ?: "Mata kuliah gagal dihapus",
+                    )
+                }
         }
     }
 

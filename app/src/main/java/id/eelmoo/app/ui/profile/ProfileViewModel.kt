@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import id.eelmoo.app.AppContainer
 import id.eelmoo.app.data.entity.ProfileEntity
+import id.eelmoo.app.core.feedback.Feedback
 import id.eelmoo.app.data.repository.ProfileDraftStore
 import id.eelmoo.app.data.repository.ProfileRepository
 import id.eelmoo.app.data.repository.SemesterRepository
@@ -145,8 +146,12 @@ class ProfileViewModel(
                     semesterRepository.updateActiveNumber(semester!!)
                 }
                 form.value = null
+                Feedback.bus.success("Profil disimpan")
                 status.value = ProfileStatus(saved = true)
             } catch (e: Exception) {
+                Feedback.bus.error("Gagal menyimpan profil")
+                status.value = ProfileStatus(error = e.message ?: "Profil gagal disimpan")
+            }
                 status.value = ProfileStatus(error = e.message ?: "Profil gagal disimpan")
             } finally {
                 saving.value = false

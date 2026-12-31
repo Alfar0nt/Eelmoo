@@ -34,6 +34,7 @@ import id.eelmoo.app.portal.SiamikKrsPayload
 import id.eelmoo.app.portal.SiamikProfilePayloadDto
 import id.eelmoo.app.portal.SiamikSession
 import id.eelmoo.app.portal.SiamikSyncPayload
+import id.eelmoo.app.core.feedback.Feedback
 import id.eelmoo.app.portal.SyncErrorPayload
 import java.time.Instant
 import java.time.ZoneId
@@ -254,9 +255,14 @@ class PortalViewModel(
     fun saveCredentials(npm: String, password: String) {
         if (!_uiState.value.consentAccepted || npm.isBlank() || password.isBlank()) return
         viewModelScope.launch {
-            credentialStore.save(npm.trim(), password)
-            settingsRepository.setSiamikAutofillEnabled(true)
-            _uiState.update { it.copy(showCredentialDialog = false, autofillEnabled = true) }
+            try {
+                credentialStore.save(npm.trim(), password)
+                settingsRepository.setSiamikAutofillEnabled(true)
+                Feedback.bus.success("Kredensial disimpan")
+                _uiState.update { it.copy(showCredentialDialog = false, autofillEnabled = true) }
+            } catch (e: Exception) {
+                Feedback.bus.error("Gagal menyimpan kredensial")
+            }
         }
     }
 
@@ -433,6 +439,7 @@ class PortalViewModel(
     }
 
     private suspend fun handleSiamikSync(payload: PortalPayload) {
+        Feedback.bus.success("Sinkronisasi SIAMIK berhasil")
         syncMutex.withLock {
             val sync = json.decodeFromString<SiamikSyncPayload>(payload.json)
             val now = nowProvider()

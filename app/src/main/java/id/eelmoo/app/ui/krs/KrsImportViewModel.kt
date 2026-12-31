@@ -12,6 +12,7 @@ import id.eelmoo.app.data.krs.LecturerExtractor
 import id.eelmoo.app.data.matching.CourseMatcher
 import id.eelmoo.app.data.repository.CourseRepository
 import id.eelmoo.app.data.repository.Ilmu2SyncRepository
+import id.eelmoo.app.core.feedback.Feedback
 import id.eelmoo.app.data.repository.KrsDraftStore
 import id.eelmoo.app.data.repository.SemesterRepository
 import id.eelmoo.app.domain.model.KrsCourseRow
@@ -142,6 +143,7 @@ class KrsImportViewModel(
                 val semester = semesterRepository.getActive()
                     ?: semesterRepository.ensureInitial(nowProvider())
                 val result = courseRepository.importCourses(semester.id, state.rows)
+                Feedback.bus.success("${result.added} mata kuliah baru")
                 draftStore.clear()
                 val suggestions = pairingSuggestions(semester.id)
                 _uiState.update {
@@ -155,6 +157,7 @@ class KrsImportViewModel(
                     )
                 }
             } catch (e: Exception) {
+                Feedback.bus.error("KRS gagal disimpan")
                 _uiState.update {
                     it.copy(
                         isSaving = false,
