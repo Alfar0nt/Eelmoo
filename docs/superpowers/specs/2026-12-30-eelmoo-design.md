@@ -413,3 +413,14 @@ User reviewed the installed V1 build manually. These items are **planned for the
 ### CAPTCHA note (recorded, not changed)
 
 The SIAMIK CAPTCHA is currently ordinary text in the HTML response and refreshes with the page. User asked whether it could be read and autofilled automatically. **Decision: do not implement.** This would be CAPTCHA automation/bypass and conflicts with the existing locked rule: autofill only NPM + password, keep auto-submit OFF, and focus the CAPTCHA field for manual input. No code or rule change was made; the existing security rule remains in force unless explicitly overridden as a separate decision.
+
+## 13. Post-Phase-2 Feedback and SIAMIK Sync (2026-12-31)
+
+User confirmed the following Phase 4 decisions; no code was changed during this planning pass.
+
+- **Global feedback:** use one root snackbar host for routine success/info/error feedback (success/info auto-dismiss ~3s; critical errors remain longer/inline). Cover profile save, KRS save/import, schedule save/delete, semester rollover, credentials, consent, announcements/updates, portal sync, and settings. Avoid toast spam for trivial toggles.
+- **SIAMIK core sync:** one primary `Sinkronkan SIAMIK` action in the Portal SIAMIK tab, with shortcuts from Profile and KRS Import. It fetches profile, KRS, presensi, and transkrip from authenticated SIAMIK pages; KHS/IPS/IPK are derived from transkrip because SIAMIK has no separate KHS menu page. Defer PKL, skripsi, lesan, UKT, registrasi, and MBKM to a later task.
+- **Confirmation preserved:** synced KRS still opens the mandatory editable confirmation screen; synced profile still opens the draft confirmation dialog. Neither is silently saved.
+- **Storage/display:** presensi and transkrip rows are stored in Room and displayed in a read-only `Riwayat Akademik` UI with KHS/transkrip/presensi sections and Akademik summary cards.
+- **Ilmu2 empty state:** distinguish unauthenticated (`ILMU2_AUTH_REQUIRED`) from authenticated-but-empty (`ILMU2_EMPTY`) and synced. Portal must not offer `Mulai semester baru` when courses are empty; show login/reload actions instead. Manual rollover remains in Akademik only.
+- **CAPTCHA rule unchanged:** no reading/autofilling/solving SIAMIK CAPTCHA; autofill NPM + password only, focus CAPTCHA, no auto-submit.

@@ -1178,3 +1178,108 @@ Do not implement until Tasks 12–16 are verified and the app is otherwise finis
 - Keep the help UI consistent with the approved B design tokens.
 
 **Open choices:** one help center vs contextual help per screen; placement of the entry icon. Confirm when Phase 2 is done.
+
+---
+
+## Phase 4 — Post-Phase-2 UX and SIAMIK Sync (2026-12-31)
+
+User confirmed the following decisions after reviewing the installed Phase 2 build. No code is changed by this planning pass. Follow the existing worker ownership, tests-first, and DoD rules. Do not implement CAPTCHA automation; the existing security rule remains in force.
+
+**Confirmed decisions (2026-12-31):**
+1. Feedback: use one global snackbar host (not modal popup) for routine success/info/error feedback; critical errors may remain inline/dialog.
+2. SIAMIK sync scope: **A) core academic first** — profile, KRS, presensi, transkrip/KHS derived; defer PKL, skripsi, lesan, UKT, registrasi, MBKM.
+3. KRS from sync must still go through the mandatory editable confirmation screen; never silently overwrite the schedule.
+4. Profile from sync must still use the confirmation draft dialog; never silently overwrite the profile.
+5. Synced presensi/transkrip must be stored in Room and displayed in the app (summary + history UI).
+6. The primary sync action lives in the Portal SIAMIK tab; shortcuts live in Profile and KRS Import.
+
+### Task 18 — Global Feedback / Snackbar System
+
+**Owner:** Worker 2 (shared components/root), with Worker 1 applying feedback to its owned screens after the contract is merged.
+
+**Scope:**
+- Worker 2: new `core/feedback/FeedbackBus.kt` (or equivalent), `ui/components/FeedbackHost.kt`, `ui/app/EelmooApp.kt`, `ui/app/EelmooNav.kt`, `AppContainer.kt` wiring, `ui/settings/*`, `ui/home/*`, `ui/announcements/*`, `ui/updates/*`, shared strings.
+- Worker 1: feedback emissions in `ui/profile/*`, `ui/krs/*`, `ui/schedule/*`, `ui/semester/*`, `ui/portal/*`, `ui/academic/*`, `ui/roadmap/*` (no changes to Worker 2 shared files).
+
+**Required outcome:**
+- Root snackbar host above bottom navigation, safe-area aware, using approved B tokens, 100% Indonesian copy.
+- Success/info auto-dismiss ~3s; errors stay longer and may offer retry/dismiss; no snackbar spam for trivial toggles.
+- Cover at least: profile save, KRS save/import, schedule save/delete, semester rollover, credentials save/forget, consent, announcement action, remote refresh/update, portal sync start/success/failure, and settings changes.
+- Loading/progress states remain visible on the triggering button/screen; snackbar confirms completion/failure.
+- Accessibility: snackbar text readable, action buttons ≥48dp, no color-only meaning.
+
+**Tests/verification:** unit tests for feedback bus/host semantics; existing suite green; `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug`; device smoke dark + Terang for representative success/error messages.
+
+### Task 19 — Single “Sinkronkan SIAMIK” Full Core Sync
+
+**Owner:** Worker 1 (portal/data/JS), with Worker 2 consuming the result contract for history UI in Task 21.
+
+**Scope:** `portal/*`, `ui/portal/*`, `app/src/main/assets/portal/siamik_extract.js`, `data/entity/*`, `data/dao/*`, `data/repository/*`, `AppDatabase.kt`, `AppContainer.kt`, `ui/app/EelmooNav.kt` route contract as needed, strings, tests.
+
+**Required outcome:**
+- Portal SIAMIK has one primary action `Sinkronkan SIAMIK`; remove separate `Tarik KRS` / `Ambil Profil` buttons from that toolbar. Profile and KRS Import screens expose shortcuts that route to the Portal SIAMIK sync flow.
+- One same-origin extraction run on authenticated `main2.asp` fetches and parses: profile (`main2.asp`), KRS (`cetakKRS.asp`), presensi (`presensiKuliah.asp`), transkrip (`transkripPertor6.asp`). No other SIAMIK menu pages in this task.
+- KHS/IPS/IPK are derived from transcript rows grouped by semester; do not invent a separate SIAMIK KHS endpoint.
+- New Room storage for transcript rows and presensi rows (with stable keys and sync timestamp); profile remains existing `ProfileEntity` + draft confirmation; KRS remains `KrsDraftStore` + mandatory confirmation.
+- Auth failure/login page during sync must surface `Silakan login ke SIAMIK terlebih dahulu` and keep login-first flow; never treat login HTML as empty data.
+- Progress state (`Menyinkronkan SIAMIK…`) and result summary (`Profil`, `KRS n MK`, `Presensi n MK`, `Transkrip n baris`) in Indonesian.
+- After sync: store profile draft and KRS draft; show a result dialog/snackbar with actions `Konfirmasi KRS` (if rows), `Periksa Profil` (if profile), `Tutup`. KRS confirmation opens the existing editable KRS screen; Profile confirmation opens the existing draft dialog. Do not auto-save either.
+- Payload validation remains strict: allowlisted types, HTTPS host check, bounded JSON size, no credentials/cookies in payloads/logs.
+
+**Tests/verification:** parser fixtures for profile/KRS/presensi/transkrip; payload validator; ViewModel tests for auth failure, partial data, full sync, confirmation routing, progress/result; `node --check` on assets; scoped + full build/test/lint; live/device authenticated SIAMIK sync smoke where session is available.
+
+### Task 20 — Ilmu2 Auth/Empty Course State Fix
+
+**Owner:** Worker 1 (portal/JS/ViewModel), with Worker 2 consuming the state contract in shared Portal UI only if needed.
+
+**Scope:** `app/src/main/assets/portal/ilmu2_extract.js`, `portal/*`, `ui/portal/*`, `ui/app/EelmooNav.kt` only if route contract changes, strings, tests.
+
+**Required outcome:**
+- Distinguish:
+  - `ILMU2_AUTH_REQUIRED`: login page/redirect or login HTML returned by `/my/courses.php`.
+  - `ILMU2_EMPTY`: authenticated but zero courses returned.
+  - `ILMU2_SYNCED`: authenticated with courses.
+- Remove the `Course Ilmu2 tidak ditemukan — mulai semester baru?` hint and its `Mulai semester baru` action from Portal.
+- Auth-required UI: `Silakan login ke Ilmu2 terlebih dahulu.` with `Buka Ilmu2` action.
+- Empty UI: `Course Ilmu2 belum ditemukan. Pastikan sudah join course, lalu muat ulang.` with `Muat ulang` and `Buka Ilmu2` actions.
+- Manual semester rollover remains available from Akademik only; no automatic rollover or start-semester suggestion from empty Ilmu2 state.
+- Preserve existing deadline sync, multi-tab prompt auto-Cancel, origin guard, and no credential logging.
+
+**Tests/verification:** JS fixture tests for login HTML vs empty vs courses; ViewModel state tests; node syntax check; device smoke with logged-out/empty/logged-in states where feasible; full build/test/lint.
+
+### Task 21 — Academic History UI for Synced SIAMIK Data
+
+**Owner:** Worker 2 (UI), consuming Task 19 repository contract.
+
+**Scope:** `ui/academic/*`, new `ui/academic/AcademicHistoryScreen.kt` (or equivalent), `ui/app/EelmooNav.kt`, strings, tests. Do not modify portal extraction/data files owned by Worker 1.
+
+**Required outcome:**
+- Add an entry from Akademik to `Riwayat Akademik` (read-only) with sections/tabs for:
+  - `KHS`: rows grouped by semester, grade, SKS, IPS/IPK summary.
+  - `Transkrip`: all transcript rows with code, course, SKS, grade, semester, credit, n×k, note.
+  - `Presensi`: course, code, SKS, class, attendance percentage.
+- Add compact Akademik summary cards when synced data exists: IPK, total SKS, average attendance; empty state with `Belum ada data SIAMIK` and a shortcut to sync.
+- Keep B design tokens, dark/Terang, accessible labels, no network requirement, no editing of synced history.
+- Do not duplicate storage; observe Task 19 repository/DAO.
+
+**Tests/verification:** ViewModel mapping tests (KHS grouping, IPS/IPK, empty state), UI/navigation tests; assemble/lint; device smoke with seeded/synced data.
+
+### Task 22 — Integrated Verification, Documentation Sync, Cleanup
+
+**Owner:** Planner.
+
+**Required outcome:**
+- Merge tasks in ownership-safe order; run full `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug`.
+- Live authenticated Playwright/device checks: SIAMIK full sync (profile/KRS/presensi/transkrip), profile/KRS confirmation, Ilmu2 logged-out/empty/logged-in states, global snackbar dark/Terang.
+- Update `README.md`, design doc, `.ai/STATUS.md`, plan checkboxes; remove merged worktrees/branches only after verification; no push unless explicitly requested.
+
+### Phase 4 verification matrix
+
+| Surface | Check |
+|---|---|
+| Global feedback | Feedback unit tests + device success/error smoke dark/Terang |
+| SIAMIK full sync | Parser/ViewModel tests + `node --check` + live/device authenticated sync |
+| KRS/Profile confirmation | Existing KRS/Profile tests + sync result routing smoke |
+| Ilmu2 auth/empty | JS/ViewModel tests + device logged-out/empty states |
+| Academic history | Mapping tests + seeded/device UI smoke |
+| Regression | Full `:app:testDebugUnitTest :app:assembleDebug :app:lintDebug` |
