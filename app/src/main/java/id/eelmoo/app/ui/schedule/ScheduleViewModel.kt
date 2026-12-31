@@ -152,7 +152,7 @@ class ScheduleViewModel(
                     )
                 },
             unscheduled = courses
-                .filter { course -> items.none { it.courseId == course.id } }
+                .filter { course -> items.none { it.courseId == course.id && it.dayOfWeek in 1..5 } }
                 .map {
                     ScheduleCourseUi(
                         courseId = it.id,

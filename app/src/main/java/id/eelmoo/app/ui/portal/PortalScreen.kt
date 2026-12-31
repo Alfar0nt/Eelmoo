@@ -181,6 +181,7 @@ fun PortalScreen(
         ) {
             EelmooLargeTitle(
                 title = stringResource(R.string.portal_title),
+                eyebrow = "STRICT ORIGIN GUARD",
                 modifier = Modifier.weight(1f),
                 trailing = {
                     EelmooIconButton(

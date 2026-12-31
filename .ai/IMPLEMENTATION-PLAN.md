@@ -1432,6 +1432,8 @@ Worker 1 and Worker 2 reviewed the draft; no code was changed. Apply these decis
 
 ### Task 32 — Integrated verification, docs, cleanup (Planner)
 
+**Phase 6 status (2026-12-31, local only, no push):** Tasks 29–31 implemented and merged. Worker 1 branch initially failed due partial migration; Planner reset worktree and completed Task 30 directly. Integrated `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug` → BUILD SUCCESSFUL; 174 tests, 0 failures/errors/skipped; lint 0 errors. Device `TOGQ9PRWPVGMDIL7`: onboarding 4 pages + creator/disclaimer verified and once-only relaunch; schedule 5-day chips/cards/SKS verified; Portal compact selector/eyebrow verified; no crash. Help/guide remains deferred (Task 17).
+
 - Merge both branches, resolve conflicts, run `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug`; `node --check` portal JS; full grep gate `EelmooType\.|EelmooSpacing\.|EelmooRadius\.` outside compatibility files/tests.
 - Device `TOGQ9PRWPVGMDIL7`: onboarding once/skipped persists; profile repeated-sync no popup; Portal compact selector + dark selected readability; Neo light time/portal/button readability; schedule 5-day selector + Figma cards + unscheduled reachable; nav bar/content animation sync; 4 style×mode default screens; crash buffer clean; restore display/theme/data.
 - Update README, design spec, STATUS, checkboxes; remove worktrees/branches. **Do not push.**
