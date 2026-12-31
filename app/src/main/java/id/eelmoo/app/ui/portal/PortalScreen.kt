@@ -47,6 +47,7 @@ import id.eelmoo.app.ui.components.EelmooIconButton
 import id.eelmoo.app.ui.components.EelmooLargeTitle
 import id.eelmoo.app.ui.components.EelmooPrimaryButton
 import id.eelmoo.app.ui.components.EelmooSecondaryButton
+import id.eelmoo.app.ui.components.ProfileAvatarButton
 import id.eelmoo.app.ui.theme.EelmooRadius
 import id.eelmoo.app.ui.theme.EelmooSize
 import id.eelmoo.app.ui.theme.EelmooSpacing
@@ -59,6 +60,7 @@ fun PortalRoute(
     initialRequest: PortalRequest = PortalRequest.NONE,
     onOpenSettings: () -> Unit,
     onOpenWizard: () -> Unit,
+    onOpenProfile: () -> Unit = {},
     onKrsReady: () -> Unit,
     onProfileReady: () -> Unit,
     viewModel: PortalViewModel = viewModel(
@@ -91,6 +93,7 @@ fun PortalRoute(
         onRememberClick = viewModel::requestRemember,
         onOpenSettings = onOpenSettings,
         onOpenWizard = onOpenWizard,
+        onOpenProfile = onOpenProfile,
         onConsentAccept = viewModel::acceptConsent,
         onConsentDismiss = viewModel::declineConsent,
         onSaveCredentials = viewModel::saveCredentials,
@@ -115,6 +118,7 @@ fun PortalScreen(
     onRememberClick: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenWizard: () -> Unit,
+    onOpenProfile: () -> Unit = {},
     onConsentAccept: (Boolean) -> Unit,
     onConsentDismiss: () -> Unit,
     onSaveCredentials: (String, String) -> Unit,
@@ -210,6 +214,10 @@ fun PortalScreen(
                             )
                         }
                     }
+                    ProfileAvatarButton(
+                        name = state.profileName,
+                        onClick = onOpenProfile,
+                    )
                 },
             )
         }

@@ -7,6 +7,7 @@ import id.eelmoo.app.AppContainer
 import id.eelmoo.app.data.entity.CourseEntity
 import id.eelmoo.app.data.entity.SemesterEntity
 import id.eelmoo.app.data.repository.CourseRepository
+import id.eelmoo.app.data.repository.ProfileRepository
 import id.eelmoo.app.data.repository.SemesterRepository
 import id.eelmoo.app.domain.model.KrsCourseRow
 import id.eelmoo.app.domain.model.ScheduleItem
@@ -62,12 +63,14 @@ data class ScheduleUiState(
     val unscheduled: List<ScheduleCourseUi> = emptyList(),
     val empty: Boolean = true,
     val semesterMissing: Boolean = false,
+    val profileName: String = "",
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ScheduleViewModel(
     private val semesterRepository: SemesterRepository,
     private val courseRepository: CourseRepository,
+    private val profileRepository: ProfileRepository,
     private val nowProvider: () -> Long = { System.currentTimeMillis() },
     private val zone: ZoneId = ZoneId.systemDefault(),
 ) : ViewModel() {
@@ -98,7 +101,8 @@ class ScheduleViewModel(
         semesters,
         selectedSemesterId,
         schedule,
-    ) { all, selected, data ->
+        profileRepository.observeProfile(),
+    ) { all, selected, data, profile ->
         val semester = all.find { it.id == selected }
             ?: all.firstOrNull { it.isActive }
             ?: all.firstOrNull()
@@ -148,6 +152,7 @@ class ScheduleViewModel(
                 },
             empty = items.isEmpty() && courses.isEmpty(),
             semesterMissing = semester == null,
+            profileName = profile?.nama.orEmpty(),
         )
     }.stateIn(
         scope = viewModelScope,
@@ -180,6 +185,7 @@ class ScheduleViewModel(
             override fun <T : ViewModel> create(modelClass: Class<T>): T = ScheduleViewModel(
                 semesterRepository = container.semesterRepository,
                 courseRepository = container.courseRepository,
+                profileRepository = container.profileRepository,
             ) as T
         }
     }
