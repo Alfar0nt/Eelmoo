@@ -9,6 +9,7 @@ import id.eelmoo.app.core.feedback.FeedbackBus
 import id.eelmoo.app.data.prefs.SecureCredentialStore
 import id.eelmoo.app.data.prefs.SettingsRepository
 import id.eelmoo.app.domain.model.ThemeMode
+import id.eelmoo.app.domain.model.VisualStyle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class SettingsUiState(
+    val visualStyle: VisualStyle = VisualStyle.NEO_BRUTALISM,
     val themeMode: ThemeMode = ThemeMode.DARK,
     val dynamicColor: Boolean = true,
     val notificationsEnabled: Boolean = true,
@@ -36,13 +38,13 @@ class SettingsViewModel(
     private val draft = MutableStateFlow<Int?>(null)
 
     private val settingsState: Flow<BaseSettings> = combine(
+        settingsRepository.visualStyle,
         settingsRepository.themeMode,
         settingsRepository.dynamicColor,
         settingsRepository.notificationsEnabled,
         settingsRepository.classReminderOffsetMinutes,
-        settingsRepository.siamikAutofillEnabled,
-    ) { theme, dynamic, notifications, offset, autofill ->
-        BaseSettings(theme, dynamic, notifications, offset, autofill)
+    ) { style, theme, dynamic, notifications, offset ->
+        BaseSettings(style, theme, dynamic, notifications, offset)
     }
 
     private val metaState: Flow<MetaState> = combine(
@@ -53,14 +55,19 @@ class SettingsViewModel(
         MetaState(consent, hasCredentials, draftOffset)
     }
 
-    val uiState: StateFlow<SettingsUiState> = combine(settingsState, metaState) { base, meta ->
+    val uiState: StateFlow<SettingsUiState> = combine(
+        settingsState,
+        settingsRepository.siamikAutofillEnabled,
+        metaState,
+    ) { base, autofill, meta ->
         SettingsUiState(
+            visualStyle = base.visualStyle,
             themeMode = base.themeMode,
             dynamicColor = base.dynamicColor,
             notificationsEnabled = base.notificationsEnabled,
             classReminderOffset = base.classReminderOffset,
             reminderOffsetDraft = (meta.draftOffset ?: base.classReminderOffset).coerceIn(5, 60),
-            siamikAutofillEnabled = base.siamikAutofillEnabled,
+            siamikAutofillEnabled = autofill,
             hasCredentials = meta.hasCredentials,
             consentNeverShowAgain = meta.consentNeverShowAgain,
         )
@@ -69,6 +76,10 @@ class SettingsViewModel(
         started = SharingStarted.Eagerly,
         initialValue = SettingsUiState(),
     )
+
+    fun setVisualStyle(style: VisualStyle) {
+        viewModelScope.launch { settingsRepository.setVisualStyle(style) }
+    }
 
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch { settingsRepository.setThemeMode(mode) }
@@ -125,11 +136,11 @@ class SettingsViewModel(
     }
 
     private data class BaseSettings(
+        val visualStyle: VisualStyle,
         val themeMode: ThemeMode,
         val dynamicColor: Boolean,
         val notificationsEnabled: Boolean,
         val classReminderOffset: Int,
-        val siamikAutofillEnabled: Boolean,
     )
 
     private data class MetaState(

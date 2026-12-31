@@ -3,6 +3,7 @@ package id.eelmoo.app.ui.settings
 import id.eelmoo.app.data.prefs.SecureCredentialStore
 import id.eelmoo.app.data.prefs.SettingsRepository
 import id.eelmoo.app.domain.model.ThemeMode
+import id.eelmoo.app.domain.model.VisualStyle
 import id.eelmoo.app.ui.MainDispatcherRule
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -24,6 +25,41 @@ class SettingsViewModelTest {
         advanceUntilIdle()
 
         assertEquals(ThemeMode.DARK, vm.uiState.value.themeMode)
+    }
+
+    @Test
+    fun defaultVisualStyleIsNeoBrutalism() = runTest(mainDispatcher.testDispatcher) {
+        val vm = SettingsViewModel(FakeSettingsRepository(), FakeCredentialStore())
+        advanceUntilIdle()
+
+        assertEquals(VisualStyle.NEO_BRUTALISM, vm.uiState.value.visualStyle)
+    }
+
+    @Test
+    fun settingVisualStylePersists() = runTest(mainDispatcher.testDispatcher) {
+        val settings = FakeSettingsRepository()
+        val vm = SettingsViewModel(settings, FakeCredentialStore())
+        advanceUntilIdle()
+
+        vm.setVisualStyle(VisualStyle.APPLE_LIKE)
+        advanceUntilIdle()
+
+        assertEquals(VisualStyle.APPLE_LIKE, settings.visualStyle.value)
+        assertEquals(VisualStyle.APPLE_LIKE, vm.uiState.value.visualStyle)
+    }
+
+    @Test
+    fun switchingStylePreservesStoredDynamicColor() = runTest(mainDispatcher.testDispatcher) {
+        val settings = FakeSettingsRepository().apply { dynamicColor.value = false }
+        val vm = SettingsViewModel(settings, FakeCredentialStore())
+        advanceUntilIdle()
+
+        vm.setVisualStyle(VisualStyle.APPLE_LIKE)
+        vm.setVisualStyle(VisualStyle.NEO_BRUTALISM)
+        advanceUntilIdle()
+
+        assertFalse(settings.dynamicColor.value)
+        assertFalse(vm.uiState.value.dynamicColor)
     }
 
     @Test
@@ -101,6 +137,7 @@ class SettingsViewModelTest {
 }
 
 private class FakeSettingsRepository : SettingsRepository {
+    override val visualStyle = MutableStateFlow(VisualStyle.NEO_BRUTALISM)
     override val themeMode = MutableStateFlow(ThemeMode.DARK)
     override val dynamicColor = MutableStateFlow(true)
     override val classReminderOffsetMinutes = MutableStateFlow(15)
@@ -110,6 +147,10 @@ private class FakeSettingsRepository : SettingsRepository {
     override val lastAnnouncementCheckAt = MutableStateFlow<Long?>(null)
     override val lastUpdateCheckAt = MutableStateFlow<Long?>(null)
     val savedOffsets = mutableListOf<Int>()
+
+    override suspend fun setVisualStyle(style: VisualStyle) {
+        visualStyle.value = style
+    }
 
     override suspend fun setThemeMode(mode: ThemeMode) {
         themeMode.value = mode

@@ -250,6 +250,9 @@
 
     <string name="settings_title">Pengaturan</string>
     <string name="settings_section_appearance">Tampilan</string>
+    <string name="settings_visual_style">Gaya tampilan</string>
+    <string name="settings_style_neo">Neo-Brutalism</string>
+    <string name="settings_style_apple">Apple-like</string>
     <string name="settings_theme">Tema</string>
     <string name="settings_theme_dark">Gelap</string>
     <string name="settings_theme_light">Terang</string>
@@ -257,6 +260,7 @@
     <string name="settings_dynamic_color">Warna dinamis</string>
     <string name="settings_dynamic_color_hint">Warna mengikuti wallpaper perangkat</string>
     <string name="settings_dynamic_color_unavailable">Tersedia di Android 12 ke atas</string>
+    <string name="settings_dynamic_color_neo_hint">Hanya untuk gaya Apple-like</string>
     <string name="settings_section_reminders">Pengingat</string>
     <string name="settings_class_reminder">Pengingat kelas</string>
     <string name="settings_class_reminder_value">%1$d menit sebelum kelas</string>

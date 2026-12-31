@@ -8,9 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import id.eelmoo.app.ui.theme.EelmooSpacing
-import id.eelmoo.app.ui.theme.EelmooType
-import id.eelmoo.app.ui.theme.LocalEelmooColors
+import id.eelmoo.app.ui.theme.LocalEelmooDesign
 
 @Composable
 fun SectionHeader(
@@ -19,15 +17,16 @@ fun SectionHeader(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current
+    val colors = design.colors
     Row(
-        modifier = modifier.fillMaxWidth().padding(top = EelmooSpacing.micro),
+        modifier = modifier.fillMaxWidth().padding(top = design.spacing.micro),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(text = title, style = EelmooType.headline, color = colors.ink)
+        Text(text = title, style = design.type.headline, color = colors.ink)
         if (actionLabel != null && onAction != null) {
-            EelmooTextButton(text = actionLabel, onClick = onAction, color = colors.accent)
+            EelmooTextButton(text = actionLabel, onClick = onAction, color = colors.accentInk)
         }
     }
 }

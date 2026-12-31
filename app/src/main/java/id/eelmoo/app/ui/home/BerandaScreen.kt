@@ -37,10 +37,7 @@ import id.eelmoo.app.ui.components.ProfileAvatarButton
 import id.eelmoo.app.ui.components.SectionHeader
 import id.eelmoo.app.ui.components.StatusPill
 import id.eelmoo.app.ui.components.StatusTone
-import id.eelmoo.app.ui.theme.EelmooSpacing
-import id.eelmoo.app.ui.theme.EelmooType
-import id.eelmoo.app.ui.theme.LocalEelmooColors
-import id.eelmoo.app.ui.theme.eelmooScreenPadding
+import id.eelmoo.app.ui.theme.LocalEelmooDesign
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -80,7 +77,8 @@ fun BerandaScreen(
     onOpenAnnouncement: (String) -> Unit = {},
     onOpenProfile: () -> Unit = {},
 ) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current
+    val colors = design.colors
     val dateLabel = remember {
         DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.forLanguageTag("id-ID"))
             .format(LocalDate.now())
@@ -92,8 +90,8 @@ fun BerandaScreen(
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = eelmooScreenPadding(),
-            verticalArrangement = Arrangement.spacedBy(EelmooSpacing.contentGap),
+            contentPadding = design.screenPadding(),
+            verticalArrangement = Arrangement.spacedBy(design.spacing.contentGap),
         ) {
             item(key = "header", contentType = "header") {
                 EelmooLargeTitle(
@@ -102,12 +100,12 @@ fun BerandaScreen(
                     trailing = {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(EelmooSpacing.micro),
+                            horizontalArrangement = Arrangement.spacedBy(design.spacing.micro),
                         ) {
                             EelmooIconButton(
                                 icon = EelmooIcon.SETTINGS,
                                 contentDescription = stringResource(R.string.beranda_settings_desc),
-                                tint = colors.accent,
+                                tint = if (design.isNeo) colors.ink else colors.accent,
                                 onClick = onOpenSettings,
                             )
                             ProfileAvatarButton(
@@ -124,16 +122,16 @@ fun BerandaScreen(
                     EelmooCard {
                         Text(
                             text = stringResource(R.string.beranda_profile_prompt_title),
-                            style = EelmooType.headline,
+                            style = design.type.headline,
                             color = colors.ink,
                         )
-                        Spacer(Modifier.height(EelmooSpacing.micro))
+                        Spacer(Modifier.height(design.spacing.micro))
                         Text(
                             text = stringResource(R.string.beranda_profile_prompt_body),
-                            style = EelmooType.callout,
+                            style = design.type.callout,
                             color = colors.muted,
                         )
-                        Spacer(Modifier.height(EelmooSpacing.buttonVertical))
+                        Spacer(Modifier.height(design.spacing.buttonVertical))
                         EelmooSecondaryButton(
                             text = stringResource(R.string.beranda_profile_prompt_action),
                             onClick = onOpenAkademik,
@@ -151,21 +149,21 @@ fun BerandaScreen(
                     if (next != null) {
                         Text(
                             text = next.timeLabel,
-                            style = EelmooType.bigTime,
-                            color = colors.accent,
+                            style = design.type.bigTime,
+                            color = if (design.isNeo) colors.ink else colors.accent,
                         )
-                        Spacer(Modifier.height(EelmooSpacing.tight))
+                        Spacer(Modifier.height(design.spacing.tight))
                         Text(
                             text = next.courseName,
-                            style = EelmooType.headline,
+                            style = design.type.headline,
                             color = colors.ink,
                         )
                         if (next.room.isNotBlank()) {
                             Text(
                                 text = stringResource(R.string.beranda_room, next.room),
-                                style = EelmooType.subhead,
+                                style = design.type.subhead,
                                 color = colors.muted,
-                                modifier = Modifier.padding(top = EelmooSpacing.hairline),
+                                modifier = Modifier.padding(top = design.spacing.hairline),
                             )
                         }
                     } else {
@@ -192,7 +190,7 @@ fun BerandaScreen(
                         ) {
                             Text(
                                 text = deadline.title,
-                                style = EelmooType.headline,
+                                style = design.type.headline,
                                 color = colors.ink,
                                 modifier = Modifier.weight(1f),
                             )
@@ -205,11 +203,11 @@ fun BerandaScreen(
                         }
                         Text(
                             text = deadline.dueLabel,
-                            style = EelmooType.subhead,
-                            color = if (deadline.overdue) colors.error else colors.muted,
-                            modifier = Modifier.padding(top = EelmooSpacing.micro),
+                            style = design.type.subhead,
+                            color = if (deadline.overdue) colors.errorInk else colors.muted,
+                            modifier = Modifier.padding(top = design.spacing.micro),
                         )
-                        Spacer(Modifier.height(EelmooSpacing.row))
+                        Spacer(Modifier.height(design.spacing.row))
                         EelmooSecondaryButton(
                             text = stringResource(R.string.beranda_mark_done),
                             onClick = { onMarkDone(deadline.id, true) },
@@ -238,13 +236,13 @@ fun BerandaScreen(
                     EelmooCard(modifier = Modifier.clickable { onOpenAnnouncement(announcement.id) }) {
                         Text(
                             text = announcement.title,
-                            style = EelmooType.headline,
+                            style = design.type.headline,
                             color = colors.ink,
                         )
-                        Spacer(Modifier.height(EelmooSpacing.micro))
+                        Spacer(Modifier.height(design.spacing.micro))
                         Text(
                             text = announcement.body,
-                            style = EelmooType.callout,
+                            style = design.type.callout,
                             color = colors.muted,
                         )
                     }

@@ -1,6 +1,7 @@
 package id.eelmoo.app.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
@@ -18,8 +19,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import id.eelmoo.app.R
 import id.eelmoo.app.ui.theme.EelmooSize
-import id.eelmoo.app.ui.theme.EelmooType
-import id.eelmoo.app.ui.theme.LocalEelmooColors
+import id.eelmoo.app.ui.theme.LocalEelmooDesign
 
 private val AvatarWhitespace = Regex("\\s+")
 
@@ -41,7 +41,8 @@ fun ProfileAvatarButton(
     modifier: Modifier = Modifier,
     contentDescription: String? = null,
 ) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current
+    val colors = design.colors
     val description = contentDescription ?: if (name.isBlank()) {
         stringResource(R.string.profile_avatar_desc)
     } else {
@@ -65,13 +66,20 @@ fun ProfileAvatarButton(
             modifier = Modifier
                 .size(EelmooSize.avatar)
                 .clip(CircleShape)
-                .background(colors.elevated),
+                .background(colors.elevated)
+                .then(
+                    if (design.isNeo) {
+                        Modifier.border(design.border.width, design.border.color, CircleShape)
+                    } else {
+                        Modifier
+                    },
+                ),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = initials,
-                style = EelmooType.calloutMedium,
-                color = colors.accent,
+                style = design.type.calloutMedium,
+                color = if (design.isNeo) colors.ink else colors.accent,
             )
         }
     }

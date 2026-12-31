@@ -9,6 +9,7 @@ import id.eelmoo.app.data.prefs.SecureCredentialStoreImpl
 import id.eelmoo.app.data.prefs.SettingsRepositoryImpl
 import id.eelmoo.app.data.prefs.SettingsStore
 import id.eelmoo.app.domain.model.ThemeMode
+import id.eelmoo.app.domain.model.VisualStyle
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.flow.first
@@ -29,6 +30,7 @@ class SettingsRepositoryTest {
     fun defaultsAreAppliedWhenStoreIsEmpty() = runTest {
         val repository = SettingsRepositoryImpl(store())
 
+        assertEquals(VisualStyle.NEO_BRUTALISM, repository.visualStyle.first())
         assertEquals(ThemeMode.DARK, repository.themeMode.first())
         assertTrue(repository.dynamicColor.first())
         assertEquals(15, repository.classReminderOffsetMinutes.first())
@@ -43,6 +45,7 @@ class SettingsRepositoryTest {
     fun eachSetterPersists() = runTest {
         val repository = SettingsRepositoryImpl(store())
 
+        repository.setVisualStyle(VisualStyle.APPLE_LIKE)
         repository.setThemeMode(ThemeMode.LIGHT)
         repository.setDynamicColor(false)
         repository.setClassReminderOffsetMinutes(30)
@@ -52,6 +55,7 @@ class SettingsRepositoryTest {
         repository.setLastAnnouncementCheckAt(1_000L)
         repository.setLastUpdateCheckAt(2_000L)
 
+        assertEquals(VisualStyle.APPLE_LIKE, repository.visualStyle.first())
         assertEquals(ThemeMode.LIGHT, repository.themeMode.first())
         assertFalse(repository.dynamicColor.first())
         assertEquals(30, repository.classReminderOffsetMinutes.first())
@@ -60,6 +64,15 @@ class SettingsRepositoryTest {
         assertTrue(repository.siamikAutofillEnabled.first())
         assertEquals(1_000L, repository.lastAnnouncementCheckAt.first())
         assertEquals(2_000L, repository.lastUpdateCheckAt.first())
+    }
+
+    @Test
+    fun unknownVisualStyleFallsBackToNeo() = runTest {
+        val store = store()
+        store.update { it.toBuilder().setVisualStyle("NOT_A_STYLE").build() }
+        val repository = SettingsRepositoryImpl(store)
+
+        assertEquals(VisualStyle.NEO_BRUTALISM, repository.visualStyle.first())
     }
 
     @Test

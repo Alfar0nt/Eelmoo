@@ -9,10 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import id.eelmoo.app.ui.theme.EelmooSpacing
-import id.eelmoo.app.ui.theme.EelmooType
-import id.eelmoo.app.ui.theme.LocalEelmooColors
+import id.eelmoo.app.ui.theme.LocalEelmooDesign
 
 @Composable
 fun EmptyState(
@@ -22,22 +19,23 @@ fun EmptyState(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current
+    val colors = design.colors
     Column(
-        modifier = modifier.fillMaxWidth().padding(vertical = EelmooSpacing.row),
+        modifier = modifier.fillMaxWidth().padding(vertical = design.spacing.row),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(EelmooSpacing.tight),
+        verticalArrangement = Arrangement.spacedBy(design.spacing.tight),
     ) {
         Text(
             text = title,
-            style = EelmooType.bodyMedium,
+            style = design.type.bodyMedium,
             color = colors.ink,
             textAlign = TextAlign.Center,
         )
         if (message != null) {
             Text(
                 text = message,
-                style = EelmooType.subhead,
+                style = design.type.subhead,
                 color = colors.muted,
                 textAlign = TextAlign.Center,
             )
@@ -46,7 +44,7 @@ fun EmptyState(
             EelmooSecondaryButton(
                 text = actionLabel,
                 onClick = onAction,
-                modifier = Modifier.padding(top = EelmooSpacing.tight),
+                modifier = Modifier.padding(top = design.spacing.tight),
             )
         }
     }
