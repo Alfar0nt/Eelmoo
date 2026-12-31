@@ -79,7 +79,7 @@ fun ProfileAvatarButton(
             Text(
                 text = initials,
                 style = design.type.calloutMedium,
-                color = if (design.isNeo) colors.ink else colors.accent,
+                color = if (design.isNeo) colors.ink else colors.accentText,
             )
         }
     }

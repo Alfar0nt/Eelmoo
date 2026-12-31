@@ -7,7 +7,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import id.eelmoo.app.R
-import id.eelmoo.app.ui.theme.EelmooType
 import id.eelmoo.app.ui.theme.LocalEelmooDesign
 
 @Composable
@@ -31,7 +30,7 @@ fun UpdateDialog(
                 text = stringResource(
                     if (blocking) R.string.update_blocking_title else R.string.update_optional_title,
                 ),
-                style = EelmooType.title,
+                style = design.type.title,
             )
         },
         text = {
@@ -41,7 +40,7 @@ fun UpdateDialog(
                     state.versionName.orEmpty(),
                     state.changelogId.orEmpty(),
                 ),
-                style = EelmooType.callout,
+                style = design.type.callout,
                 color = colors.muted,
             )
         },
@@ -49,8 +48,8 @@ fun UpdateDialog(
             TextButton(onClick = onOpen, shape = MaterialTheme.shapes.small) {
                 Text(
                     text = stringResource(R.string.update_open),
-                    style = EelmooType.calloutMedium,
-                    color = colors.accent,
+                    style = design.type.calloutMedium,
+                    color = colors.accentText,
                 )
             }
         },
@@ -61,7 +60,7 @@ fun UpdateDialog(
                 TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
                     Text(
                         text = stringResource(R.string.common_cancel),
-                        style = EelmooType.calloutMedium,
+                        style = design.type.calloutMedium,
                         color = colors.muted,
                     )
                 }

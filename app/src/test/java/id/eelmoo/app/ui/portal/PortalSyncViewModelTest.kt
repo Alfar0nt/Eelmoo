@@ -344,6 +344,7 @@ private class FakeSiamikAcademicRepository : SiamikAcademicRepository {
 private class FakeSettingsRepository : SettingsRepository {
     override val visualStyle = MutableStateFlow(VisualStyle.NEO_BRUTALISM)
     override val developerMode = MutableStateFlow(false)
+    override val onboardingSeen = MutableStateFlow(false)
     override val themeMode = MutableStateFlow(ThemeMode.DARK)
     override val dynamicColor = MutableStateFlow(true)
     override val classReminderOffsetMinutes = MutableStateFlow(15)
@@ -354,6 +355,7 @@ private class FakeSettingsRepository : SettingsRepository {
     override val lastUpdateCheckAt = MutableStateFlow<Long?>(null)
     override suspend fun setVisualStyle(style: VisualStyle) { visualStyle.value = style }
     override suspend fun setDeveloperMode(enabled: Boolean) { developerMode.value = enabled }
+    override suspend fun setOnboardingSeen(seen: Boolean) { onboardingSeen.value = seen }
     override suspend fun setThemeMode(mode: ThemeMode) { themeMode.value = mode }
     override suspend fun setDynamicColor(enabled: Boolean) { dynamicColor.value = enabled }
     override suspend fun setClassReminderOffsetMinutes(minutes: Int) { classReminderOffsetMinutes.value = minutes }

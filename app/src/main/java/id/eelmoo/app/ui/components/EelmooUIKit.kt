@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,6 +31,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import id.eelmoo.app.ui.theme.EelmooSize
 import id.eelmoo.app.ui.theme.LocalEelmooDesign
+import id.eelmoo.app.ui.theme.eelmooHardShadow
 
 @Composable
 fun EelmooPushedHeader(
@@ -37,6 +39,7 @@ fun EelmooPushedHeader(
     backContentDescription: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    eyebrow: String? = null,
     trailing: @Composable () -> Unit = {},
 ) {
     val design = LocalEelmooDesign.current
@@ -49,15 +52,24 @@ fun EelmooPushedHeader(
         EelmooIconButton(
             icon = EelmooIcon.BACK,
             contentDescription = backContentDescription,
-            tint = if (design.isNeo) colors.ink else colors.accent,
+            tint = if (design.isNeo) colors.ink else colors.accentText,
             onClick = onBack,
         )
-        Text(
-            text = title,
-            style = design.type.largeTitle,
-            color = colors.ink,
-            modifier = Modifier.weight(1f),
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            if (eyebrow != null) {
+                Text(
+                    text = if (design.isNeo) eyebrow.uppercase(java.util.Locale.ROOT) else eyebrow,
+                    style = design.type.micro,
+                    color = colors.accentText,
+                    modifier = Modifier.padding(bottom = design.spacing.micro),
+                )
+            }
+            Text(
+                text = if (design.isNeo) title.uppercase(java.util.Locale.ROOT) else title,
+                style = design.type.largeTitle,
+                color = colors.ink,
+            )
+        }
         trailing()
     }
 }
@@ -72,7 +84,7 @@ fun EelmooTextButton(
 ) {
     val design = LocalEelmooDesign.current
     val colors = design.colors
-    val contentColor = color ?: if (design.isNeo) colors.ink else colors.accent
+    val contentColor = color ?: if (design.isNeo) colors.ink else colors.accentText
     TextButton(
         onClick = onClick,
         modifier = modifier,
@@ -96,11 +108,14 @@ fun EelmooSelectButton(
 ) {
     val design = LocalEelmooDesign.current
     val colors = design.colors
+    val shape = RoundedCornerShape(design.radius.segment)
     OutlinedButton(
         onClick = onClick,
-        modifier = modifier.defaultMinSize(minHeight = height),
+        modifier = modifier
+            .eelmooHardShadow(design, shape = shape)
+            .defaultMinSize(minHeight = height),
         enabled = enabled,
-        shape = RoundedCornerShape(design.radius.segment),
+        shape = shape,
         border = if (design.border.width > 0.dp) {
             BorderStroke(design.border.width, design.border.color)
         } else {
@@ -125,16 +140,17 @@ fun EelmooTextField(
 ) {
     val design = LocalEelmooDesign.current
     val colors = design.colors
+    val shape = RoundedCornerShape(design.radius.segment)
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         label = { Text(text = label, style = design.type.subhead) },
-        modifier = modifier,
+        modifier = modifier.eelmooHardShadow(design, shape = shape),
         enabled = enabled,
         singleLine = singleLine,
         visualTransformation = visualTransformation,
         isError = isError,
-        shape = RoundedCornerShape(design.radius.segment),
+        shape = shape,
         textStyle = design.type.body,
         colors = OutlinedTextFieldDefaults.colors(
             focusedTextColor = colors.ink,
@@ -143,12 +159,12 @@ fun EelmooTextField(
             focusedContainerColor = colors.surface,
             unfocusedContainerColor = colors.surface,
             disabledContainerColor = colors.surface,
-            cursorColor = colors.accentInk,
-            focusedBorderColor = if (design.isNeo) colors.separator else colors.accent,
+            cursorColor = colors.accentText,
+            focusedBorderColor = if (design.isNeo) colors.separator else colors.accentText,
             unfocusedBorderColor = colors.separator,
             disabledBorderColor = colors.separator,
             errorBorderColor = colors.error,
-            focusedLabelColor = if (design.isNeo) colors.ink else colors.accent,
+            focusedLabelColor = if (design.isNeo) colors.ink else colors.accentText,
             unfocusedLabelColor = colors.muted,
             disabledLabelColor = colors.muted,
             errorLabelColor = colors.errorInk,
@@ -168,6 +184,10 @@ fun EelmooDialog(
     val colors = design.colors
     AlertDialog(
         onDismissRequest = onDismissRequest,
+        modifier = Modifier.eelmooHardShadow(
+            design = design,
+            shape = RoundedCornerShape(design.radius.modal),
+        ),
         shape = RoundedCornerShape(design.radius.modal),
         containerColor = colors.surface,
         titleContentColor = colors.ink,
@@ -193,6 +213,7 @@ fun <T> EelmooSegmentedControl(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .eelmooHardShadow(design, shape = outerShape)
             .background(colors.segmentBg, outerShape)
             .then(
                 if (design.border.width > 0.dp) {
@@ -220,7 +241,7 @@ fun <T> EelmooSegmentedControl(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = label,
+                    text = if (design.isNeo) label.uppercase(java.util.Locale.ROOT) else label,
                     style = if (active) design.type.calloutMedium else design.type.callout,
                     color = if (active) {
                         if (design.isNeo) colors.onAccent else colors.ink

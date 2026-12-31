@@ -11,6 +11,7 @@ data class EelmooColors(
     val ink: Color,
     val muted: Color,
     val accent: Color,
+    val accentText: Color,
     val accentFill: Color,
     val onAccent: Color,
     val accentSurface: Color,
@@ -36,6 +37,7 @@ val DarkEelmooColors = EelmooColors(
     ink = Color(0xFFF5F5F7),
     muted = Color(0xFFA1A1A6),
     accent = Color(0xFFFF9F0A),
+    accentText = Color(0xFFFF9F0A),
     accentFill = Color(0xFFFF9F0A),
     onAccent = Color(0xFF1C1C1E),
     accentSurface = Color(0xFF3A2A12),
@@ -61,6 +63,7 @@ val LightEelmooColors = EelmooColors(
     ink = Color(0xFF1C1C1E),
     muted = Color(0xFF6C6C70),
     accent = Color(0xFFAD5F00),
+    accentText = Color(0xFFAD5F00),
     accentFill = Color(0xFFFF9F0A),
     onAccent = Color(0xFF1C1C1E),
     accentSurface = Color(0xFFFFF1DB),
@@ -78,5 +81,5 @@ val LightEelmooColors = EelmooColors(
     errorInk = Color(0xFFD70015),
 )
 
-/** Compatibility alias for the active design's color table until Task 23B migration. */
+/** Compatibility alias for the active design's color table. */
 val LocalEelmooColors = staticCompositionLocalOf { DarkEelmooColors }

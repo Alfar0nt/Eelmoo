@@ -16,4 +16,5 @@ message SettingsProto {
   optional int64 last_update_check_at = 8;
   optional string visual_style = 9;
   optional bool developer_mode = 10;
+  optional bool onboarding_seen = 11;
 }

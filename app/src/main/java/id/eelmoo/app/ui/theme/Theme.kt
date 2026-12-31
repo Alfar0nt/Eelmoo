@@ -75,11 +75,11 @@ private fun materialScheme(design: EelmooDesignTokens, dark: Boolean): ColorSche
             outlineVariant = c.separator,
             error = c.error,
             onError = c.onStatus,
-            errorContainer = Color(0xFF4A1414),
-            onErrorContainer = Color(0xFFFFDAD6),
+            errorContainer = c.elevated,
+            onErrorContainer = c.errorInk,
             inverseSurface = c.ink,
             inverseOnSurface = c.surface,
-            inversePrimary = LightEelmooColors.accent,
+            inversePrimary = c.accentText,
             scrim = Color.Black,
         )
     } else {
@@ -104,11 +104,11 @@ private fun materialScheme(design: EelmooDesignTokens, dark: Boolean): ColorSche
             outlineVariant = c.separator,
             error = c.error,
             onError = c.onStatus,
-            errorContainer = Color(0xFFFFDAD6),
-            onErrorContainer = Color(0xFF410002),
+            errorContainer = c.elevated,
+            onErrorContainer = c.errorInk,
             inverseSurface = c.ink,
             inverseOnSurface = c.surface,
-            inversePrimary = DarkEelmooColors.accent,
+            inversePrimary = c.accentText,
             scrim = Color.Black,
         )
     }
@@ -149,6 +149,7 @@ fun EelmooTheme(
     val appleDynamicColors = if (dynamicScheme != null) {
         baseDesign.colors.copy(
             accent = dynamicScheme.primary,
+            accentText = dynamicScheme.primary,
             accentFill = dynamicScheme.primary,
             onAccent = dynamicScheme.onPrimary,
             accentSurface = dynamicScheme.primaryContainer,

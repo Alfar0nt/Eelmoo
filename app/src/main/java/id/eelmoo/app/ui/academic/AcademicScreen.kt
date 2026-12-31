@@ -24,8 +24,6 @@ import id.eelmoo.app.ui.components.EelmooPrimaryButton
 import id.eelmoo.app.ui.components.EelmooSecondaryButton
 import id.eelmoo.app.ui.components.ProfileAvatarButton
 import id.eelmoo.app.ui.components.SectionHeader
-import id.eelmoo.app.ui.theme.EelmooSpacing
-import id.eelmoo.app.ui.theme.EelmooType
 import id.eelmoo.app.ui.theme.LocalEelmooDesign
 import id.eelmoo.app.ui.theme.eelmooScreenPadding
 
@@ -70,11 +68,12 @@ fun AcademicScreen(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = eelmooScreenPadding(),
-        verticalArrangement = Arrangement.spacedBy(EelmooSpacing.contentGap),
+        verticalArrangement = Arrangement.spacedBy(design.spacing.contentGap),
     ) {
         item(key = "header") {
             EelmooLargeTitle(
                 title = stringResource(R.string.akademik_title),
+                eyebrow = stringResource(R.string.eyebrow_academic),
                 trailing = {
                     ProfileAvatarButton(
                         name = state.profile?.nama.orEmpty(),
@@ -95,16 +94,16 @@ fun AcademicScreen(
             EelmooCard {
                 Text(
                     text = stringResource(R.string.akademik_history_title),
-                    style = EelmooType.headline,
+                    style = design.type.headline,
                     color = colors.ink,
                 )
                 Text(
                     text = stringResource(R.string.akademik_history_entry_hint),
-                    style = EelmooType.subhead,
+                    style = design.type.subhead,
                     color = colors.muted,
-                    modifier = Modifier.padding(top = EelmooSpacing.micro),
+                    modifier = Modifier.padding(top = design.spacing.micro),
                 )
-                Spacer(Modifier.height(EelmooSpacing.buttonVertical))
+                Spacer(Modifier.height(design.spacing.buttonVertical))
                 EelmooSecondaryButton(
                     text = stringResource(R.string.akademik_history_open),
                     onClick = onOpenHistory,
@@ -116,16 +115,16 @@ fun AcademicScreen(
             EelmooCard {
                 Text(
                     text = stringResource(R.string.akademik_roadmap),
-                    style = EelmooType.headline,
+                    style = design.type.headline,
                     color = colors.ink,
                 )
                 Text(
                     text = stringResource(R.string.akademik_roadmap_hint),
-                    style = EelmooType.subhead,
+                    style = design.type.subhead,
                     color = colors.muted,
-                    modifier = Modifier.padding(top = EelmooSpacing.micro),
+                    modifier = Modifier.padding(top = design.spacing.micro),
                 )
-                Spacer(Modifier.height(EelmooSpacing.buttonVertical))
+                Spacer(Modifier.height(design.spacing.buttonVertical))
                 EelmooSecondaryButton(
                     text = stringResource(R.string.akademik_roadmap),
                     onClick = onOpenRoadmap,
@@ -142,23 +141,23 @@ fun AcademicScreen(
                 if (active == null) {
                     Text(
                         text = stringResource(R.string.akademik_semester_missing),
-                        style = EelmooType.callout,
+                        style = design.type.callout,
                         color = colors.muted,
                     )
                 } else {
                     Text(
                         text = stringResource(R.string.akademik_semester_number, active.number),
-                        style = EelmooType.headline,
+                        style = design.type.headline,
                         color = colors.ink,
                     )
                     Text(
                         text = "${active.academicYear} · ${active.term.label}",
-                        style = EelmooType.callout,
+                        style = design.type.callout,
                         color = colors.muted,
-                        modifier = Modifier.padding(top = EelmooSpacing.micro),
+                        modifier = Modifier.padding(top = design.spacing.micro),
                     )
                 }
-                Spacer(Modifier.height(EelmooSpacing.row))
+                Spacer(Modifier.height(design.spacing.row))
                 EelmooPrimaryButton(
                     text = stringResource(R.string.akademik_start_new),
                     onClick = onStartNewSemester,
@@ -167,7 +166,7 @@ fun AcademicScreen(
             }
         }
         item(key = "actions") {
-            Column(verticalArrangement = Arrangement.spacedBy(EelmooSpacing.tight)) {
+            Column(verticalArrangement = Arrangement.spacedBy(design.spacing.tight)) {
                 EelmooSecondaryButton(
                     text = stringResource(R.string.akademik_archive),
                     onClick = onOpenArchive,

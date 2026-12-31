@@ -165,6 +165,7 @@ class SettingsViewModelTest {
 private class FakeSettingsRepository : SettingsRepository {
     override val visualStyle = MutableStateFlow(VisualStyle.NEO_BRUTALISM)
     override val developerMode = MutableStateFlow(false)
+    override val onboardingSeen = MutableStateFlow(false)
     override val themeMode = MutableStateFlow(ThemeMode.DARK)
     override val dynamicColor = MutableStateFlow(true)
     override val classReminderOffsetMinutes = MutableStateFlow(15)
@@ -181,6 +182,10 @@ private class FakeSettingsRepository : SettingsRepository {
 
     override suspend fun setDeveloperMode(enabled: Boolean) {
         developerMode.value = enabled
+    }
+
+    override suspend fun setOnboardingSeen(seen: Boolean) {
+        onboardingSeen.value = seen
     }
 
     override suspend fun setThemeMode(mode: ThemeMode) {

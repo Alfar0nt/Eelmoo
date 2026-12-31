@@ -32,14 +32,11 @@ import id.eelmoo.app.AppContainer
 import id.eelmoo.app.R
 import id.eelmoo.app.data.entity.SemesterEntity
 import id.eelmoo.app.ui.components.EelmooCard
-import id.eelmoo.app.ui.components.EelmooIcon
-import id.eelmoo.app.ui.components.EelmooIconButton
+import id.eelmoo.app.ui.components.EelmooPushedHeader
 import id.eelmoo.app.ui.components.EmptyState
 import id.eelmoo.app.ui.components.SectionHeader
 import id.eelmoo.app.ui.components.StatusPill
 import id.eelmoo.app.ui.components.StatusTone
-import id.eelmoo.app.ui.theme.EelmooSpacing
-import id.eelmoo.app.ui.theme.EelmooType
 import id.eelmoo.app.ui.theme.LocalEelmooDesign
 import id.eelmoo.app.ui.theme.eelmooScreenPadding
 import java.time.Instant
@@ -73,22 +70,15 @@ fun ArchiveScreen(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = eelmooScreenPadding(),
-        verticalArrangement = Arrangement.spacedBy(EelmooSpacing.contentGap),
+        verticalArrangement = Arrangement.spacedBy(design.spacing.contentGap),
     ) {
         item(key = "header") {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                EelmooIconButton(
-                    icon = EelmooIcon.BACK,
-                    contentDescription = stringResource(R.string.archive_back_desc),
-                    tint = colors.accent,
-                    onClick = onBack,
-                )
-                Text(
-                    text = stringResource(R.string.archive_title),
-                    style = EelmooType.largeTitle,
-                    color = colors.ink,
-                )
-            }
+            EelmooPushedHeader(
+                title = stringResource(R.string.archive_title),
+                eyebrow = stringResource(R.string.eyebrow_archive),
+                backContentDescription = stringResource(R.string.archive_back_desc),
+                onBack = onBack,
+            )
         }
         if (state.archivedSemesters.isEmpty()) {
             item(key = "empty") {
@@ -112,7 +102,7 @@ fun ArchiveScreen(
                         Text(
                             text = state.selectedSemester?.let(::semesterLabel)
                                 ?: stringResource(R.string.archive_title),
-                            style = EelmooType.calloutMedium,
+                            style = design.type.calloutMedium,
                             color = colors.ink,
                         )
                     }
@@ -127,7 +117,7 @@ fun ArchiveScreen(
                                 text = {
                                     Text(
                                         text = semesterLabel(semester),
-                                        style = EelmooType.callout,
+                                        style = design.type.callout,
                                         color = colors.ink,
                                     )
                                 },
@@ -146,10 +136,10 @@ fun ArchiveScreen(
                         text = stringResource(R.string.archive_readonly),
                         tone = StatusTone.NEUTRAL,
                     )
-                    Spacer(Modifier.height(EelmooSpacing.tight))
+                    Spacer(Modifier.height(design.spacing.tight))
                     Text(
                         text = stringResource(R.string.schedule_archived_readonly),
-                        style = EelmooType.callout,
+                        style = design.type.callout,
                         color = colors.muted,
                     )
                 }
@@ -162,7 +152,7 @@ fun ArchiveScreen(
                     EelmooCard {
                         Text(
                             text = stringResource(R.string.archive_no_courses),
-                            style = EelmooType.callout,
+                            style = design.type.callout,
                             color = colors.muted,
                         )
                     }
@@ -171,7 +161,7 @@ fun ArchiveScreen(
                 state.courses.forEach { course ->
                     item(key = "course-${course.id}") {
                         EelmooCard {
-                            Text(text = course.nama, style = EelmooType.headline, color = colors.ink)
+                            Text(text = course.nama, style = design.type.headline, color = colors.ink)
                             val detail = listOfNotNull(
                                 course.kode,
                                 course.sks?.let { "$it SKS" },
@@ -181,9 +171,9 @@ fun ArchiveScreen(
                             if (detail.isNotBlank()) {
                                 Text(
                                     text = detail,
-                                    style = EelmooType.subhead,
+                                    style = design.type.subhead,
                                     color = colors.muted,
-                                    modifier = Modifier.padding(top = EelmooSpacing.micro),
+                                    modifier = Modifier.padding(top = design.spacing.micro),
                                 )
                             }
                         }
@@ -198,7 +188,7 @@ fun ArchiveScreen(
                     EelmooCard {
                         Text(
                             text = stringResource(R.string.archive_no_schedule),
-                            style = EelmooType.callout,
+                            style = design.type.callout,
                             color = colors.muted,
                         )
                     }
@@ -209,19 +199,19 @@ fun ArchiveScreen(
                         EelmooCard {
                             Text(
                                 text = "${dayLabel(item.dayOfWeek)} · ${clock(item.startMinutes)}–${clock(item.endMinutes)}",
-                                style = EelmooType.calloutMedium,
-                                color = colors.accent,
+                                style = design.type.calloutMedium,
+                                color = colors.accentText,
                             )
                             Text(
                                 text = item.courseName,
-                                style = EelmooType.headline,
+                                style = design.type.headline,
                                 color = colors.ink,
-                                modifier = Modifier.padding(top = EelmooSpacing.hairline),
+                                modifier = Modifier.padding(top = design.spacing.hairline),
                             )
                             if (item.room.isNotBlank()) {
                                 Text(
                                     text = item.room,
-                                    style = EelmooType.subhead,
+                                    style = design.type.subhead,
                                     color = colors.muted,
                                 )
                             }
@@ -237,7 +227,7 @@ fun ArchiveScreen(
                     EelmooCard {
                         Text(
                             text = stringResource(R.string.archive_no_deadlines),
-                            style = EelmooType.callout,
+                            style = design.type.callout,
                             color = colors.muted,
                         )
                     }
@@ -246,13 +236,13 @@ fun ArchiveScreen(
                 state.deadlines.forEach { deadline ->
                     item(key = "deadline-${deadline.id}") {
                         EelmooCard {
-                            Text(text = deadline.title, style = EelmooType.headline, color = colors.ink)
+                            Text(text = deadline.title, style = design.type.headline, color = colors.ink)
                             Text(
                                 text = DateTimeFormatter.ofPattern("d MMM yyyy, HH.mm", Locale.forLanguageTag("id-ID"))
                                     .format(Instant.ofEpochMilli(deadline.dueAt).atZone(ZoneId.systemDefault())),
-                                style = EelmooType.subhead,
+                                style = design.type.subhead,
                                 color = colors.muted,
-                                modifier = Modifier.padding(top = EelmooSpacing.hairline),
+                                modifier = Modifier.padding(top = design.spacing.hairline),
                             )
                         }
                     }

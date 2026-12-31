@@ -18,8 +18,6 @@ import id.eelmoo.app.R
 import id.eelmoo.app.data.entity.AnnouncementEntity
 import id.eelmoo.app.ui.components.EelmooCard
 import id.eelmoo.app.ui.components.EelmooPrimaryButton
-import id.eelmoo.app.ui.theme.EelmooSpacing
-import id.eelmoo.app.ui.theme.EelmooType
 import id.eelmoo.app.ui.theme.LocalEelmooDesign
 
 @Composable
@@ -36,17 +34,17 @@ fun AnnouncementDialog(
         titleContentColor = colors.ink,
         textContentColor = colors.muted,
         title = {
-            Text(text = announcement.title, style = EelmooType.title)
+            Text(text = announcement.title, style = design.type.title)
         },
         text = {
-            Text(text = announcement.body, style = EelmooType.callout, color = colors.muted)
+            Text(text = announcement.body, style = design.type.callout, color = colors.muted)
         },
         confirmButton = {
             TextButton(onClick = onStartNewSemester, shape = MaterialTheme.shapes.small) {
                 Text(
                     text = stringResource(R.string.announcement_start_semester),
-                    style = EelmooType.calloutMedium,
-                    color = colors.accent,
+                    style = design.type.calloutMedium,
+                    color = colors.accentText,
                 )
             }
         },
@@ -54,7 +52,7 @@ fun AnnouncementDialog(
             TextButton(onClick = onLater, shape = MaterialTheme.shapes.small) {
                 Text(
                     text = stringResource(R.string.announcement_later),
-                    style = EelmooType.calloutMedium,
+                    style = design.type.calloutMedium,
                     color = colors.muted,
                 )
             }
@@ -75,17 +73,17 @@ fun AnnouncementDetailDialog(
         titleContentColor = colors.ink,
         textContentColor = colors.muted,
         title = {
-            Text(text = announcement.title, style = EelmooType.title)
+            Text(text = announcement.title, style = design.type.title)
         },
         text = {
-            Text(text = announcement.body, style = EelmooType.callout, color = colors.muted)
+            Text(text = announcement.body, style = design.type.callout, color = colors.muted)
         },
         confirmButton = {
             TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
                 Text(
                     text = stringResource(R.string.common_close),
-                    style = EelmooType.calloutMedium,
-                    color = colors.accent,
+                    style = design.type.calloutMedium,
+                    color = colors.accentText,
                 )
             }
         },
@@ -105,12 +103,12 @@ fun AnnouncementBanner(
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = announcement.title, style = EelmooType.headline, color = colors.ink)
-                Spacer(Modifier.height(EelmooSpacing.micro))
-                Text(text = announcement.body, style = EelmooType.subhead, color = colors.muted)
+                Text(text = announcement.title, style = design.type.headline, color = colors.ink)
+                Spacer(Modifier.height(design.spacing.micro))
+                Text(text = announcement.body, style = design.type.subhead, color = colors.muted)
             }
         }
-        Spacer(Modifier.height(EelmooSpacing.buttonVertical))
+        Spacer(Modifier.height(design.spacing.buttonVertical))
         EelmooPrimaryButton(
             text = stringResource(R.string.announcement_start_semester),
             onClick = onStartNewSemester,

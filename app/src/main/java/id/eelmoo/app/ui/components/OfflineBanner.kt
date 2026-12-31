@@ -59,12 +59,12 @@ fun OfflineBanner(visible: Boolean, modifier: Modifier = Modifier) {
             Box(
                 modifier = Modifier
                     .size(EelmooSize.offlineDot)
-                    .background(colors.accent, CircleShape),
+                    .background(colors.accentFill, CircleShape),
             )
             Text(
                 text = stringResource(R.string.offline_banner),
                 style = design.type.subheadMedium,
-                color = if (design.isNeo) colors.onAccent else colors.accentInk,
+                color = if (design.isNeo) colors.accentText else colors.accentInk,
             )
         }
     }

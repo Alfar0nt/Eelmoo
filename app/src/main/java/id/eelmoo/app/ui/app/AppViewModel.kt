@@ -14,6 +14,7 @@ import id.eelmoo.app.data.repository.RemoteSyncRepository
 import id.eelmoo.app.data.repository.UpdateRepository
 import id.eelmoo.app.domain.model.ThemeMode
 import id.eelmoo.app.domain.model.VisualStyle
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -24,29 +25,52 @@ data class AppUiState(
     val visualStyle: VisualStyle = VisualStyle.NEO_BRUTALISM,
     val themeMode: ThemeMode = ThemeMode.DARK,
     val dynamicColor: Boolean = true,
+    val onboardingSeen: Boolean = false,
+    val onboardingResolved: Boolean = false,
     val offline: Boolean = false,
     val updateCheck: UpdateCheck = UpdateCheck.None,
 )
 
+private data class SettingsSnapshot(
+    val visualStyle: VisualStyle = VisualStyle.NEO_BRUTALISM,
+    val themeMode: ThemeMode = ThemeMode.DARK,
+    val dynamicColor: Boolean = true,
+    val onboardingSeen: Boolean = false,
+)
+
 class AppViewModel(
-    settingsRepository: SettingsRepository,
+    private val settingsRepository: SettingsRepository,
     connectivityObserver: ConnectivityObserver,
     updateRepository: UpdateRepository,
     private val remoteSyncRepository: RemoteSyncRepository,
     private val nowProvider: () -> Long = { System.currentTimeMillis() },
     private val feedback: FeedbackBus = Feedback.bus,
 ) : ViewModel() {
-    val uiState: StateFlow<AppUiState> = combine(
+    private val settings: Flow<SettingsSnapshot> = combine(
         settingsRepository.visualStyle,
         settingsRepository.themeMode,
         settingsRepository.dynamicColor,
-        connectivityObserver.isOnline,
-        updateRepository.observe(BuildConfig.VERSION_CODE),
-    ) { visualStyle, theme, dynamicColor, online, updateCheck ->
-        AppUiState(
+        settingsRepository.onboardingSeen,
+    ) { visualStyle, theme, dynamicColor, onboardingSeen ->
+        SettingsSnapshot(
             visualStyle = visualStyle,
             themeMode = theme,
             dynamicColor = dynamicColor,
+            onboardingSeen = onboardingSeen,
+        )
+    }
+
+    val uiState: StateFlow<AppUiState> = combine(
+        settings,
+        connectivityObserver.isOnline,
+        updateRepository.observe(BuildConfig.VERSION_CODE),
+    ) { snapshot, online, updateCheck ->
+        AppUiState(
+            visualStyle = snapshot.visualStyle,
+            themeMode = snapshot.themeMode,
+            dynamicColor = snapshot.dynamicColor,
+            onboardingSeen = snapshot.onboardingSeen,
+            onboardingResolved = true,
             offline = !online,
             updateCheck = updateCheck,
         )
@@ -55,6 +79,12 @@ class AppViewModel(
         started = SharingStarted.Eagerly,
         initialValue = AppUiState(),
     )
+
+    fun completeOnboarding() {
+        viewModelScope.launch {
+            settingsRepository.setOnboardingSeen(true)
+        }
+    }
 
     fun refreshRemote() {
         viewModelScope.launch {

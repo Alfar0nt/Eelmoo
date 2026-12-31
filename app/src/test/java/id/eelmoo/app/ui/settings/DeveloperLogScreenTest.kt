@@ -40,7 +40,7 @@ class DeveloperLogScreenTest {
 
         composeRule.onNodeWithText("page-start url=https://example.com/path").assertIsDisplayed()
         composeRule.onNodeWithText("PORTAL").assertIsDisplayed()
-        composeRule.onNodeWithText("Bersihkan").performClick()
+        composeRule.onNodeWithText("BERSIHKAN").performClick()
         composeRule.waitForIdle()
 
         assertTrue(DebugLog.entries.value.isEmpty())
