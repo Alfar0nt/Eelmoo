@@ -1073,6 +1073,7 @@ Planning updated from user's manual review. No code is changed by this phase doc
 - **Worker 2:** `ui/theme/*`, `ui/components/*`, `ui/app/*`, `ui/home/*`, `ui/settings/*` — design system, shared components, app shell, Beranda, Settings.
 - **Worker 1:** `ui/schedule/*`, `ui/krs/*`, `ui/portal/*`, `ui/academic/*`, `ui/profile/*`, `ui/semester/*`, `ui/roadmap/*`, `ui/updates/*`, `ui/announcements/*` — secondary screens. Worker 1 must not edit Worker 2's shared components; report any shared-component gap to Planner.
 - Both branches must stay file-disjoint; Planner reviews and merges Worker 2 first, then Worker 1, resolving only integration glue.
+- Post-merge cleanup (2026-12-31): Worker 1 must replace remaining hard-coded spacing literals in its owned screens with `EelmooSpacing` / `eelmooScreenPadding` / `EelmooRadius` / `EelmooSize` from the merged `ui/theme/Tokens.kt`. Worker 2 owns shared components/theme and must not edit Worker 1 screens.
 
 **Required outcome:**
 - Apply B tokens from `design/eelmoo-ui-b/tokens.md` and approved references (`design/eelmoo-ui-b/screens/*`) consistently: colors (`background/surface/elevated/accent/separator`), typography scale/tracking, radii, spacing rhythm, grouped surfaces vs ad-hoc cards, primary/secondary buttons, top bars, bottom nav, empty states, and status pills.
@@ -1083,6 +1084,8 @@ Planning updated from user's manual review. No code is changed by this phase doc
 **Tests/verification:** existing unit tests remain green; `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug`; device smoke on `TOGQ9PRWPVGMDIL7` with screenshots of Beranda/Jadwal/Portal/Akademik/Settings in dark + Terang; report any intentional token gaps in `.ai/STATUS.md`.
 
 ### Task 13 — SIAMIK Login-First Default and Black-Page Fix
+
+**Current dispatch:** Worker 1 owns Task 13 + Task 14 + post-merge token cleanup; Worker 2 starts Task 15 shared avatar component/Beranda only, then finishes Task 15 after Worker 1 merges.
 
 **Owner:** Worker 2 (Portal/UI).
 
@@ -1113,6 +1116,8 @@ Planning updated from user's manual review. No code is changed by this phase doc
 **Tests/verification:** existing KRS/schedule tests plus new route/priority tests; device smoke with logged-in SIAMIK session and fixture fallback; verify no regression to PDF/image upload or manual edit.
 
 ### Task 15 — Profile Entry as Top-Right Round Avatar on All Main Tabs
+
+**Current dispatch:** Worker 2 starts with shared `ProfileAvatarButton` in `ui/components` and Beranda integration; final integration on Schedule/Portal/Academic and `EelmooNav.kt` waits for Worker 1's Task 13/14 merge to avoid file conflicts.
 
 **Owner:** Worker 2 (UI/Nav).
 
