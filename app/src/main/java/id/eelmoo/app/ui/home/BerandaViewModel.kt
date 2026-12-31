@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import id.eelmoo.app.AppContainer
+import id.eelmoo.app.core.feedback.Feedback
+import id.eelmoo.app.core.feedback.FeedbackBus
 import id.eelmoo.app.core.network.ConnectivityObserver
 import id.eelmoo.app.core.notifications.ReminderScheduler
 import id.eelmoo.app.data.entity.AnnouncementEntity
@@ -41,6 +43,7 @@ class BerandaViewModel(
     private val nowProvider: () -> Long = { System.currentTimeMillis() },
     private val zone: ZoneId = ZoneId.systemDefault(),
     private val refreshRemote: suspend () -> Unit = {},
+    private val feedback: FeedbackBus = Feedback.bus,
 ) : ViewModel() {
     private val now = nowProvider()
     private val refreshing = MutableStateFlow(false)
@@ -86,8 +89,20 @@ class BerandaViewModel(
 
     fun setDeadlineDone(deadlineId: Long, done: Boolean) {
         viewModelScope.launch {
-            deadlineRepository.setDone(deadlineId, done)
-            if (done) reminderScheduler.cancelForDeadline(deadlineId) else reminderScheduler.rebuildAll()
+            runCatching {
+                deadlineRepository.setDone(deadlineId, done)
+                if (done) reminderScheduler.cancelForDeadline(deadlineId) else reminderScheduler.rebuildAll()
+            }.onSuccess {
+                feedback.success(
+                    if (done) "Tenggat ditandai selesai" else "Tenggat dibuka kembali",
+                )
+            }.onFailure {
+                feedback.error(
+                    "Gagal memperbarui tenggat",
+                    retryLabel = "Coba lagi",
+                    onRetry = { setDeadlineDone(deadlineId, done) },
+                )
+            }
         }
     }
 
@@ -96,6 +111,14 @@ class BerandaViewModel(
         refreshing.value = true
         viewModelScope.launch {
             runCatching { refreshRemote() }
+                .onSuccess { feedback.success("Data berhasil diperbarui") }
+                .onFailure {
+                    feedback.error(
+                        "Gagal memperbarui data",
+                        retryLabel = "Coba lagi",
+                        onRetry = ::refresh,
+                    )
+                }
             refreshing.value = false
         }
     }

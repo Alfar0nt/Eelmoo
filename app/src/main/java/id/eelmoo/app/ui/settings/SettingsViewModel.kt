@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import id.eelmoo.app.AppContainer
+import id.eelmoo.app.core.feedback.Feedback
+import id.eelmoo.app.core.feedback.FeedbackBus
 import id.eelmoo.app.data.prefs.SecureCredentialStore
 import id.eelmoo.app.data.prefs.SettingsRepository
 import id.eelmoo.app.domain.model.ThemeMode
@@ -29,6 +31,7 @@ data class SettingsUiState(
 class SettingsViewModel(
     private val settingsRepository: SettingsRepository,
     private val credentialStore: SecureCredentialStore,
+    private val feedback: FeedbackBus = Feedback.bus,
 ) : ViewModel() {
     private val draft = MutableStateFlow<Int?>(null)
 
@@ -86,17 +89,24 @@ class SettingsViewModel(
     fun saveReminderOffset() {
         val value = (draft.value ?: uiState.value.classReminderOffset).coerceIn(5, 60)
         draft.value = value
-        viewModelScope.launch { settingsRepository.setClassReminderOffsetMinutes(value) }
+        viewModelScope.launch {
+            settingsRepository.setClassReminderOffsetMinutes(value)
+            feedback.success("Pengingat kelas disimpan")
+        }
     }
 
     fun setAutofillEnabled(enabled: Boolean, consentAccepted: Boolean) {
         if (enabled) {
             if (!consentAccepted) return
-            viewModelScope.launch { settingsRepository.setSiamikAutofillEnabled(true) }
+            viewModelScope.launch {
+                settingsRepository.setSiamikAutofillEnabled(true)
+                feedback.success("Ingat NPM & Password diaktifkan")
+            }
         } else {
             viewModelScope.launch {
                 credentialStore.clear()
                 settingsRepository.setSiamikAutofillEnabled(false)
+                feedback.info("Kredensial tersimpan dihapus")
             }
         }
     }
@@ -110,6 +120,7 @@ class SettingsViewModel(
         viewModelScope.launch {
             credentialStore.save(npm.trim(), password)
             settingsRepository.setSiamikAutofillEnabled(true)
+            feedback.success("Kredensial tersimpan")
         }
     }
 

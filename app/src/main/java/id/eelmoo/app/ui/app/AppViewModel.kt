@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import id.eelmoo.app.BuildConfig
 import id.eelmoo.app.AppContainer
+import id.eelmoo.app.core.feedback.Feedback
+import id.eelmoo.app.core.feedback.FeedbackBus
 import id.eelmoo.app.core.network.ConnectivityObserver
 import id.eelmoo.app.data.prefs.SettingsRepository
 import id.eelmoo.app.data.remote.UpdateCheck
@@ -30,6 +32,7 @@ class AppViewModel(
     updateRepository: UpdateRepository,
     private val remoteSyncRepository: RemoteSyncRepository,
     private val nowProvider: () -> Long = { System.currentTimeMillis() },
+    private val feedback: FeedbackBus = Feedback.bus,
 ) : ViewModel() {
     val uiState: StateFlow<AppUiState> = combine(
         settingsRepository.themeMode,
@@ -52,6 +55,14 @@ class AppViewModel(
     fun refreshRemote() {
         viewModelScope.launch {
             runCatching { remoteSyncRepository.refresh(nowProvider()) }
+                .onSuccess { feedback.success("Data berhasil diperbarui") }
+                .onFailure {
+                    feedback.error(
+                        "Gagal memperbarui data",
+                        retryLabel = "Coba lagi",
+                        onRetry = ::refreshRemote,
+                    )
+                }
         }
     }
 }

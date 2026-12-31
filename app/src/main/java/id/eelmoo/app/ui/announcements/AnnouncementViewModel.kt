@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import id.eelmoo.app.AppContainer
+import id.eelmoo.app.core.feedback.Feedback
+import id.eelmoo.app.core.feedback.FeedbackBus
 import id.eelmoo.app.data.entity.AnnouncementEntity
 import id.eelmoo.app.data.entity.SemesterEntity
 import id.eelmoo.app.data.repository.AnnouncementRepository
@@ -50,6 +52,7 @@ class AnnouncementViewModel(
     private val announcementRepository: AnnouncementRepository,
     private val semesterRepository: SemesterRepository,
     private val nowProvider: () -> Long = { System.currentTimeMillis() },
+    private val feedback: FeedbackBus = Feedback.bus,
 ) : ViewModel() {
     private val now = nowProvider()
     private val detailId = MutableStateFlow<String?>(null)
@@ -108,7 +111,17 @@ class AnnouncementViewModel(
     fun dismissRollover() {
         val item = uiState.value.rolloverPopup ?: return
         viewModelScope.launch {
-            announcementRepository.setPromptState(item.id, PromptState.DISMISSED)
+            runCatching {
+                announcementRepository.setPromptState(item.id, PromptState.DISMISSED)
+            }.onSuccess {
+                feedback.info("Pengingat ditunda")
+            }.onFailure {
+                feedback.error(
+                    "Gagal menunda pengingat",
+                    retryLabel = "Coba lagi",
+                    onRetry = ::dismissRollover,
+                )
+            }
         }
     }
 
