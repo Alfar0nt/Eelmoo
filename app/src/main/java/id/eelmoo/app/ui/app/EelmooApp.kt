@@ -43,7 +43,11 @@ fun EelmooApp(
     val updateState by updateViewModel.uiState.collectAsStateWithLifecycle()
 
     CompositionLocalProvider(LocalFeedbackBus provides Feedback.bus) {
-        EelmooTheme(mode = state.themeMode, dynamicColor = state.dynamicColor) {
+        EelmooTheme(
+            style = state.visualStyle,
+            mode = state.themeMode,
+            dynamicColor = state.dynamicColor,
+        ) {
             EelmooRoot(
                 container = container,
                 startDestination = startDestination,

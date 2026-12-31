@@ -1,6 +1,8 @@
 package id.eelmoo.app.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -25,11 +27,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
-import id.eelmoo.app.ui.theme.EelmooRadius
+import androidx.compose.ui.unit.dp
 import id.eelmoo.app.ui.theme.EelmooSize
-import id.eelmoo.app.ui.theme.EelmooSpacing
-import id.eelmoo.app.ui.theme.EelmooType
-import id.eelmoo.app.ui.theme.LocalEelmooColors
+import id.eelmoo.app.ui.theme.LocalEelmooDesign
 
 @Composable
 fun EelmooPushedHeader(
@@ -39,21 +39,22 @@ fun EelmooPushedHeader(
     modifier: Modifier = Modifier,
     trailing: @Composable () -> Unit = {},
 ) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current
+    val colors = design.colors
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(EelmooSpacing.micro),
+        horizontalArrangement = Arrangement.spacedBy(design.spacing.micro),
     ) {
         EelmooIconButton(
             icon = EelmooIcon.BACK,
             contentDescription = backContentDescription,
-            tint = colors.accent,
+            tint = if (design.isNeo) colors.ink else colors.accent,
             onClick = onBack,
         )
         Text(
             text = title,
-            style = EelmooType.largeTitle,
+            style = design.type.largeTitle,
             color = colors.ink,
             modifier = Modifier.weight(1f),
         )
@@ -69,17 +70,19 @@ fun EelmooTextButton(
     enabled: Boolean = true,
     color: Color? = null,
 ) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current
+    val colors = design.colors
+    val contentColor = color ?: if (design.isNeo) colors.ink else colors.accent
     TextButton(
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,
         colors = ButtonDefaults.textButtonColors(
-            contentColor = color ?: colors.accent,
+            contentColor = contentColor,
             disabledContentColor = colors.muted,
         ),
     ) {
-        Text(text = text, style = EelmooType.calloutMedium)
+        Text(text = text, style = design.type.calloutMedium)
     }
 }
 
@@ -91,15 +94,21 @@ fun EelmooSelectButton(
     enabled: Boolean = true,
     height: Dp = EelmooSize.touch,
 ) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current
+    val colors = design.colors
     OutlinedButton(
         onClick = onClick,
         modifier = modifier.defaultMinSize(minHeight = height),
         enabled = enabled,
-        shape = RoundedCornerShape(EelmooRadius.segment),
+        shape = RoundedCornerShape(design.radius.segment),
+        border = if (design.border.width > 0.dp) {
+            BorderStroke(design.border.width, design.border.color)
+        } else {
+            null
+        },
         colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.ink),
     ) {
-        Text(text = text, style = EelmooType.calloutMedium)
+        Text(text = text, style = design.type.calloutMedium)
     }
 }
 
@@ -114,18 +123,19 @@ fun EelmooTextField(
     visualTransformation: VisualTransformation = VisualTransformation.None,
     isError: Boolean = false,
 ) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current
+    val colors = design.colors
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        label = { Text(text = label, style = EelmooType.subhead) },
+        label = { Text(text = label, style = design.type.subhead) },
         modifier = modifier,
         enabled = enabled,
         singleLine = singleLine,
         visualTransformation = visualTransformation,
         isError = isError,
-        shape = RoundedCornerShape(EelmooRadius.segment),
-        textStyle = EelmooType.body,
+        shape = RoundedCornerShape(design.radius.segment),
+        textStyle = design.type.body,
         colors = OutlinedTextFieldDefaults.colors(
             focusedTextColor = colors.ink,
             unfocusedTextColor = colors.ink,
@@ -133,15 +143,15 @@ fun EelmooTextField(
             focusedContainerColor = colors.surface,
             unfocusedContainerColor = colors.surface,
             disabledContainerColor = colors.surface,
-            cursorColor = colors.accent,
-            focusedBorderColor = colors.accent,
+            cursorColor = colors.accentInk,
+            focusedBorderColor = if (design.isNeo) colors.separator else colors.accent,
             unfocusedBorderColor = colors.separator,
             disabledBorderColor = colors.separator,
             errorBorderColor = colors.error,
-            focusedLabelColor = colors.accent,
+            focusedLabelColor = if (design.isNeo) colors.ink else colors.accent,
             unfocusedLabelColor = colors.muted,
             disabledLabelColor = colors.muted,
-            errorLabelColor = colors.error,
+            errorLabelColor = colors.errorInk,
         ),
     )
 }
@@ -154,10 +164,11 @@ fun EelmooDialog(
     confirmButton: @Composable () -> Unit,
     dismissButton: (@Composable () -> Unit)? = null,
 ) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current
+    val colors = design.colors
     AlertDialog(
         onDismissRequest = onDismissRequest,
-        shape = RoundedCornerShape(EelmooRadius.modal),
+        shape = RoundedCornerShape(design.radius.modal),
         containerColor = colors.surface,
         titleContentColor = colors.ink,
         textContentColor = colors.muted,
@@ -176,13 +187,22 @@ fun <T> EelmooSegmentedControl(
     modifier: Modifier = Modifier,
     role: Role = Role.Tab,
 ) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current
+    val colors = design.colors
+    val outerShape = RoundedCornerShape(design.radius.segment)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(colors.segmentBg, RoundedCornerShape(EelmooRadius.segment))
-            .padding(EelmooSpacing.micro),
-        horizontalArrangement = Arrangement.spacedBy(EelmooSpacing.micro),
+            .background(colors.segmentBg, outerShape)
+            .then(
+                if (design.border.width > 0.dp) {
+                    Modifier.border(design.border.width, design.border.color, outerShape)
+                } else {
+                    Modifier
+                },
+            )
+            .padding(design.spacing.micro),
+        horizontalArrangement = Arrangement.spacedBy(design.spacing.micro),
     ) {
         options.forEach { (value, label) ->
             val active = value == selected
@@ -190,7 +210,7 @@ fun <T> EelmooSegmentedControl(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(EelmooSize.touch)
-                    .clip(RoundedCornerShape(EelmooRadius.segmentThumb))
+                    .clip(RoundedCornerShape(design.radius.segmentThumb))
                     .background(if (active) colors.segmentActive else Color.Transparent)
                     .selectable(
                         selected = active,
@@ -201,8 +221,12 @@ fun <T> EelmooSegmentedControl(
             ) {
                 Text(
                     text = label,
-                    style = if (active) EelmooType.calloutMedium else EelmooType.callout,
-                    color = if (active) colors.ink else colors.muted,
+                    style = if (active) design.type.calloutMedium else design.type.callout,
+                    color = if (active) {
+                        if (design.isNeo) colors.onAccent else colors.ink
+                    } else {
+                        colors.muted
+                    },
                 )
             }
         }

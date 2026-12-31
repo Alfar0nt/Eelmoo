@@ -1,10 +1,12 @@
 package id.eelmoo.app.data.prefs
 
 import id.eelmoo.app.domain.model.ThemeMode
+import id.eelmoo.app.domain.model.VisualStyle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 interface SettingsRepository {
+    val visualStyle: Flow<VisualStyle>
     val themeMode: Flow<ThemeMode>
     val dynamicColor: Flow<Boolean>
     val classReminderOffsetMinutes: Flow<Int>
@@ -14,6 +16,7 @@ interface SettingsRepository {
     val lastAnnouncementCheckAt: Flow<Long?>
     val lastUpdateCheckAt: Flow<Long?>
 
+    suspend fun setVisualStyle(style: VisualStyle)
     suspend fun setThemeMode(mode: ThemeMode)
     suspend fun setDynamicColor(enabled: Boolean)
     suspend fun setClassReminderOffsetMinutes(minutes: Int)
@@ -26,6 +29,15 @@ interface SettingsRepository {
 
 class SettingsRepositoryImpl(private val store: SettingsStore) : SettingsRepository {
     private val data = store.data
+
+    override val visualStyle: Flow<VisualStyle> = data.map { proto ->
+        if (!proto.hasVisualStyle()) {
+            VisualStyle.NEO_BRUTALISM
+        } else {
+            runCatching { VisualStyle.valueOf(proto.visualStyle) }
+                .getOrDefault(VisualStyle.NEO_BRUTALISM)
+        }
+    }
 
     override val themeMode: Flow<ThemeMode> = data.map { proto ->
         if (!proto.hasThemeMode()) {
@@ -61,6 +73,10 @@ class SettingsRepositoryImpl(private val store: SettingsStore) : SettingsReposit
 
     override val lastUpdateCheckAt: Flow<Long?> = data.map { proto ->
         if (proto.hasLastUpdateCheckAt()) proto.lastUpdateCheckAt else null
+    }
+
+    override suspend fun setVisualStyle(style: VisualStyle) {
+        store.update { it.toBuilder().setVisualStyle(style.name).build() }
     }
 
     override suspend fun setThemeMode(mode: ThemeMode) {

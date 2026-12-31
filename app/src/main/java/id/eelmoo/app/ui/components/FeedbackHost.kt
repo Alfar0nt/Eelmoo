@@ -1,5 +1,6 @@
 package id.eelmoo.app.ui.components
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Snackbar
@@ -18,9 +19,7 @@ import androidx.compose.ui.Modifier
 import id.eelmoo.app.core.feedback.Feedback
 import id.eelmoo.app.core.feedback.FeedbackBus
 import id.eelmoo.app.core.feedback.FeedbackTone
-import id.eelmoo.app.ui.theme.EelmooRadius
-import id.eelmoo.app.ui.theme.EelmooSpacing
-import id.eelmoo.app.ui.theme.LocalEelmooColors
+import id.eelmoo.app.ui.theme.LocalEelmooDesign
 import kotlinx.coroutines.flow.collectLatest
 
 val LocalFeedbackBus = staticCompositionLocalOf { Feedback.bus }
@@ -35,9 +34,11 @@ fun FeedbackHost(
     modifier: Modifier = Modifier,
     bus: FeedbackBus = LocalFeedbackBus.current,
 ) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current
+    val colors = design.colors
     val hostState = remember { SnackbarHostState() }
     var activeTone by remember { mutableStateOf(FeedbackTone.INFO) }
+    val shape = RoundedCornerShape(design.radius.button)
 
     LaunchedEffect(bus) {
         bus.messages.collectLatest { message ->
@@ -60,14 +61,19 @@ fun FeedbackHost(
 
     SnackbarHost(
         hostState = hostState,
-        modifier = modifier.padding(horizontal = EelmooSpacing.screen),
+        modifier = modifier.padding(horizontal = design.spacing.screen),
     ) { data ->
         Snackbar(
             snackbarData = data,
-            shape = RoundedCornerShape(EelmooRadius.button),
+            shape = shape,
+            modifier = if (design.border.width.value > 0f) {
+                Modifier.border(design.border.width, design.border.color, shape)
+            } else {
+                Modifier
+            },
             containerColor = colors.elevated,
             contentColor = colors.ink,
-            actionColor = if (activeTone == FeedbackTone.ERROR) colors.error else colors.accent,
+            actionColor = if (activeTone == FeedbackTone.ERROR) colors.errorInk else colors.accentInk,
             dismissActionContentColor = colors.muted,
         )
     }

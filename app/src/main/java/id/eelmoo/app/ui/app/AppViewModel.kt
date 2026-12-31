@@ -13,6 +13,7 @@ import id.eelmoo.app.data.remote.UpdateCheck
 import id.eelmoo.app.data.repository.RemoteSyncRepository
 import id.eelmoo.app.data.repository.UpdateRepository
 import id.eelmoo.app.domain.model.ThemeMode
+import id.eelmoo.app.domain.model.VisualStyle
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class AppUiState(
+    val visualStyle: VisualStyle = VisualStyle.NEO_BRUTALISM,
     val themeMode: ThemeMode = ThemeMode.DARK,
     val dynamicColor: Boolean = true,
     val offline: Boolean = false,
@@ -35,12 +37,14 @@ class AppViewModel(
     private val feedback: FeedbackBus = Feedback.bus,
 ) : ViewModel() {
     val uiState: StateFlow<AppUiState> = combine(
+        settingsRepository.visualStyle,
         settingsRepository.themeMode,
         settingsRepository.dynamicColor,
         connectivityObserver.isOnline,
         updateRepository.observe(BuildConfig.VERSION_CODE),
-    ) { theme, dynamicColor, online, updateCheck ->
+    ) { visualStyle, theme, dynamicColor, online, updateCheck ->
         AppUiState(
+            visualStyle = visualStyle,
             themeMode = theme,
             dynamicColor = dynamicColor,
             offline = !online,

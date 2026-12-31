@@ -39,6 +39,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import id.eelmoo.app.AppContainer
 import id.eelmoo.app.R
 import id.eelmoo.app.domain.model.ThemeMode
+import id.eelmoo.app.domain.model.VisualStyle
 import id.eelmoo.app.ui.components.EelmooCard
 import id.eelmoo.app.ui.components.EelmooPrimaryButton
 import id.eelmoo.app.ui.components.EelmooPushedHeader
@@ -47,11 +48,7 @@ import id.eelmoo.app.ui.components.EelmooSwitchRow
 import id.eelmoo.app.ui.components.EelmooTextButton
 import id.eelmoo.app.ui.components.SectionHeader
 import id.eelmoo.app.ui.portal.ConsentDialog
-import id.eelmoo.app.ui.theme.EelmooRadius
-import id.eelmoo.app.ui.theme.EelmooSpacing
-import id.eelmoo.app.ui.theme.EelmooType
-import id.eelmoo.app.ui.theme.LocalEelmooColors
-import id.eelmoo.app.ui.theme.eelmooScreenPadding
+import id.eelmoo.app.ui.theme.LocalEelmooDesign
 import kotlin.math.roundToInt
 
 @Composable
@@ -64,6 +61,7 @@ fun SettingsRoute(
     SettingsScreen(
         state = state,
         onBack = onBack,
+        onStyleChange = viewModel::setVisualStyle,
         onThemeChange = viewModel::setThemeMode,
         onDynamicColorChange = viewModel::setDynamicColor,
         onOffsetDraftChange = viewModel::setReminderOffsetDraft,
@@ -78,6 +76,7 @@ fun SettingsRoute(
 fun SettingsScreen(
     state: SettingsUiState,
     onBack: () -> Unit,
+    onStyleChange: (VisualStyle) -> Unit,
     onThemeChange: (ThemeMode) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
     onOffsetDraftChange: (Int) -> Unit,
@@ -86,7 +85,8 @@ fun SettingsScreen(
     onAutofillChange: (Boolean, Boolean) -> Unit,
     onConsentNeverShowAgain: (Boolean) -> Unit,
 ) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current
+    val colors = design.colors
     val context = LocalContext.current
     val offsetDescription = stringResource(R.string.settings_class_reminder)
     var showConsent by rememberSaveable { mutableStateOf(false) }
@@ -108,8 +108,8 @@ fun SettingsScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = eelmooScreenPadding(),
-        verticalArrangement = Arrangement.spacedBy(EelmooSpacing.contentGap),
+        contentPadding = design.screenPadding(),
+        verticalArrangement = Arrangement.spacedBy(design.spacing.contentGap),
     ) {
         item(key = "header", contentType = "header") {
             EelmooPushedHeader(
@@ -120,15 +120,31 @@ fun SettingsScreen(
         }
 
         item(key = "appearance", contentType = "section") {
-            Column(verticalArrangement = Arrangement.spacedBy(EelmooSpacing.tight)) {
+            Column(verticalArrangement = Arrangement.spacedBy(design.spacing.tight)) {
                 SectionHeader(title = stringResource(R.string.settings_section_appearance))
                 EelmooCard {
                     Text(
-                        text = stringResource(R.string.settings_theme),
-                        style = EelmooType.bodyMedium,
+                        text = stringResource(R.string.settings_visual_style),
+                        style = design.type.bodyMedium,
                         color = colors.ink,
                     )
-                    Spacer(Modifier.height(EelmooSpacing.tight))
+                    Spacer(Modifier.height(design.spacing.tight))
+                    EelmooSegmentedControl(
+                        options = listOf(
+                            VisualStyle.NEO_BRUTALISM to stringResource(R.string.settings_style_neo),
+                            VisualStyle.APPLE_LIKE to stringResource(R.string.settings_style_apple),
+                        ),
+                        selected = state.visualStyle,
+                        onSelect = onStyleChange,
+                        role = androidx.compose.ui.semantics.Role.RadioButton,
+                    )
+                    Spacer(Modifier.height(design.spacing.tight))
+                    Text(
+                        text = stringResource(R.string.settings_theme),
+                        style = design.type.bodyMedium,
+                        color = colors.ink,
+                    )
+                    Spacer(Modifier.height(design.spacing.tight))
                     EelmooSegmentedControl(
                         options = listOf(
                             ThemeMode.DARK to stringResource(R.string.settings_theme_dark),
@@ -139,31 +155,35 @@ fun SettingsScreen(
                         onSelect = onThemeChange,
                         role = androidx.compose.ui.semantics.Role.RadioButton,
                     )
-                    Spacer(Modifier.height(EelmooSpacing.tight))
+                    Spacer(Modifier.height(design.spacing.tight))
+                    val dynamicSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                    val dynamicAvailable = dynamicSupported &&
+                        state.visualStyle == VisualStyle.APPLE_LIKE
                     EelmooSwitchRow(
                         title = stringResource(R.string.settings_dynamic_color),
                         hint = stringResource(
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                                R.string.settings_dynamic_color_hint
-                            } else {
-                                R.string.settings_dynamic_color_unavailable
+                            when {
+                                !dynamicSupported -> R.string.settings_dynamic_color_unavailable
+                                state.visualStyle == VisualStyle.NEO_BRUTALISM ->
+                                    R.string.settings_dynamic_color_neo_hint
+                                else -> R.string.settings_dynamic_color_hint
                             },
                         ),
-                        checked = state.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+                        checked = state.dynamicColor && dynamicAvailable,
                         onCheckedChange = onDynamicColorChange,
-                        enabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+                        enabled = dynamicAvailable,
                     )
                 }
             }
         }
 
         item(key = "reminders", contentType = "section") {
-            Column(verticalArrangement = Arrangement.spacedBy(EelmooSpacing.tight)) {
+            Column(verticalArrangement = Arrangement.spacedBy(design.spacing.tight)) {
                 SectionHeader(title = stringResource(R.string.settings_section_reminders))
                 EelmooCard {
                     Text(
                         text = stringResource(R.string.settings_class_reminder),
-                        style = EelmooType.bodyMedium,
+                        style = design.type.bodyMedium,
                         color = colors.ink,
                     )
                     Text(
@@ -171,7 +191,7 @@ fun SettingsScreen(
                             R.string.settings_class_reminder_value,
                             state.reminderOffsetDraft,
                         ),
-                        style = EelmooType.subhead,
+                        style = design.type.subhead,
                         color = colors.muted,
                     )
                     Slider(
@@ -213,18 +233,21 @@ fun SettingsScreen(
                         },
                     )
                     if (notificationDenied) {
-                        Spacer(Modifier.height(EelmooSpacing.tight))
+                        Spacer(Modifier.height(design.spacing.tight))
                         androidx.compose.foundation.layout.Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(colors.elevated, androidx.compose.foundation.shape.RoundedCornerShape(EelmooRadius.segment))
-                                .padding(EelmooSpacing.row),
+                                .background(
+                                    colors.elevated,
+                                    androidx.compose.foundation.shape.RoundedCornerShape(design.radius.segment),
+                                )
+                                .padding(design.spacing.row),
                         ) {
                             Column {
                                 Text(
                                     text = stringResource(R.string.settings_notification_denied),
-                                    style = EelmooType.subhead,
-                                    color = colors.error,
+                                    style = design.type.subhead,
+                                    color = colors.errorInk,
                                 )
                                 EelmooTextButton(
                                     text = stringResource(R.string.settings_open_app_settings),
@@ -244,7 +267,7 @@ fun SettingsScreen(
         }
 
         item(key = "portal", contentType = "section") {
-            Column(verticalArrangement = Arrangement.spacedBy(EelmooSpacing.tight)) {
+            Column(verticalArrangement = Arrangement.spacedBy(design.spacing.tight)) {
                 SectionHeader(title = stringResource(R.string.settings_section_portal))
                 EelmooCard {
                     EelmooSwitchRow(
@@ -267,14 +290,14 @@ fun SettingsScreen(
                     if (state.hasCredentials) {
                         Text(
                             text = stringResource(R.string.settings_remember_credentials_saved),
-                            style = EelmooType.subhead,
+                            style = design.type.subhead,
                             color = colors.success,
                         )
                     }
-                    Spacer(Modifier.height(EelmooSpacing.tight))
+                    Spacer(Modifier.height(design.spacing.tight))
                     Text(
                         text = stringResource(R.string.settings_siamik_pull_hint),
-                        style = EelmooType.subhead,
+                        style = design.type.subhead,
                         color = colors.muted,
                     )
                 }

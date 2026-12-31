@@ -14,4 +14,5 @@ message SettingsProto {
   bool siamik_autofill_enabled = 6;
   optional int64 last_announcement_check_at = 7;
   optional int64 last_update_check_at = 8;
+  optional string visual_style = 9;
 }

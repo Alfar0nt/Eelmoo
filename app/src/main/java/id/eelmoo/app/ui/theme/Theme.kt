@@ -5,7 +5,11 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -18,83 +22,110 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import id.eelmoo.app.domain.model.ThemeMode
+import id.eelmoo.app.domain.model.VisualStyle
 
-private val StaticDarkScheme = darkColorScheme(
-    primary = DarkEelmooColors.accent,
-    onPrimary = DarkEelmooColors.onAccent,
-    primaryContainer = DarkEelmooColors.accentSurface,
-    onPrimaryContainer = DarkEelmooColors.accentInk,
-    secondary = DarkEelmooColors.muted,
-    onSecondary = DarkEelmooColors.onAccent,
-    secondaryContainer = DarkEelmooColors.elevated,
-    onSecondaryContainer = DarkEelmooColors.ink,
-    tertiary = DarkEelmooColors.accentInk,
-    onTertiary = DarkEelmooColors.onAccent,
-    background = DarkEelmooColors.background,
-    onBackground = DarkEelmooColors.ink,
-    surface = DarkEelmooColors.surface,
-    onSurface = DarkEelmooColors.ink,
-    surfaceVariant = DarkEelmooColors.elevated,
-    onSurfaceVariant = DarkEelmooColors.muted,
-    outline = DarkEelmooColors.separator,
-    outlineVariant = DarkEelmooColors.separator,
-    error = DarkEelmooColors.error,
-    onError = DarkEelmooColors.onAccent,
-    errorContainer = Color(0xFF4A1414),
-    onErrorContainer = Color(0xFFFFDAD6),
-    inverseSurface = DarkEelmooColors.ink,
-    inverseOnSurface = DarkEelmooColors.surface,
-    inversePrimary = LightEelmooColors.accent,
-    scrim = Color.Black,
-).copy(
-    surfaceDim = DarkEelmooColors.background,
-    surfaceBright = DarkEelmooColors.elevated,
-    surfaceContainerLowest = DarkEelmooColors.background,
-    surfaceContainerLow = DarkEelmooColors.surface,
-    surfaceContainer = DarkEelmooColors.surface,
-    surfaceContainerHigh = DarkEelmooColors.elevated,
-    surfaceContainerHighest = DarkEelmooColors.toggleOff,
+private fun materialTypography(type: EelmooTypeTokens): Typography = Typography(
+    headlineLarge = type.largeTitle,
+    headlineMedium = type.title,
+    titleLarge = type.title,
+    titleMedium = type.headline,
+    titleSmall = type.headline,
+    bodyLarge = type.body,
+    bodyMedium = type.callout,
+    bodySmall = type.subhead,
+    labelLarge = type.calloutMedium,
+    labelMedium = type.subheadMedium,
+    labelSmall = type.micro,
 )
 
-private val StaticLightScheme = lightColorScheme(
-    primary = LightEelmooColors.accent,
-    onPrimary = LightEelmooColors.onAccent,
-    primaryContainer = LightEelmooColors.accentSurface,
-    onPrimaryContainer = LightEelmooColors.accentInk,
-    secondary = LightEelmooColors.muted,
-    onSecondary = LightEelmooColors.onAccent,
-    secondaryContainer = LightEelmooColors.segmentBg,
-    onSecondaryContainer = LightEelmooColors.ink,
-    tertiary = LightEelmooColors.accentInk,
-    onTertiary = LightEelmooColors.onAccent,
-    background = LightEelmooColors.background,
-    onBackground = LightEelmooColors.ink,
-    surface = LightEelmooColors.surface,
-    onSurface = LightEelmooColors.ink,
-    surfaceVariant = LightEelmooColors.segmentBg,
-    onSurfaceVariant = LightEelmooColors.muted,
-    outline = LightEelmooColors.separator,
-    outlineVariant = LightEelmooColors.separator,
-    error = LightEelmooColors.error,
-    onError = DarkEelmooColors.onAccent,
-    errorContainer = Color(0xFFFFDAD6),
-    onErrorContainer = Color(0xFF410002),
-    inverseSurface = LightEelmooColors.ink,
-    inverseOnSurface = LightEelmooColors.surface,
-    inversePrimary = DarkEelmooColors.accent,
-    scrim = Color.Black,
-).copy(
-    surfaceDim = LightEelmooColors.segmentBg,
-    surfaceBright = LightEelmooColors.surface,
-    surfaceContainerLowest = LightEelmooColors.surface,
-    surfaceContainerLow = LightEelmooColors.surface,
-    surfaceContainer = LightEelmooColors.surface,
-    surfaceContainerHigh = LightEelmooColors.segmentBg,
-    surfaceContainerHighest = LightEelmooColors.separator,
-)
+private fun materialShapes(design: EelmooDesignTokens): Shapes =
+    if (design.style == VisualStyle.APPLE_LIKE) {
+        EelmooShapes
+    } else {
+        Shapes(
+            extraSmall = RoundedCornerShape(design.radius.segment),
+            small = RoundedCornerShape(design.radius.segment),
+            medium = RoundedCornerShape(design.radius.button),
+            large = RoundedCornerShape(design.radius.card),
+            extraLarge = RoundedCornerShape(design.radius.modal),
+        )
+    }
+
+private fun materialScheme(design: EelmooDesignTokens, dark: Boolean): ColorScheme {
+    val c = design.colors
+    val base = if (dark) {
+        darkColorScheme(
+            primary = c.accentFill,
+            onPrimary = c.onAccent,
+            primaryContainer = c.accentSurface,
+            onPrimaryContainer = c.accentInk,
+            secondary = c.muted,
+            onSecondary = c.onAccent,
+            secondaryContainer = c.elevated,
+            onSecondaryContainer = c.ink,
+            tertiary = c.accentInk,
+            onTertiary = c.onAccent,
+            background = c.background,
+            onBackground = c.ink,
+            surface = c.surface,
+            onSurface = c.ink,
+            surfaceVariant = c.elevated,
+            onSurfaceVariant = c.muted,
+            outline = c.separator,
+            outlineVariant = c.separator,
+            error = c.error,
+            onError = c.onStatus,
+            errorContainer = Color(0xFF4A1414),
+            onErrorContainer = Color(0xFFFFDAD6),
+            inverseSurface = c.ink,
+            inverseOnSurface = c.surface,
+            inversePrimary = LightEelmooColors.accent,
+            scrim = Color.Black,
+        )
+    } else {
+        lightColorScheme(
+            primary = c.accentFill,
+            onPrimary = c.onAccent,
+            primaryContainer = c.accentSurface,
+            onPrimaryContainer = c.accentInk,
+            secondary = c.muted,
+            onSecondary = c.onAccent,
+            secondaryContainer = c.segmentBg,
+            onSecondaryContainer = c.ink,
+            tertiary = c.accentInk,
+            onTertiary = c.onAccent,
+            background = c.background,
+            onBackground = c.ink,
+            surface = c.surface,
+            onSurface = c.ink,
+            surfaceVariant = c.segmentBg,
+            onSurfaceVariant = c.muted,
+            outline = c.separator,
+            outlineVariant = c.separator,
+            error = c.error,
+            onError = c.onStatus,
+            errorContainer = Color(0xFFFFDAD6),
+            onErrorContainer = Color(0xFF410002),
+            inverseSurface = c.ink,
+            inverseOnSurface = c.surface,
+            inversePrimary = DarkEelmooColors.accent,
+            scrim = Color.Black,
+        )
+    }
+    return base.copy(
+        surfaceDim = c.background,
+        surfaceBright = c.elevated,
+        surfaceContainerLowest = c.background,
+        surfaceContainerLow = c.surface,
+        surfaceContainer = c.surface,
+        surfaceContainerHigh = c.elevated,
+        surfaceContainerHighest = c.toggleOff,
+    )
+}
 
 @Composable
 fun EelmooTheme(
+    style: VisualStyle = VisualStyle.APPLE_LIKE,
     mode: ThemeMode,
     dynamicColor: Boolean,
     content: @Composable () -> Unit,
@@ -105,31 +136,18 @@ fun EelmooTheme(
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
     }
     val context = LocalContext.current
-    val dynamicScheme = if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    val baseDesign = EelmooDesigns.forStyle(style, dark)
+    val dynamicScheme = if (
+        style == VisualStyle.APPLE_LIKE &&
+        dynamicColor &&
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    ) {
         if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     } else {
         null
     }
-    val baseScheme = if (dark) StaticDarkScheme else StaticLightScheme
-    val baseColors = if (dark) DarkEelmooColors else LightEelmooColors
-    val scheme = if (dynamicScheme != null) {
-        baseScheme.copy(
-            primary = dynamicScheme.primary,
-            onPrimary = dynamicScheme.onPrimary,
-            primaryContainer = dynamicScheme.primaryContainer,
-            onPrimaryContainer = dynamicScheme.onPrimaryContainer,
-            secondary = dynamicScheme.secondary,
-            onSecondary = dynamicScheme.onSecondary,
-            secondaryContainer = dynamicScheme.secondaryContainer,
-            onSecondaryContainer = dynamicScheme.onSecondaryContainer,
-            tertiary = dynamicScheme.tertiary,
-            onTertiary = dynamicScheme.onTertiary,
-        )
-    } else {
-        baseScheme
-    }
-    val colors = if (dynamicScheme != null) {
-        baseColors.copy(
+    val appleDynamicColors = if (dynamicScheme != null) {
+        baseDesign.colors.copy(
             accent = dynamicScheme.primary,
             accentFill = dynamicScheme.primary,
             onAccent = dynamicScheme.onPrimary,
@@ -137,7 +155,30 @@ fun EelmooTheme(
             accentInk = dynamicScheme.onPrimaryContainer,
         )
     } else {
-        baseColors
+        baseDesign.colors
+    }
+    val design = if (dynamicScheme != null && style == VisualStyle.APPLE_LIKE) {
+        EelmooDesigns.apple(dark, appleDynamicColors)
+    } else {
+        baseDesign
+    }
+    val scheme = materialScheme(design, dark).let { base ->
+        if (dynamicScheme != null && style == VisualStyle.APPLE_LIKE) {
+            base.copy(
+                primary = dynamicScheme.primary,
+                onPrimary = dynamicScheme.onPrimary,
+                primaryContainer = dynamicScheme.primaryContainer,
+                onPrimaryContainer = dynamicScheme.onPrimaryContainer,
+                secondary = dynamicScheme.secondary,
+                onSecondary = dynamicScheme.onSecondary,
+                secondaryContainer = dynamicScheme.secondaryContainer,
+                onSecondaryContainer = dynamicScheme.onSecondaryContainer,
+                tertiary = dynamicScheme.tertiary,
+                onTertiary = dynamicScheme.onTertiary,
+            )
+        } else {
+            base
+        }
     }
 
     val view = LocalView.current
@@ -151,11 +192,14 @@ fun EelmooTheme(
         }
     }
 
-    CompositionLocalProvider(LocalEelmooColors provides colors) {
+    CompositionLocalProvider(
+        LocalEelmooDesign provides design,
+        LocalEelmooColors provides design.colors,
+    ) {
         MaterialTheme(
             colorScheme = scheme,
-            typography = EelmooTypography,
-            shapes = EelmooShapes,
+            typography = materialTypography(design.type),
+            shapes = materialShapes(design),
             content = content,
         )
     }

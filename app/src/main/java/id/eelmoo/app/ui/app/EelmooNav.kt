@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -64,9 +65,7 @@ import id.eelmoo.app.ui.semester.ArchiveRoute
 import id.eelmoo.app.ui.semester.SemesterWizardRoute
 import id.eelmoo.app.ui.settings.SettingsRoute
 import id.eelmoo.app.ui.theme.EelmooSize
-import id.eelmoo.app.ui.theme.EelmooSpacing
-import id.eelmoo.app.ui.theme.EelmooType
-import id.eelmoo.app.ui.theme.LocalEelmooColors
+import id.eelmoo.app.ui.theme.LocalEelmooDesign
 import java.net.URLDecoder
 import java.net.URLEncoder
 
@@ -132,7 +131,8 @@ fun EelmooRoot(
     onDismissAnnouncementDetail: () -> Unit = {},
     feedbackBus: FeedbackBus = Feedback.bus,
 ) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current
+    val colors = design.colors
     val navController = rememberNavController()
     val initial = rememberSaveable { normalizeDestination(startDestination) }
     LaunchedEffect(startDestination) {
@@ -174,8 +174,8 @@ fun EelmooRoot(
             if (currentRoute == EelmooDestinations.BERANDA && announcementState.banner != null) {
                 Box(
                     modifier = Modifier.padding(
-                        horizontal = EelmooSpacing.screen,
-                        vertical = EelmooSpacing.top,
+                        horizontal = design.spacing.screen,
+                        vertical = design.spacing.top,
                     ),
                 ) {
                     AnnouncementBanner(
@@ -358,9 +358,13 @@ private fun BottomBar(
     currentRoute: String?,
     onSelect: (String) -> Unit,
 ) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current
+    val colors = design.colors
     Column(modifier = Modifier.background(colors.surface)) {
-        HorizontalDivider(color = colors.navLine)
+        HorizontalDivider(
+            color = colors.navLine,
+            thickness = if (design.isNeo) design.border.width else 1.dp,
+        )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -370,10 +374,18 @@ private fun BottomBar(
             tabs.forEach { tab ->
                 val selected = currentRoute == tab.route
                 val label = stringResource(tab.labelRes)
+                val tint = when {
+                    selected && design.isNeo -> colors.onAccent
+                    selected -> colors.accent
+                    else -> colors.muted
+                }
                 Column(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxSize()
+                        .background(
+                            if (selected && design.isNeo) colors.segmentActive else Color.Transparent,
+                        )
                         .selectable(
                             selected = selected,
                             role = Role.Tab,
@@ -385,14 +397,14 @@ private fun BottomBar(
                 ) {
                     EelmooIcon(
                         icon = tab.icon,
-                        tint = if (selected) colors.accent else colors.muted,
+                        tint = tint,
                         selected = selected,
                     )
                     Text(
                         text = label,
-                        style = EelmooType.micro,
-                        color = if (selected) colors.accent else colors.muted,
-                        modifier = Modifier.padding(top = EelmooSpacing.micro / 2),
+                        style = design.type.micro,
+                        color = tint,
+                        modifier = Modifier.padding(top = design.spacing.micro / 2),
                     )
                 }
             }

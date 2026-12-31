@@ -22,6 +22,7 @@ import id.eelmoo.app.domain.model.ScheduleItem
 import id.eelmoo.app.domain.model.SiamikPresensiRow
 import id.eelmoo.app.domain.model.SiamikTranscriptRow
 import id.eelmoo.app.domain.model.ThemeMode
+import id.eelmoo.app.domain.model.VisualStyle
 import id.eelmoo.app.portal.PortalPayloadValidator
 import id.eelmoo.app.ui.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -280,6 +281,7 @@ private class FakeSiamikAcademicRepository : SiamikAcademicRepository {
 }
 
 private class FakeSettingsRepository : SettingsRepository {
+    override val visualStyle = MutableStateFlow(VisualStyle.NEO_BRUTALISM)
     override val themeMode = MutableStateFlow(ThemeMode.DARK)
     override val dynamicColor = MutableStateFlow(true)
     override val classReminderOffsetMinutes = MutableStateFlow(15)
@@ -288,6 +290,7 @@ private class FakeSettingsRepository : SettingsRepository {
     override val siamikAutofillEnabled = MutableStateFlow(false)
     override val lastAnnouncementCheckAt = MutableStateFlow<Long?>(null)
     override val lastUpdateCheckAt = MutableStateFlow<Long?>(null)
+    override suspend fun setVisualStyle(style: VisualStyle) { visualStyle.value = style }
     override suspend fun setThemeMode(mode: ThemeMode) { themeMode.value = mode }
     override suspend fun setDynamicColor(enabled: Boolean) { dynamicColor.value = enabled }
     override suspend fun setClassReminderOffsetMinutes(minutes: Int) { classReminderOffsetMinutes.value = minutes }

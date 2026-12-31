@@ -15,20 +15,21 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import id.eelmoo.app.R
 import id.eelmoo.app.ui.theme.EelmooSize
-import id.eelmoo.app.ui.theme.EelmooSpacing
-import id.eelmoo.app.ui.theme.EelmooType
-import id.eelmoo.app.ui.theme.LocalEelmooColors
+import id.eelmoo.app.ui.theme.LocalEelmooDesign
+import id.eelmoo.app.ui.theme.NoBorder
+import id.eelmoo.app.ui.theme.eelmooSurface
 
 @Composable
 fun OfflineBanner(visible: Boolean, modifier: Modifier = Modifier) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current
+    val colors = design.colors
     AnimatedVisibility(
         visible = visible,
         modifier = modifier.fillMaxWidth(),
@@ -38,13 +39,22 @@ fun OfflineBanner(visible: Boolean, modifier: Modifier = Modifier) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(colors.accentSurface)
-                .padding(horizontal = EelmooSpacing.screen, vertical = EelmooSpacing.buttonVertical)
+                .eelmooSurface(
+                    design = design,
+                    background = colors.accentSurface,
+                    shape = RectangleShape,
+                    border = if (design.isNeo) design.border else NoBorder,
+                    shadow = id.eelmoo.app.ui.theme.NoShadow,
+                )
+                .padding(
+                    horizontal = design.spacing.screen,
+                    vertical = design.spacing.buttonVertical,
+                )
                 .semantics {
                     liveRegion = LiveRegionMode.Polite
                 },
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(EelmooSpacing.tight),
+            horizontalArrangement = Arrangement.spacedBy(design.spacing.tight),
         ) {
             Box(
                 modifier = Modifier
@@ -53,8 +63,8 @@ fun OfflineBanner(visible: Boolean, modifier: Modifier = Modifier) {
             )
             Text(
                 text = stringResource(R.string.offline_banner),
-                style = EelmooType.subheadMedium,
-                color = colors.accentInk,
+                style = design.type.subheadMedium,
+                color = if (design.isNeo) colors.onAccent else colors.accentInk,
             )
         }
     }

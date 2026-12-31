@@ -24,6 +24,8 @@ data class EelmooColors(
     val homeIndicator: Color,
     val segmentBg: Color,
     val segmentActive: Color,
+    val onStatus: Color,
+    val errorInk: Color,
 )
 
 val DarkEelmooColors = EelmooColors(
@@ -47,6 +49,8 @@ val DarkEelmooColors = EelmooColors(
     homeIndicator = Color(0xFF636366),
     segmentBg = Color(0xFF1C1C1E),
     segmentActive = Color(0xFF2C2C2E),
+    onStatus = Color(0xFF1C1C1E),
+    errorInk = Color(0xFFFF453A),
 )
 
 val LightEelmooColors = EelmooColors(
@@ -70,6 +74,9 @@ val LightEelmooColors = EelmooColors(
     homeIndicator = Color(0xFFC7C7CC),
     segmentBg = Color(0xFFE5E5EA),
     segmentActive = Color(0xFFFFFFFF),
+    onStatus = Color(0xFF1C1C1E),
+    errorInk = Color(0xFFD70015),
 )
 
+/** Compatibility alias for the active design's color table until Task 23B migration. */
 val LocalEelmooColors = staticCompositionLocalOf { DarkEelmooColors }
