@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import id.eelmoo.app.AppContainer
 import id.eelmoo.app.data.entity.SemesterEntity
+import id.eelmoo.app.core.feedback.Feedback
 import id.eelmoo.app.data.repository.AnnouncementRepository
 import id.eelmoo.app.data.repository.SemesterRepository
 import id.eelmoo.app.domain.model.PromptState
@@ -99,6 +100,7 @@ class SemesterViewModel(
                     result.semester.term == target.term &&
                     result.semester.number == target.number
                 if (resultMatches) markMatchingAnnouncementActed(target)
+                Feedback.bus.success("Semester baru aktif")
                 _uiState.update {
                     it.copy(
                         isSaving = false,
@@ -108,6 +110,7 @@ class SemesterViewModel(
                     )
                 }
             } catch (e: Exception) {
+                Feedback.bus.error("Gagal memulai semester baru")
                 _uiState.update {
                     it.copy(
                         isSaving = false,

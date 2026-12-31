@@ -151,8 +151,6 @@ class ProfileViewModel(
             } catch (e: Exception) {
                 Feedback.bus.error("Gagal menyimpan profil")
                 status.value = ProfileStatus(error = e.message ?: "Profil gagal disimpan")
-            }
-                status.value = ProfileStatus(error = e.message ?: "Profil gagal disimpan")
             } finally {
                 saving.value = false
             }

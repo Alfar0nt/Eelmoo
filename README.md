@@ -49,6 +49,8 @@ See `docs/superpowers/specs/2026-12-30-eelmoo-design.md` §12 and `.ai/IMPLEMENT
 4. Profile entry is an initials avatar in the top-right of all four main tabs; large Akademik profile card removed.
 5. Integrated build/test/lint and device smoke completed locally; no push pending manual review.
 
+**Phase 4 additions (2026-12-31):** global snackbar feedback; one `Sinkronkan SIAMIK` action (profile, KRS, presensi, transkrip; KHS/IPS/IPK derived); read-only `Riwayat Akademik` with Akademik summary cards; Ilmu2 auth-required vs empty states without start-new-semester suggestion. KRS/profile still require confirmation; CAPTCHA automation remains not implemented.
+
 **Remaining verification / deferred:** live authenticated Ilmu2/SIAMIK extraction and Moodle multi-tab prompt require a real logged-in session; remote GitHub JSON fixtures are still placeholders. In-app help/guide is deferred as Task 17 (planning only).
 
 CAPTCHA automation remains intentionally **not implemented** (NPM/password autofill only; human types CAPTCHA; no auto-submit).

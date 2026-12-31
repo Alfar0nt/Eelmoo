@@ -216,6 +216,7 @@ class PortalViewModel(
             viewModelScope.launch {
                 credentialStore.clear()
                 settingsRepository.setSiamikAutofillEnabled(false)
+                Feedback.bus.success("Kredensial dihapus")
             }
             return
         }
