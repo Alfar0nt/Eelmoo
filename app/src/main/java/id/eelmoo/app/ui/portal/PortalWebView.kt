@@ -193,7 +193,12 @@ fun PortalWebView(
                 val isSiamik = PortalOriginGuard.isSiamik(currentUrl)
                 val theme = if (isIlmu2) ilmu2Theme else if (isSiamik) siamikTheme else null
                 if (theme != null) {
-                    page.evaluateJavascript(PortalInjection.themeScript(theme), null)
+                    val rootClass = if (isSiamik && PortalOriginGuard.isSiamikLogin(currentUrl)) {
+                        "eelmoo-siamik-login"
+                    } else {
+                        null
+                    }
+                    page.evaluateJavascript(PortalInjection.themeScript(theme, rootClass), null)
                 }
                 if (isIlmu2) {
                     page.evaluateJavascript(ilmu2Extract, null)

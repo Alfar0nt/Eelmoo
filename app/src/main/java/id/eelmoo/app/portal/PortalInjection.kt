@@ -12,7 +12,7 @@ object PortalInjection {
     fun readAsset(context: Context, assetPath: String): String =
         context.assets.open(assetPath).bufferedReader(Charsets.UTF_8).use { it.readText() }
 
-    fun themeScript(css: String): String = """
+    fun themeScript(css: String, rootClass: String? = null): String = """
         |(function () {
         |  var style = document.getElementById('$STYLE_ID');
         |  if (!style) {
@@ -21,6 +21,11 @@ object PortalInjection {
         |    (document.head || document.documentElement).appendChild(style);
         |  }
         |  style.textContent = ${jsString(css)};
+        |  var root = document.documentElement;
+        |  if (root) {
+        |    root.classList.remove('eelmoo-siamik-login');
+        |    ${rootClass?.let { "root.classList.add(${jsString(it)});" } ?: ""}
+        |  }
         |})();
     """.trimMargin()
 

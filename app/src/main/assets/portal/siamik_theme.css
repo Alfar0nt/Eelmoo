@@ -63,6 +63,66 @@ form, .card, .panel, .content {
   color: var(--eelmoo-ink) !important;
 }
 
+.footer {
+  background: var(--eelmoo-surface) !important;
+  color: var(--eelmoo-muted) !important;
+}
+
+/* SIAMIK login uses a desktop fixed sidebar and Bootstrap offsets. */
+.eelmoo-siamik-login .main-menu {
+  display: none !important;
+}
+
+.eelmoo-siamik-login .app-content,
+.eelmoo-siamik-login .content-wrapper,
+.eelmoo-siamik-login .content-body,
+.eelmoo-siamik-login .content {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+
+.eelmoo-siamik-login .row {
+  display: block !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+.eelmoo-siamik-login [class*="col-"] {
+  float: none !important;
+  flex: 0 0 100% !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+.eelmoo-siamik-login .card {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+}
+
+.eelmoo-siamik-login .card-header,
+.eelmoo-siamik-login .card-body,
+.eelmoo-siamik-login .card-block {
+  background: var(--eelmoo-surface) !important;
+  padding: 16px !important;
+}
+
+.eelmoo-siamik-login body {
+  padding-top: 68px !important;
+}
+
+.eelmoo-siamik-login img {
+  height: auto !important;
+}
+
 form {
   padding: 16px !important;
   border-radius: 12px !important;
