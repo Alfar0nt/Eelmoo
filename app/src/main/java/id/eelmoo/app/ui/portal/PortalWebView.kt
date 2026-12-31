@@ -251,7 +251,12 @@ fun PortalWebView(
     }
 
     LaunchedEffect(url, urlToken, configured) {
-        if (configured && webView.url != url) webView.loadUrl(url)
+        if (!configured) return@LaunchedEffect
+        if (webView.url != url) {
+            webView.loadUrl(url)
+        } else if (urlToken > 0) {
+            webView.reload()
+        }
     }
 
     LaunchedEffect(reloadSignal) {

@@ -8,11 +8,7 @@ object SiamikSession {
             .any { part ->
                 val trimmed = part.trim()
                 val separator = trimmed.indexOf('=')
-                if (separator <= 0) return@any false
-                val name = trimmed.substring(0, separator).trim()
-                val value = trimmed.substring(separator + 1).trim()
-                value.isNotBlank() &&
-                    !name.startsWith("ASPSESSIONID", ignoreCase = true)
+                separator > 0 && trimmed.substring(separator + 1).isNotBlank()
             }
 
     fun startUrl(cookieHeader: String?, requestedUrl: String): String =

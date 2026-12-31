@@ -103,9 +103,24 @@
       return '';
     }
 
-    var nama = findPair('nama', 'program') || findLine(/^Nama\s*[:=]\s*(.+)$/i);
-    var npm = findPair('npm') || findLine(/^NPM\s*[:=]\s*([0-9]+)$/i);
-    var prodi = findPair('program studi') || findPair('prodi') || findLine(/^(?:Program Studi|Prodi)\s*[:=]\s*(.+)$/i);
+    function valueAfterLabel(labels) {
+      var nodes = document.querySelectorAll('span, label, dt, th, b, strong');
+      for (var i = 0; i < nodes.length; i++) {
+        var key = cellText(nodes[i]).replace(/:$/, '').toLowerCase();
+        if (labels.indexOf(key) < 0) continue;
+        var next = nodes[i].nextElementSibling;
+        while (next) {
+          var value = cellText(next);
+          if (value) return value;
+          next = next.nextElementSibling;
+        }
+      }
+      return '';
+    }
+
+    var nama = valueAfterLabel(['nama']) || findPair('nama', 'program') || findLine(/^Nama\s*[:=]\s*(.+)$/i);
+    var npm = valueAfterLabel(['npm']) || findPair('npm') || findLine(/^NPM\s*[:=]\s*([0-9]+)$/i);
+    var prodi = valueAfterLabel(['program studi', 'prodi']) || findPair('program studi') || findPair('prodi') || findLine(/^(?:Program Studi|Prodi)\s*[:=]\s*(.+)$/i);
     return { nama: nama, npm: npm, prodi: prodi };
   }
 
@@ -118,12 +133,17 @@
         send('SIAMIK_KRS', { rows: rows });
       }
     } else if (location.pathname === '/html/siamik/main2.asp') {
+      if (!document.querySelector('a[href*="cetakKRS.asp"]')) {
+        location.replace('https://siamik.upnjatim.ac.id/html/siamik/login2023.asp');
+        return;
+      }
       var profile = parseProfile();
       if (!profile.nama || !profile.npm || !profile.prodi) {
         send('SYNC_ERROR', { message: 'Profil SIAMIK tidak ditemukan.' });
       } else {
         send('SIAMIK_PROFILE', profile);
       }
+      return;
     }
   } catch (_) {
     send('SYNC_ERROR', { message: 'Data SIAMIK gagal dibaca.' });

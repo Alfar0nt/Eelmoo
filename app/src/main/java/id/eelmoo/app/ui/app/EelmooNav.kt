@@ -209,7 +209,7 @@ fun EelmooRoot(
                         onOpenWizard = { navController.navigateTopLevel(EelmooDestinations.AKADEMIK) },
                         onOpenProfile = { navController.navigate(EelmooRoutes.PROFILE) },
                         onKrsReady = { navController.navigate(EelmooRoutes.KRS_IMPORT) },
-                        onProfileReady = {},
+                        onProfileReady = { navController.navigate(EelmooRoutes.PROFILE) },
                     )
                 }
                 composable(EelmooRoutes.PORTAL_REQUEST) { entry ->

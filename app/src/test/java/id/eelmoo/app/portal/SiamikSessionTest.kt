@@ -16,19 +16,11 @@ class SiamikSessionTest {
 
     @Test
     fun existingSessionCookieOpensRequestedPage() {
-        val cookie = "SIAMIK_SESSION=session-value"
+        val cookie = "ASPSESSIONIDABC=session-value"
 
         assertTrue(SiamikSession.hasCookie(cookie))
         assertEquals(PortalUrls.SIAMIK_HOME, SiamikSession.startUrl(cookie, PortalUrls.SIAMIK_HOME))
         assertEquals(PortalUrls.SIAMIK_KRS, SiamikSession.startUrl(cookie, PortalUrls.SIAMIK_KRS))
-    }
-
-    @Test
-    fun anonymousAspSessionCookieDoesNotCountAsAuthenticated() {
-        val cookie = "ASPSESSIONIDQGCDDADB=anonymous-session"
-
-        assertFalse(SiamikSession.hasCookie(cookie))
-        assertEquals(PortalUrls.SIAMIK_LOGIN, SiamikSession.startUrl(cookie, PortalUrls.SIAMIK_HOME))
     }
 
     @Test
