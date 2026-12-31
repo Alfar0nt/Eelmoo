@@ -38,6 +38,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import id.eelmoo.app.AppContainer
 import id.eelmoo.app.R
+import id.eelmoo.app.core.feedback.Feedback
+import id.eelmoo.app.core.feedback.FeedbackBus
 import id.eelmoo.app.core.navigation.EelmooDestinations
 import id.eelmoo.app.domain.model.RolloverTarget
 import id.eelmoo.app.domain.model.Term
@@ -47,6 +49,7 @@ import id.eelmoo.app.ui.announcements.AnnouncementBanner
 import id.eelmoo.app.ui.announcements.AnnouncementDialog
 import id.eelmoo.app.ui.announcements.AnnouncementUiState
 import id.eelmoo.app.ui.components.EelmooIcon
+import id.eelmoo.app.ui.components.FeedbackHost
 import id.eelmoo.app.ui.components.OfflineBanner
 import id.eelmoo.app.ui.home.BerandaRoute
 import id.eelmoo.app.ui.krs.KrsImportRoute
@@ -125,6 +128,7 @@ fun EelmooRoot(
     onDismissAnnouncement: () -> Unit = {},
     onOpenAnnouncementDetail: (String) -> Unit = {},
     onDismissAnnouncementDetail: () -> Unit = {},
+    feedbackBus: FeedbackBus = Feedback.bus,
 ) {
     val colors = LocalEelmooColors.current
     val navController = rememberNavController()
@@ -143,6 +147,12 @@ fun EelmooRoot(
         modifier = Modifier.fillMaxSize(),
         containerColor = colors.background,
         contentWindowInsets = WindowInsets.safeDrawing,
+        snackbarHost = {
+            FeedbackHost(
+                bus = feedbackBus,
+                modifier = if (isTopLevel) Modifier else Modifier.navigationBarsPadding(),
+            )
+        },
         bottomBar = {
             if (isTopLevel) {
                 BottomBar(

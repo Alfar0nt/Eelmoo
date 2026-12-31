@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import id.eelmoo.app.BuildConfig
+import id.eelmoo.app.core.feedback.Feedback
+import id.eelmoo.app.core.feedback.FeedbackBus
 import id.eelmoo.app.data.remote.UpdateCheck
 import id.eelmoo.app.data.repository.UpdateRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,6 +37,7 @@ class UpdateViewModel(
     private val currentVersionCode: Int = BuildConfig.VERSION_CODE,
     private val openUrl: (String) -> Unit,
     private val nowProvider: () -> Long = { System.currentTimeMillis() },
+    private val feedback: FeedbackBus = Feedback.bus,
 ) : ViewModel() {
     private val dismissed = MutableStateFlow(false)
 
@@ -55,7 +58,11 @@ class UpdateViewModel(
 
     fun openUpdate() {
         val url = uiState.value.apkUrl ?: return
-        if (!url.startsWith("https://")) return
+        if (!url.startsWith("https://")) {
+            feedback.error("Tautan pembaruan tidak valid")
+            return
+        }
+        feedback.info("Membuka halaman pembaruan")
         openUrl(url)
     }
 
