@@ -15,4 +15,5 @@ data class Ilmu2DeadlinePayload(
     val url: String?,
     val courseId: Long?,
     val courseName: String?,
+    val isDone: Boolean? = null,
 )

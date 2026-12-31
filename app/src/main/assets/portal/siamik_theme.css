@@ -335,3 +335,265 @@ html.eelmoo-siamik-login h2,
 html.eelmoo-siamik-login h3 {
   text-align: left !important;
 }
+
+/* Custom SIAMIK login page (Figma: Eelmoo — Login SIAMIK). The DOM decor
+   script adds classes/labels; styles below follow the Neo-Brutalism design. */
+html.eelmoo-siamik-login body {
+  padding: 16px !important;
+}
+
+html.eelmoo-siamik-login .header-navbar,
+html.eelmoo-siamik-login nav.navbar,
+html.eelmoo-siamik-login footer,
+html.eelmoo-siamik-login .footer,
+html.eelmoo-siamik-login .card-header,
+html.eelmoo-siamik-login .card-block > br {
+  display: none !important;
+}
+
+html.eelmoo-siamik-login .card,
+html.eelmoo-siamik-login .card.border-grey,
+html.eelmoo-siamik-login .card.border-lighten-3 {
+  background: var(--eelmoo-surface) !important;
+  border: var(--eelmoo-border-width) solid var(--eelmoo-border) !important;
+  border-radius: var(--eelmoo-radius-card) !important;
+  box-shadow: var(--eelmoo-shadow-x) var(--eelmoo-shadow-y) 0 var(--eelmoo-shadow-color) !important;
+}
+
+html.eelmoo-siamik-login .card-body {
+  padding: 0 !important;
+}
+
+html.eelmoo-siamik-login .card-block {
+  padding: 18px !important;
+}
+
+html.eelmoo-siamik-login .card-block > b {
+  display: block !important;
+  font-family: var(--eelmoo-font-mono) !important;
+  font-weight: 700 !important;
+  font-size: 12px !important;
+  letter-spacing: 0.4px !important;
+  text-transform: uppercase !important;
+  color: var(--eelmoo-muted) !important;
+  line-height: 16px !important;
+  margin: 0 0 14px 0 !important;
+}
+
+html.eelmoo-siamik-login .eelmoo-login-notice {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 8px !important;
+  padding: 14px !important;
+  margin: 0 0 16px 0 !important;
+  background: var(--eelmoo-accent-fill) !important;
+  color: var(--eelmoo-on-accent) !important;
+  border: var(--eelmoo-border-width) solid var(--eelmoo-border) !important;
+  border-radius: var(--eelmoo-radius-card) !important;
+  box-shadow: var(--eelmoo-shadow-x) var(--eelmoo-shadow-y) 0 var(--eelmoo-shadow-color) !important;
+}
+
+html.eelmoo-siamik-login .eelmoo-login-notice::before {
+  content: "!";
+  flex: 0 0 24px !important;
+  width: 24px !important;
+  height: 24px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-family: var(--eelmoo-font-mono) !important;
+  font-weight: 700 !important;
+  font-size: 14px !important;
+  background: var(--eelmoo-surface) !important;
+  color: var(--eelmoo-ink) !important;
+  border: var(--eelmoo-border-width) solid var(--eelmoo-border) !important;
+}
+
+html.eelmoo-siamik-login .eelmoo-login-notice-title {
+  font-family: var(--eelmoo-font-mono) !important;
+  font-weight: 700 !important;
+  font-size: 12px !important;
+  letter-spacing: 0.4px !important;
+  line-height: 16px !important;
+  text-transform: uppercase !important;
+  color: var(--eelmoo-on-accent) !important;
+}
+
+html.eelmoo-siamik-login .eelmoo-login-notice-body {
+  font-family: var(--eelmoo-font-heading) !important;
+  font-weight: 500 !important;
+  font-size: 14px !important;
+  line-height: 20px !important;
+  color: var(--eelmoo-on-accent) !important;
+  margin-top: 4px !important;
+}
+
+html.eelmoo-siamik-login .eelmoo-login-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  border-bottom: var(--eelmoo-border-width) solid var(--eelmoo-border) !important;
+  padding-bottom: 10px !important;
+  margin-bottom: 14px !important;
+}
+
+html.eelmoo-siamik-login .eelmoo-login-title {
+  font-family: var(--eelmoo-font-heading) !important;
+  font-weight: 700 !important;
+  font-size: 20px !important;
+  line-height: 24px !important;
+  letter-spacing: -0.3px !important;
+  text-transform: uppercase !important;
+  color: var(--eelmoo-ink) !important;
+}
+
+html.eelmoo-siamik-login .eelmoo-login-badge {
+  background: var(--eelmoo-segment-bg) !important;
+  color: var(--eelmoo-ink) !important;
+  border: var(--eelmoo-border-width) solid var(--eelmoo-border) !important;
+  padding: 4px 10px !important;
+  font-family: var(--eelmoo-font-mono) !important;
+  font-weight: 700 !important;
+  font-size: 12px !important;
+  letter-spacing: 0.4px !important;
+  text-transform: uppercase !important;
+  line-height: 16px !important;
+}
+
+html.eelmoo-siamik-login form {
+  display: block !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+html.eelmoo-siamik-login form fieldset {
+  display: block !important;
+  position: relative !important;
+  width: 100% !important;
+  margin: 0 0 12px 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+
+html.eelmoo-siamik-login .form-control-position {
+  display: none !important;
+}
+
+html.eelmoo-siamik-login .eelmoo-field-label {
+  font-family: var(--eelmoo-font-mono) !important;
+  font-weight: 700 !important;
+  font-size: 12px !important;
+  letter-spacing: 0.4px !important;
+  line-height: 16px !important;
+  text-transform: uppercase !important;
+  color: var(--eelmoo-ink) !important;
+  margin: 0 0 4px 0 !important;
+}
+
+html.eelmoo-siamik-login form input.form-control {
+  width: 100% !important;
+  margin: 0 !important;
+  background: var(--eelmoo-segment-bg) !important;
+  color: var(--eelmoo-ink) !important;
+  border: var(--eelmoo-border-width) solid var(--eelmoo-border) !important;
+  border-radius: var(--eelmoo-radius-control) !important;
+  padding: 10px 14px !important;
+  min-height: 44px !important;
+  font-family: var(--eelmoo-font-mono) !important;
+  font-weight: 700 !important;
+  font-size: 14px !important;
+  box-shadow: none !important;
+}
+
+html.eelmoo-siamik-login .eelmoo-captcha-row {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 8px !important;
+  align-items: stretch !important;
+  width: 100% !important;
+  margin: 0 0 12px 0 !important;
+}
+
+html.eelmoo-siamik-login .eelmoo-captcha-row fieldset {
+  width: auto !important;
+  margin: 0 !important;
+  min-width: 0 !important;
+}
+
+html.eelmoo-siamik-login .eelmoo-captcha-row input#cap {
+  background: var(--eelmoo-surface) !important;
+}
+
+html.eelmoo-siamik-login .eelmoo-captcha-code,
+html.eelmoo-siamik-login .eelmoo-captcha-row > h2 {
+  width: auto !important;
+  min-width: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin: 0 !important;
+  padding: 10px 14px !important;
+  background: var(--eelmoo-segment-bg) !important;
+  color: var(--eelmoo-ink) !important;
+  border: var(--eelmoo-border-width) solid var(--eelmoo-border) !important;
+  font-family: var(--eelmoo-font-mono) !important;
+  font-weight: 700 !important;
+  font-size: 20px !important;
+  letter-spacing: 2px !important;
+  line-height: 24px !important;
+  text-align: center !important;
+}
+
+html.eelmoo-siamik-login.eelmoo-dark form input.form-control,
+html.eelmoo-siamik-login.eelmoo-dark .eelmoo-captcha-code,
+html.eelmoo-siamik-login.eelmoo-dark .eelmoo-captcha-row > h2 {
+  background: var(--eelmoo-bg) !important;
+}
+
+html.eelmoo-siamik-login form button[type="submit"] {
+  width: 100% !important;
+  margin: 16px 0 0 0 !important;
+  padding: 14px !important;
+  min-height: 48px !important;
+  background: var(--eelmoo-accent-fill) !important;
+  color: var(--eelmoo-on-accent) !important;
+  border: var(--eelmoo-border-width) solid var(--eelmoo-border) !important;
+  border-radius: var(--eelmoo-radius-control) !important;
+  box-shadow: var(--eelmoo-shadow-x) var(--eelmoo-shadow-y) 0 var(--eelmoo-shadow-color) !important;
+  font-family: var(--eelmoo-font-mono) !important;
+  font-weight: 700 !important;
+  font-size: 16px !important;
+  letter-spacing: 0.4px !important;
+  text-transform: uppercase !important;
+}
+
+html.eelmoo-siamik-login a[href="resetPassword.asp"] {
+  display: block !important;
+  margin-top: 14px !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  text-align: center !important;
+  font-family: var(--eelmoo-font-mono) !important;
+  font-size: 12px !important;
+  color: var(--eelmoo-muted) !important;
+  text-decoration: underline !important;
+}
+
+html.eelmoo-siamik-login a[href="resetPassword.asp"] button {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: inherit !important;
+  font: inherit !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  text-transform: none !important;
+}

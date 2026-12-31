@@ -230,6 +230,52 @@
     return Array.from(byId.values());
   }
 
+  function submissionStateFromDocument(doc) {
+    if (!doc || !doc.querySelector) return null;
+    var statusEl = doc.querySelector('.submissionstatustable, #submissionstatus');
+    var statusText = statusEl ? (statusEl.textContent || '') : '';
+    var buttons = Array.prototype.slice.call(
+      doc.querySelectorAll('a, button, input[type="submit"], input[type="button"]')
+    ).map(function (el) {
+      return (el.textContent || el.value || '').trim().toLowerCase();
+    }).filter(Boolean);
+    var buttonHas = function (re) {
+      return buttons.some(function (label) { return re.test(label); });
+    };
+    if (/submitted for grading/i.test(statusText) ||
+      buttonHas(/^(edit|remove|resubmit) submission\b/) ||
+      buttonHas(/^resubmit\b/)) {
+      return true;
+    }
+    if (buttonHas(/^add submission\b/) ||
+      /no submissions have been made yet|not submitted/i.test(statusText)) {
+      return false;
+    }
+    return null;
+  }
+
+  async function enrichSubmissionStates(deadlines) {
+    var targets = deadlines.filter(function (item) {
+      return item.component === 'mod_assign' && item.url;
+    });
+    var index = 0;
+    async function worker() {
+      while (index < targets.length) {
+        var item = targets[index++];
+        try {
+          var html = await fetchText(new URL(item.url, location.href).href);
+          item.submitted = submissionStateFromDocument(parseDocument(html));
+        } catch (_) {
+          item.submitted = null;
+        }
+      }
+    }
+    var workers = [];
+    for (var i = 0; i < Math.min(4, targets.length); i++) workers.push(worker());
+    await Promise.all(workers);
+    return deadlines;
+  }
+
   async function run() {
     installPromptGuard();
     if (isLoginDocument(document, location.href)) {
@@ -245,6 +291,7 @@
       send('ILMU2_COURSES', { courses: courses });
       var eventIds = await collectEventIds();
       var deadlines = await loadDeadlines(eventIds);
+      deadlines = await enrichSubmissionStates(deadlines);
       send('ILMU2_DEADLINES', { deadlines: deadlines });
     } catch (error) {
       if (error && error.code === 'AUTH_REQUIRED') {

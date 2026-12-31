@@ -116,7 +116,45 @@ class Ilmu2SyncRepositoryTest {
         assertEquals("Bu Baru", db.courseDao().getById(courseId)!!.dosen)
     }
 
-    private fun deadlinePayload(courseId: Long?) = Ilmu2DeadlinePayload(
+    @Test
+    fun submittedAssignmentMarksTaskDone() = runTest {
+        syncRepository.applyDeadlines(
+            semesterId,
+            listOf(deadlinePayload(courseId = null, isDone = true)),
+        )
+
+        assertTrue(deadlineRepository.observeDeadlines(semesterId).first().single().isDone)
+    }
+
+    @Test
+    fun missingSubmissionSignalKeepsExistingDoneState() = runTest {
+        syncRepository.applyDeadlines(
+            semesterId,
+            listOf(deadlinePayload(courseId = null, isDone = true)),
+        )
+        syncRepository.applyDeadlines(
+            semesterId,
+            listOf(deadlinePayload(courseId = null, isDone = null)),
+        )
+
+        assertTrue(deadlineRepository.observeDeadlines(semesterId).first().single().isDone)
+    }
+
+    @Test
+    fun unsubmittedAssignmentClearsDoneState() = runTest {
+        syncRepository.applyDeadlines(
+            semesterId,
+            listOf(deadlinePayload(courseId = null, isDone = true)),
+        )
+        syncRepository.applyDeadlines(
+            semesterId,
+            listOf(deadlinePayload(courseId = null, isDone = false)),
+        )
+
+        assertTrue(!deadlineRepository.observeDeadlines(semesterId).first().single().isDone)
+    }
+
+    private fun deadlinePayload(courseId: Long?, isDone: Boolean? = null) = Ilmu2DeadlinePayload(
         externalId = "event-$courseId",
         title = "Tugas",
         dueAt = 1_900_000_000_000L,
@@ -125,5 +163,6 @@ class Ilmu2SyncRepositoryTest {
         url = null,
         courseId = courseId,
         courseName = "Algoritma",
+        isDone = isDone,
     )
 }

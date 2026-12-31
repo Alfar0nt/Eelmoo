@@ -41,6 +41,17 @@ class PortalInjectionTest {
     }
 
     @Test
+    fun siamikLoginDecorReflectsAutofillState() {
+        val enabled = PortalInjection.siamikLoginDecorScript(autofillEnabled = true)
+        val disabled = PortalInjection.siamikLoginDecorScript(autofillEnabled = false)
+        assertTrue(enabled.contains("AUTOFILL AKTIF"))
+        assertTrue(disabled.contains("AUTOFILL NONAKTIF"))
+        assertTrue(enabled.contains("eelmoo-siamik-login"))
+        assertTrue(enabled.contains("eelmoo-captcha-row"))
+        assertTrue(enabled.contains("MASUK KE SIAMIK"))
+    }
+
+    @Test
     fun themeScriptEscapesCssForJavascriptString() {
         val script = PortalInjection.themeScript("body{content:\"</script>\\n\"}")
         assertTrue(script.contains("\\u003c/script\\u003e"))

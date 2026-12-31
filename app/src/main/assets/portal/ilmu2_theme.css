@@ -46,6 +46,14 @@ body {
   font-size: 15px !important;
 }
 
+/* Moodle Boost paints its own white canvas on #topofscroll / #region-main, so the
+   theme background has to reach those page wrappers or dark themes stay white. */
+#page-wrapper, #page, #topofscroll, #page-content, #region-main,
+#region-main-box, .main-inner, .drawer-content, .drawers {
+  background: var(--eelmoo-bg) !important;
+  color: var(--eelmoo-ink) !important;
+}
+
 *, *::before, *::after {
   box-sizing: border-box !important;
 }

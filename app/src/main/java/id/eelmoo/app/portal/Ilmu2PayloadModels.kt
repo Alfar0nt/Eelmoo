@@ -23,6 +23,7 @@ data class Ilmu2DeadlineDto(
     val eventtype: String,
     val courseId: Long? = null,
     val courseName: String? = null,
+    val submitted: Boolean? = null,
 )
 
 @Serializable

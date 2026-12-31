@@ -3,6 +3,7 @@ package id.eelmoo.app.ui.portal
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.net.Uri
 import android.webkit.CookieManager
 import android.webkit.JsResult
@@ -61,6 +62,7 @@ fun PortalWebView(
     onPageVisited: (String?) -> Unit,
     onWebError: (String) -> Unit,
     autofillScriptFor: suspend (String?, String) -> String?,
+    autofillEnabled: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -74,13 +76,20 @@ fun PortalWebView(
     val currentOnPageVisited = rememberUpdatedState(onPageVisited)
     val currentOnWebError = rememberUpdatedState(onWebError)
     val currentAutofill = rememberUpdatedState(autofillScriptFor)
+    val currentAutofillEnabled = rememberUpdatedState(autofillEnabled)
 
+    val portalFonts = remember { PortalInjection.fontFaceCss(context) }
     val ilmu2Theme = remember { PortalInjection.readAsset(context, PortalInjection.ILMU2_THEME_ASSET) }
     val siamikTheme = remember { PortalInjection.readAsset(context, PortalInjection.SIAMIK_THEME_ASSET) }
     val ilmu2Extract = remember { PortalInjection.readAsset(context, PortalInjection.ILMU2_EXTRACT_ASSET) }
     val siamikExtract = remember { PortalInjection.readAsset(context, PortalInjection.SIAMIK_EXTRACT_ASSET) }
 
-    val webView = remember(context) { WebView(context) }
+    val webView = remember(context) {
+        if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+            WebView.setWebContentsDebuggingEnabled(true)
+        }
+        WebView(context)
+    }
     val generation = remember { AtomicInteger(0) }
     val failedGeneration = remember { AtomicInteger(-1) }
     val bridge = remember(webView) {
@@ -207,6 +216,8 @@ fun PortalWebView(
                         url = currentUrl,
                         design = currentDesign.value,
                         themeCss = theme,
+                        fontsCss = portalFonts,
+                        autofillEnabled = currentAutofillEnabled.value,
                     )
                     DebugLog.record(
                         "PORTAL",
@@ -305,6 +316,8 @@ fun PortalWebView(
             url = currentUrl,
             design = design,
             themeCss = theme,
+            fontsCss = portalFonts,
+            autofillEnabled = currentAutofillEnabled.value,
         )
         DebugLog.record(
             "PORTAL",
@@ -337,6 +350,8 @@ private fun applyPortalTheme(
     url: String,
     design: EelmooDesignTokens,
     themeCss: String,
+    fontsCss: String,
+    autofillEnabled: Boolean,
 ) {
     val isIlmu2 = PortalOriginGuard.isIlmu2(url)
     val isSiamik = PortalOriginGuard.isSiamik(url)
@@ -352,11 +367,15 @@ private fun applyPortalTheme(
         "eelmoo-apple-like"
     }
     val modeClass = if (design.isDark) "eelmoo-dark" else "eelmoo-light"
-    val css = themeCss + "\n" + PortalThemeTokens.toCssVariables(design)
-    page.evaluateJavascript(
-        PortalInjection.themeScript(css, rootClass, styleClass, modeClass),
-        null,
-    )
+    val css = fontsCss + "\n" + themeCss + "\n" + PortalThemeTokens.toCssVariables(design)
+    val script = buildString {
+        append(PortalInjection.themeScript(css, rootClass, styleClass, modeClass))
+        if (isSiamik && PortalOriginGuard.isSiamikLogin(url)) {
+            append('\n')
+            append(PortalInjection.siamikLoginDecorScript(autofillEnabled))
+        }
+    }
+    page.evaluateJavascript(script, null)
 }
 
 private fun isIlmu2Login(url: String): Boolean =

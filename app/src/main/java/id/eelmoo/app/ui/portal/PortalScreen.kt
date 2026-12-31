@@ -384,6 +384,7 @@ fun PortalScreen(
                 onPageVisited = onPageVisited,
                 onWebError = onWebError,
                 autofillScriptFor = autofillScriptFor,
+                autofillEnabled = state.autofillEnabled,
                 modifier = Modifier.fillMaxWidth().weight(1f),
             )
         }
@@ -400,6 +401,7 @@ fun PortalScreen(
                     onPageVisited = onPageVisited,
                     onWebError = onWebError,
                     autofillScriptFor = autofillScriptFor,
+                    autofillEnabled = state.autofillEnabled,
                     modifier = Modifier.size(1.dp),
                 )
             }

@@ -220,6 +220,7 @@ fun EelmooRoot(
             ) {
                 BottomBar(
                     currentRoute = activeTopLevelRoute,
+                    schedulePage = schedulePage,
                     onSelect = { route ->
                         if (route == EelmooDestinations.JADWAL &&
                             activeTopLevelRoute == EelmooDestinations.JADWAL
@@ -560,6 +561,7 @@ private fun NavHostController.navigateTopLevel(route: String) {
 @Composable
 private fun BottomBar(
     currentRoute: String?,
+    schedulePage: SchedulePage,
     onSelect: (String) -> Unit,
 ) {
     val design = LocalEelmooDesign.current
@@ -585,7 +587,15 @@ private fun BottomBar(
         ) {
             tabs.forEach { tab ->
                 val selected = currentRoute == tab.route
-                val label = stringResource(tab.labelRes)
+                val isScheduleTab = tab.route == EelmooDestinations.JADWAL
+                val rawLabel = if (isScheduleTab) {
+                    stringResource(
+                        if (schedulePage == SchedulePage.KULIAH) R.string.nav_jadwal else R.string.nav_tugas,
+                    )
+                } else {
+                    stringResource(tab.labelRes)
+                }
+                val label = rawLabel
                 val shape = RoundedCornerShape(design.radius.segment)
                 val tint = when {
                     selected && design.isNeo -> colors.onAccent
@@ -624,12 +634,25 @@ private fun BottomBar(
                         tint = tint,
                         selected = selected,
                     )
-                    Text(
-                        text = if (design.isNeo) label.uppercase(java.util.Locale.ROOT) else label,
-                        style = design.type.micro,
-                        color = tint,
-                        modifier = Modifier.padding(top = design.spacing.micro / 2),
-                    )
+                    val shown = if (design.isNeo) label.uppercase(java.util.Locale.ROOT) else label
+                    if (isScheduleTab) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp),
+                            modifier = Modifier.padding(top = design.spacing.micro / 2),
+                        ) {
+                            Text(text = "<", style = design.type.micro, color = tint)
+                            Text(text = shown, style = design.type.micro, color = tint)
+                            Text(text = ">", style = design.type.micro, color = tint)
+                        }
+                    } else {
+                        Text(
+                            text = shown,
+                            style = design.type.micro,
+                            color = tint,
+                            modifier = Modifier.padding(top = design.spacing.micro / 2),
+                        )
+                    }
                 }
             }
         }

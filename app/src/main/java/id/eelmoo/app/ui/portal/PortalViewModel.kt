@@ -485,7 +485,7 @@ class PortalViewModel(
             val semester = semesterRepository.getActive()
                 ?: semesterRepository.ensureInitial(nowProvider())
             DebugLog.record("ILMU2", "deadlines synced count=${deadlines.size}")
-            Feedback.bus.success("Sinkronisasi Ilmu2 berhasil")
+            if (isIlmu2SyncActive()) Feedback.bus.success("Sinkronisasi Ilmu2 berhasil")
             ilmu2SyncRepository.applyDeadlines(
                 semester.id,
                 deadlines.map {
@@ -499,6 +499,7 @@ class PortalViewModel(
                         url = it.url,
                         courseId = it.courseId,
                         courseName = it.courseName,
+                        isDone = it.submitted,
                     )
                 },
             )
@@ -506,7 +507,13 @@ class PortalViewModel(
         finishIlmu2Sync()
     }
 
+    private fun isIlmu2SyncActive(): Boolean {
+        val state = _uiState.value
+        return hiddenSync || state.request == PortalRequest.SYNC || state.isSyncing
+    }
+
     private fun finishIlmu2Sync() {
+        if (!isIlmu2SyncActive()) return
         if (syncBothPending) {
             DebugLog.record("PORTAL", "continue sync both -> SIAMIK")
             selectRequest(PortalRequest.SYNC_SIAMIK)

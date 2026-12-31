@@ -85,6 +85,7 @@ class Ilmu2SyncRepositoryImpl(private val db: AppDatabase) : Ilmu2SyncRepository
                         component = payload.component,
                         eventType = payload.eventType,
                         url = payload.url,
+                        isDone = payload.isDone ?: false,
                         syncedAt = now,
                     ),
                 )
@@ -98,6 +99,7 @@ class Ilmu2SyncRepositoryImpl(private val db: AppDatabase) : Ilmu2SyncRepository
                         component = payload.component,
                         eventType = payload.eventType,
                         url = payload.url,
+                        isDone = payload.isDone ?: existing.isDone,
                         syncedAt = now,
                     ),
                 )

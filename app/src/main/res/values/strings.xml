@@ -4,6 +4,7 @@
 
     <string name="nav_beranda">Beranda</string>
     <string name="nav_jadwal">Jadwal</string>
+    <string name="nav_tugas">Tugas</string>
     <string name="nav_portal">Portal</string>
     <string name="nav_akademik">Akademik</string>
 
