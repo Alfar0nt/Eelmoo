@@ -29,12 +29,9 @@ import id.eelmoo.app.R
 import id.eelmoo.app.domain.model.RolloverTarget
 import id.eelmoo.app.domain.model.Term
 import id.eelmoo.app.ui.components.EelmooCard
-import id.eelmoo.app.ui.components.EelmooIcon
-import id.eelmoo.app.ui.components.EelmooIconButton
+import id.eelmoo.app.ui.components.EelmooPushedHeader
 import id.eelmoo.app.ui.components.EelmooPrimaryButton
 import id.eelmoo.app.ui.components.EelmooSecondaryButton
-import id.eelmoo.app.ui.theme.EelmooSpacing
-import id.eelmoo.app.ui.theme.EelmooType
 import id.eelmoo.app.ui.theme.LocalEelmooDesign
 import id.eelmoo.app.ui.theme.eelmooScreenPadding
 
@@ -79,22 +76,15 @@ fun SemesterWizardScreen(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = eelmooScreenPadding(),
-        verticalArrangement = Arrangement.spacedBy(EelmooSpacing.contentGap),
+        verticalArrangement = Arrangement.spacedBy(design.spacing.contentGap),
     ) {
         item(key = "header") {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                EelmooIconButton(
-                    icon = EelmooIcon.BACK,
-                    contentDescription = stringResource(R.string.wizard_back_desc),
-                    tint = colors.accent,
-                    onClick = onBack,
-                )
-                Text(
-                    text = stringResource(R.string.wizard_title),
-                    style = EelmooType.largeTitle,
-                    color = colors.ink,
-                )
-            }
+            EelmooPushedHeader(
+                title = stringResource(R.string.wizard_title),
+                eyebrow = stringResource(R.string.eyebrow_wizard),
+                backContentDescription = stringResource(R.string.wizard_back_desc),
+                onBack = onBack,
+            )
         }
         if (state.completed == null) {
             item(key = "form") {
@@ -103,20 +93,20 @@ fun SemesterWizardScreen(
                         value = state.academicYear,
                         onValueChange = onAcademicYearChange,
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.wizard_year), style = EelmooType.subhead, color = colors.muted) },
+                        label = { Text(stringResource(R.string.wizard_year), style = design.type.subhead, color = colors.muted) },
                         singleLine = true,
-                        textStyle = EelmooType.body,
+                        textStyle = design.type.body,
                         shape = MaterialTheme.shapes.small,
                         colors = wizardFieldColors(colors),
                     )
-                    Spacer(Modifier.height(EelmooSpacing.tight))
+                    Spacer(Modifier.height(design.spacing.tight))
                     Text(
                         text = stringResource(R.string.wizard_term),
-                        style = EelmooType.subhead,
+                        style = design.type.subhead,
                         color = colors.muted,
                     )
-                    Spacer(Modifier.height(EelmooSpacing.micro + EelmooSpacing.hairline))
-                    Row(horizontalArrangement = Arrangement.spacedBy(EelmooSpacing.tight)) {
+                    Spacer(Modifier.height(design.spacing.micro + design.spacing.hairline))
+                    Row(horizontalArrangement = Arrangement.spacedBy(design.spacing.tight)) {
                         Term.entries.forEach { term ->
                             val selected = state.term == term
                             val label = stringResource(
@@ -137,14 +127,14 @@ fun SemesterWizardScreen(
                             }
                         }
                     }
-                    Spacer(Modifier.height(EelmooSpacing.tight))
+                    Spacer(Modifier.height(design.spacing.tight))
                     OutlinedTextField(
                         value = state.number,
                         onValueChange = onNumberChange,
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.wizard_number), style = EelmooType.subhead, color = colors.muted) },
+                        label = { Text(stringResource(R.string.wizard_number), style = design.type.subhead, color = colors.muted) },
                         singleLine = true,
-                        textStyle = EelmooType.body,
+                        textStyle = design.type.body,
                         shape = MaterialTheme.shapes.small,
                         colors = wizardFieldColors(colors),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -155,24 +145,24 @@ fun SemesterWizardScreen(
                 EelmooCard {
                     Text(
                         text = stringResource(R.string.wizard_confirm_label),
-                        style = EelmooType.headline,
+                        style = design.type.headline,
                         color = colors.ink,
                     )
                     Text(
                         text = stringResource(R.string.wizard_confirm_body),
-                        style = EelmooType.callout,
+                        style = design.type.callout,
                         color = colors.muted,
-                        modifier = Modifier.padding(top = EelmooSpacing.micro),
+                        modifier = Modifier.padding(top = design.spacing.micro),
                     )
                     state.error?.let { error ->
                         Text(
                             text = error,
-                            style = EelmooType.subhead,
-                            color = colors.error,
-                            modifier = Modifier.padding(top = EelmooSpacing.tight),
+                            style = design.type.subhead,
+                            color = colors.errorInk,
+                            modifier = Modifier.padding(top = design.spacing.tight),
                         )
                     }
-                    Spacer(Modifier.height(EelmooSpacing.row))
+                    Spacer(Modifier.height(design.spacing.row))
                     EelmooPrimaryButton(
                         text = stringResource(
                             if (state.isSaving) R.string.wizard_saving else R.string.wizard_confirm_action,
@@ -188,7 +178,7 @@ fun SemesterWizardScreen(
                 EelmooCard {
                     Text(
                         text = stringResource(R.string.wizard_success_title),
-                        style = EelmooType.headline,
+                        style = design.type.headline,
                         color = colors.ink,
                     )
                     val semester = state.completed.semester
@@ -199,23 +189,23 @@ fun SemesterWizardScreen(
                             semester.academicYear,
                             semester.term.label,
                         ),
-                        style = EelmooType.callout,
+                        style = design.type.callout,
                         color = colors.muted,
-                        modifier = Modifier.padding(top = EelmooSpacing.micro),
+                        modifier = Modifier.padding(top = design.spacing.micro),
                     )
-                    Spacer(Modifier.height(EelmooSpacing.contentGap))
+                    Spacer(Modifier.height(design.spacing.contentGap))
                     Text(
                         text = stringResource(R.string.wizard_checklist),
-                        style = EelmooType.subhead,
+                        style = design.type.subhead,
                         color = colors.muted,
                     )
-                    Spacer(Modifier.height(EelmooSpacing.tight))
+                    Spacer(Modifier.height(design.spacing.tight))
                     EelmooPrimaryButton(
                         text = stringResource(R.string.wizard_import_krs),
                         onClick = onOpenImportKrs,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Spacer(Modifier.height(EelmooSpacing.tight))
+                    Spacer(Modifier.height(design.spacing.tight))
                     EelmooSecondaryButton(
                         text = stringResource(R.string.wizard_sync_ilmu2),
                         onClick = onSyncIlmu2,
@@ -230,11 +220,11 @@ fun SemesterWizardScreen(
 @Composable
 private fun wizardFieldColors(colors: id.eelmoo.app.ui.theme.EelmooColors) =
     OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = colors.accent,
+        focusedBorderColor = colors.accentText,
         unfocusedBorderColor = colors.separator,
-        focusedLabelColor = colors.accent,
+        focusedLabelColor = colors.accentText,
         unfocusedLabelColor = colors.muted,
-        cursorColor = colors.accent,
+        cursorColor = colors.accentText,
         focusedTextColor = colors.ink,
         unfocusedTextColor = colors.ink,
     )

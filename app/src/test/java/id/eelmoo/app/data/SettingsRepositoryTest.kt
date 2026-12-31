@@ -32,6 +32,7 @@ class SettingsRepositoryTest {
 
         assertEquals(VisualStyle.NEO_BRUTALISM, repository.visualStyle.first())
         assertFalse(repository.developerMode.first())
+        assertFalse(repository.onboardingSeen.first())
         assertEquals(ThemeMode.DARK, repository.themeMode.first())
         assertTrue(repository.dynamicColor.first())
         assertEquals(15, repository.classReminderOffsetMinutes.first())
@@ -48,6 +49,7 @@ class SettingsRepositoryTest {
 
         repository.setVisualStyle(VisualStyle.APPLE_LIKE)
         repository.setDeveloperMode(true)
+        repository.setOnboardingSeen(true)
         repository.setThemeMode(ThemeMode.LIGHT)
         repository.setDynamicColor(false)
         repository.setClassReminderOffsetMinutes(30)
@@ -59,6 +61,7 @@ class SettingsRepositoryTest {
 
         assertEquals(VisualStyle.APPLE_LIKE, repository.visualStyle.first())
         assertTrue(repository.developerMode.first())
+        assertTrue(repository.onboardingSeen.first())
         assertEquals(ThemeMode.LIGHT, repository.themeMode.first())
         assertFalse(repository.dynamicColor.first())
         assertEquals(30, repository.classReminderOffsetMinutes.first())

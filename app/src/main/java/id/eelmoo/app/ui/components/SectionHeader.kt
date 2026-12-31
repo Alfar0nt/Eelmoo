@@ -26,7 +26,7 @@ fun SectionHeader(
     ) {
         Text(text = title, style = design.type.headline, color = colors.ink)
         if (actionLabel != null && onAction != null) {
-            EelmooTextButton(text = actionLabel, onClick = onAction, color = colors.accentInk)
+            EelmooTextButton(text = actionLabel, onClick = onAction, color = colors.accentText)
         }
     }
 }

@@ -1,5 +1,15 @@
 package id.eelmoo.app.ui.app
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -67,6 +77,8 @@ import id.eelmoo.app.ui.settings.DeveloperLogScreen
 import id.eelmoo.app.ui.settings.SettingsRoute
 import id.eelmoo.app.ui.theme.EelmooSize
 import id.eelmoo.app.ui.theme.LocalEelmooDesign
+import id.eelmoo.app.ui.theme.MotionTokens
+import id.eelmoo.app.ui.theme.rememberReducedMotion
 import java.net.URLDecoder
 import java.net.URLEncoder
 
@@ -145,6 +157,7 @@ fun EelmooRoot(
     }
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
+    val reducedMotion = rememberReducedMotion()
     val activeTopLevelRoute = when (currentRoute) {
         EelmooRoutes.PORTAL_REQUEST -> EelmooDestinations.PORTAL
         else -> currentRoute
@@ -162,7 +175,33 @@ fun EelmooRoot(
             )
         },
         bottomBar = {
-            if (isTopLevel) {
+            AnimatedVisibility(
+                visible = isTopLevel,
+                enter = if (reducedMotion) {
+                    EnterTransition.None
+                } else {
+                    fadeIn(tween(MotionTokens.FAST_MS, easing = MotionTokens.StandardEasing)) +
+                        expandVertically(
+                            animationSpec = tween(
+                                MotionTokens.STANDARD_MS,
+                                easing = MotionTokens.StandardEasing,
+                            ),
+                            expandFrom = Alignment.Bottom,
+                        )
+                },
+                exit = if (reducedMotion) {
+                    ExitTransition.None
+                } else {
+                    fadeOut(tween(MotionTokens.FAST_MS, easing = MotionTokens.ExitEasing)) +
+                        shrinkVertically(
+                            animationSpec = tween(
+                                MotionTokens.FAST_MS,
+                                easing = MotionTokens.ExitEasing,
+                            ),
+                            shrinkTowards = Alignment.Bottom,
+                        )
+                },
+            ) {
                 BottomBar(
                     currentRoute = activeTopLevelRoute,
                     onSelect = { route ->
@@ -201,6 +240,66 @@ fun EelmooRoot(
                 navController = navController,
                 startDestination = initial,
                 modifier = Modifier.fillMaxWidth().weight(1f),
+                enterTransition = {
+                    if (reducedMotion) {
+                        EnterTransition.None
+                    } else {
+                        fadeIn(
+                            tween(MotionTokens.STANDARD_MS, easing = MotionTokens.StandardEasing),
+                        ) + slideInHorizontally(
+                            animationSpec = tween(
+                                MotionTokens.STANDARD_MS,
+                                easing = MotionTokens.StandardEasing,
+                            ),
+                            initialOffsetX = { width -> width / 10 },
+                        )
+                    }
+                },
+                exitTransition = {
+                    if (reducedMotion) {
+                        ExitTransition.None
+                    } else {
+                        fadeOut(
+                            tween(MotionTokens.FAST_MS, easing = MotionTokens.ExitEasing),
+                        ) + slideOutHorizontally(
+                            animationSpec = tween(
+                                MotionTokens.FAST_MS,
+                                easing = MotionTokens.ExitEasing,
+                            ),
+                            targetOffsetX = { width -> -width / 12 },
+                        )
+                    }
+                },
+                popEnterTransition = {
+                    if (reducedMotion) {
+                        EnterTransition.None
+                    } else {
+                        fadeIn(
+                            tween(MotionTokens.STANDARD_MS, easing = MotionTokens.StandardEasing),
+                        ) + slideInHorizontally(
+                            animationSpec = tween(
+                                MotionTokens.STANDARD_MS,
+                                easing = MotionTokens.StandardEasing,
+                            ),
+                            initialOffsetX = { width -> -width / 10 },
+                        )
+                    }
+                },
+                popExitTransition = {
+                    if (reducedMotion) {
+                        ExitTransition.None
+                    } else {
+                        fadeOut(
+                            tween(MotionTokens.FAST_MS, easing = MotionTokens.ExitEasing),
+                        ) + slideOutHorizontally(
+                            animationSpec = tween(
+                                MotionTokens.FAST_MS,
+                                easing = MotionTokens.ExitEasing,
+                            ),
+                            targetOffsetX = { width -> width / 12 },
+                        )
+                    }
+                },
             ) {
                 composable(EelmooDestinations.BERANDA) {
                     BerandaRoute(
@@ -406,7 +505,7 @@ private fun BottomBar(
                 val label = stringResource(tab.labelRes)
                 val tint = when {
                     selected && design.isNeo -> colors.onAccent
-                    selected -> colors.accent
+                    selected -> colors.accentText
                     else -> colors.muted
                 }
                 Column(

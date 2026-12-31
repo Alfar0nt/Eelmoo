@@ -26,8 +26,6 @@ import id.eelmoo.app.ui.components.EelmooIconButton
 import id.eelmoo.app.ui.components.EelmooLargeTitle
 import id.eelmoo.app.ui.components.EelmooSecondaryButton
 import id.eelmoo.app.ui.components.EmptyState
-import id.eelmoo.app.ui.theme.EelmooSpacing
-import id.eelmoo.app.ui.theme.EelmooType
 import id.eelmoo.app.ui.theme.LocalEelmooDesign
 import id.eelmoo.app.ui.theme.eelmooScreenPadding
 
@@ -59,25 +57,26 @@ fun RoadmapScreen(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = eelmooScreenPadding(),
-        verticalArrangement = Arrangement.spacedBy(EelmooSpacing.contentGap),
+        verticalArrangement = Arrangement.spacedBy(design.spacing.contentGap),
     ) {
         item(key = "header") {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 EelmooIconButton(
                     icon = EelmooIcon.BACK,
                     contentDescription = stringResource(R.string.roadmap_back_desc),
-                    tint = colors.accent,
+                    tint = colors.accentText,
                     onClick = onBack,
                 )
                 EelmooLargeTitle(
                     title = stringResource(R.string.roadmap_title),
+                    eyebrow = stringResource(R.string.eyebrow_roadmap),
                     subtitle = state.prodi.takeIf { it.isNotBlank() },
                     modifier = Modifier.weight(1f),
                     trailing = {
                         EelmooIconButton(
                             icon = EelmooIcon.REFRESH,
                             contentDescription = stringResource(R.string.roadmap_refresh),
-                            tint = colors.accent,
+                            tint = colors.accentText,
                             onClick = onRefresh,
                             enabled = !state.isRefreshing,
                         )
@@ -88,7 +87,7 @@ fun RoadmapScreen(
         state.error?.let { error ->
             item(key = "error") {
                 EelmooCard {
-                    Text(text = error, style = EelmooType.callout, color = colors.error)
+                    Text(text = error, style = design.type.callout, color = colors.errorInk)
                 }
             }
         }
@@ -120,20 +119,20 @@ fun RoadmapScreen(
                 EelmooCard {
                     Text(
                         text = milestone.type,
-                        style = EelmooType.headline,
+                        style = design.type.headline,
                         color = colors.ink,
                     )
                     Text(
                         text = stringResource(R.string.roadmap_semester_range, milestone.semesterRange),
-                        style = EelmooType.subhead,
-                        color = colors.accent,
-                        modifier = Modifier.padding(top = EelmooSpacing.micro),
+                        style = design.type.subhead,
+                        color = colors.accentText,
+                        modifier = Modifier.padding(top = design.spacing.micro),
                     )
                     Text(
                         text = milestone.summary,
-                        style = EelmooType.callout,
+                        style = design.type.callout,
                         color = colors.muted,
-                        modifier = Modifier.padding(top = EelmooSpacing.micro),
+                        modifier = Modifier.padding(top = design.spacing.micro),
                     )
                 }
             }

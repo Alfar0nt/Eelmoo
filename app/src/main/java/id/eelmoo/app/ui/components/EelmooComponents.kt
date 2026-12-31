@@ -57,6 +57,7 @@ fun EelmooCard(
 @Composable
 fun EelmooLargeTitle(
     title: String,
+    eyebrow: String? = null,
     subtitle: String? = null,
     modifier: Modifier = Modifier,
     trailing: @Composable RowScope.() -> Unit = {},
@@ -72,7 +73,19 @@ fun EelmooLargeTitle(
         horizontalArrangement = Arrangement.spacedBy(design.spacing.row),
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = design.type.largeTitle, color = colors.ink)
+            if (eyebrow != null) {
+                Text(
+                    text = if (design.isNeo) eyebrow.uppercase(java.util.Locale.ROOT) else eyebrow,
+                    style = design.type.micro,
+                    color = colors.accentText,
+                    modifier = Modifier.padding(bottom = design.spacing.micro),
+                )
+            }
+            Text(
+                text = if (design.isNeo) title.uppercase(java.util.Locale.ROOT) else title,
+                style = design.type.largeTitle,
+                color = colors.ink,
+            )
             if (subtitle != null) {
                 Text(
                     text = subtitle,
@@ -120,7 +133,10 @@ fun EelmooPrimaryButton(
             vertical = design.spacing.buttonVertical,
         ),
     ) {
-        Text(text = text, style = design.type.calloutMedium)
+        Text(
+            text = if (design.isNeo) text.uppercase(java.util.Locale.ROOT) else text,
+            style = design.type.calloutMedium,
+        )
     }
 }
 
@@ -149,7 +165,7 @@ fun EelmooSecondaryButton(
         },
         colors = ButtonDefaults.buttonColors(
             containerColor = colors.elevated,
-            contentColor = if (design.isNeo) colors.ink else colors.accent,
+            contentColor = if (design.isNeo) colors.ink else colors.accentText,
             disabledContainerColor = colors.elevated,
             disabledContentColor = colors.muted,
         ),
@@ -158,7 +174,10 @@ fun EelmooSecondaryButton(
             vertical = design.spacing.buttonVertical,
         ),
     ) {
-        Text(text = text, style = design.type.calloutMedium)
+        Text(
+            text = if (design.isNeo) text.uppercase(java.util.Locale.ROOT) else text,
+            style = design.type.calloutMedium,
+        )
     }
 }
 
@@ -206,8 +225,8 @@ fun EelmooSwitchRow(
                 enabled = enabled,
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = colors.knob,
-                    checkedTrackColor = colors.accent,
-                    checkedBorderColor = colors.accent,
+                    checkedTrackColor = colors.accentFill,
+                    checkedBorderColor = colors.accentFill,
                     uncheckedThumbColor = colors.knob,
                     uncheckedTrackColor = colors.toggleOff,
                     uncheckedBorderColor = Color.Transparent,

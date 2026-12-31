@@ -142,6 +142,7 @@ fun SettingsScreen(
             EelmooPushedHeader(
                 title = stringResource(R.string.settings_title),
                 backContentDescription = stringResource(R.string.settings_back_desc),
+                eyebrow = stringResource(R.string.eyebrow_settings),
                 onBack = onBack,
             )
         }
@@ -386,7 +387,7 @@ fun SettingsScreen(
                         Text(
                             text = stringResource(R.string.settings_remember_credentials_saved),
                             style = design.type.subhead,
-                            color = colors.success,
+                            color = if (design.isNeo) colors.ink else colors.success,
                         )
                     }
                     Spacer(Modifier.height(design.spacing.tight))

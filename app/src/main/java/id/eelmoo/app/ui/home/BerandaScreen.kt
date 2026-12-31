@@ -119,6 +119,7 @@ fun BerandaScreen(
             item(key = "header", contentType = "header") {
                 EelmooLargeTitle(
                     title = stringResource(R.string.beranda_title),
+                    eyebrow = stringResource(R.string.eyebrow_beranda),
                     subtitle = dateLabel,
                     trailing = {
                         Row(
@@ -128,7 +129,7 @@ fun BerandaScreen(
                             EelmooIconButton(
                                 icon = EelmooIcon.SETTINGS,
                                 contentDescription = stringResource(R.string.beranda_settings_desc),
-                                tint = if (design.isNeo) colors.ink else colors.accent,
+                                tint = if (design.isNeo) colors.ink else colors.accentText,
                                 onClick = onOpenSettings,
                             )
                             ProfileAvatarButton(
@@ -173,7 +174,7 @@ fun BerandaScreen(
                         Text(
                             text = next.timeLabel,
                             style = design.type.bigTime,
-                            color = if (design.isNeo) colors.ink else colors.accent,
+                            color = if (design.isNeo) colors.ink else colors.accentText,
                         )
                         Spacer(Modifier.height(design.spacing.tight))
                         Text(

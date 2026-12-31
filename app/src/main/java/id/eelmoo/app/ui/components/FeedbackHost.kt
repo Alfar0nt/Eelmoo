@@ -73,7 +73,7 @@ fun FeedbackHost(
             },
             containerColor = colors.elevated,
             contentColor = colors.ink,
-            actionColor = if (activeTone == FeedbackTone.ERROR) colors.errorInk else colors.accentInk,
+            actionColor = if (activeTone == FeedbackTone.ERROR) colors.errorInk else colors.accentText,
             dismissActionContentColor = colors.muted,
         )
     }

@@ -30,8 +30,6 @@ import id.eelmoo.app.ui.components.EelmooSegmentedControl
 import id.eelmoo.app.ui.components.EmptyState
 import id.eelmoo.app.ui.components.StatusPill
 import id.eelmoo.app.ui.components.StatusTone
-import id.eelmoo.app.ui.theme.EelmooSpacing
-import id.eelmoo.app.ui.theme.EelmooType
 import id.eelmoo.app.ui.theme.LocalEelmooDesign
 import id.eelmoo.app.ui.theme.eelmooScreenPadding
 
@@ -65,11 +63,12 @@ fun AcademicHistoryScreen(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = eelmooScreenPadding(),
-        verticalArrangement = Arrangement.spacedBy(EelmooSpacing.contentGap),
+        verticalArrangement = Arrangement.spacedBy(design.spacing.contentGap),
     ) {
         item(key = "header") {
             EelmooPushedHeader(
                 title = stringResource(R.string.akademik_history_title),
+                eyebrow = stringResource(R.string.eyebrow_history),
                 backContentDescription = stringResource(R.string.akademik_history_back_desc),
                 onBack = onBack,
             )
@@ -78,7 +77,7 @@ fun AcademicHistoryScreen(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(EelmooSpacing.tight),
+                horizontalArrangement = Arrangement.spacedBy(design.spacing.tight),
             ) {
                 StatusPill(
                     text = stringResource(R.string.akademik_history_readonly),
@@ -86,7 +85,7 @@ fun AcademicHistoryScreen(
                 )
                 Text(
                     text = stringResource(R.string.akademik_history_readonly_hint),
-                    style = EelmooType.subhead,
+                    style = design.type.subhead,
                     color = colors.muted,
                     modifier = Modifier.weight(1f),
                 )
@@ -158,7 +157,7 @@ internal fun AcademicSummaryCards(
     EelmooCard(modifier = modifier) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(EelmooSpacing.tight),
+            horizontalArrangement = Arrangement.spacedBy(design.spacing.tight),
         ) {
             SummaryMetric(
                 label = stringResource(R.string.akademik_summary_ipk),
@@ -178,9 +177,9 @@ internal fun AcademicSummaryCards(
         }
         Text(
             text = stringResource(R.string.akademik_history_readonly_hint),
-            style = EelmooType.subhead,
+            style = design.type.subhead,
             color = colors.muted,
-            modifier = Modifier.padding(top = EelmooSpacing.tight),
+            modifier = Modifier.padding(top = design.spacing.tight),
         )
     }
 }
@@ -195,14 +194,14 @@ private fun SummaryMetric(
     Column(modifier = modifier) {
         Text(
             text = label,
-            style = EelmooType.subhead,
+            style = design.type.subhead,
             color = colors.muted,
         )
         Text(
             text = value ?: "—",
-            style = EelmooType.headline,
+            style = design.type.headline,
             color = colors.ink,
-            modifier = Modifier.padding(top = EelmooSpacing.hairline),
+            modifier = Modifier.padding(top = design.spacing.hairline),
         )
     }
 }
@@ -225,24 +224,24 @@ private fun KhsCard(semester: KhsSemesterUi) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(EelmooSpacing.row),
+            horizontalArrangement = Arrangement.spacedBy(design.spacing.row),
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.akademik_history_semester, semester.semester),
-                    style = EelmooType.headline,
+                    style = design.type.headline,
                     color = colors.ink,
                 )
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     text = stringResource(R.string.akademik_history_ips, semester.ips ?: "—"),
-                    style = EelmooType.calloutMedium,
-                    color = colors.accentInk,
+                    style = design.type.calloutMedium,
+                    color = colors.accentText,
                 )
                 Text(
                     text = stringResource(R.string.akademik_history_sks, semester.totalSks),
-                    style = EelmooType.subhead,
+                    style = design.type.subhead,
                     color = colors.muted,
                 )
             }
@@ -251,19 +250,19 @@ private fun KhsCard(semester: KhsSemesterUi) {
             if (index > 0) {
                 HorizontalDivider(
                     color = colors.separator,
-                    modifier = Modifier.padding(vertical = EelmooSpacing.tight),
+                    modifier = Modifier.padding(vertical = design.spacing.tight),
                 )
             }
             Row(
-                modifier = Modifier.fillMaxWidth().padding(top = EelmooSpacing.tight),
+                modifier = Modifier.fillMaxWidth().padding(top = design.spacing.tight),
                 verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.spacedBy(EelmooSpacing.row),
+                horizontalArrangement = Arrangement.spacedBy(design.spacing.row),
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(text = row.courseName, style = EelmooType.bodyMedium, color = colors.ink)
+                    Text(text = row.courseName, style = design.type.bodyMedium, color = colors.ink)
                     Text(
                         text = row.code ?: "—",
-                        style = EelmooType.subhead,
+                        style = design.type.subhead,
                         color = colors.muted,
                     )
                 }
@@ -271,9 +270,9 @@ private fun KhsCard(semester: KhsSemesterUi) {
                     StatusPill(text = row.grade ?: "—", tone = StatusTone.ACCENT)
                     Text(
                         text = stringResource(R.string.akademik_history_sks, row.sks ?: "—"),
-                        style = EelmooType.subhead,
+                        style = design.type.subhead,
                         color = colors.muted,
-                        modifier = Modifier.padding(top = EelmooSpacing.micro),
+                        modifier = Modifier.padding(top = design.spacing.micro),
                     )
                 }
             }
@@ -285,25 +284,25 @@ private fun KhsCard(semester: KhsSemesterUi) {
 private fun TranscriptCard(row: TranscriptRowUi) {
     val design = LocalEelmooDesign.current; val colors = design.colors
     EelmooCard {
-        Text(text = row.courseName, style = EelmooType.headline, color = colors.ink)
+        Text(text = row.courseName, style = design.type.headline, color = colors.ink)
         Text(
             text = stringResource(
                 R.string.akademik_history_code_semester,
                 row.code ?: "—",
                 row.semester,
             ),
-            style = EelmooType.subhead,
+            style = design.type.subhead,
             color = colors.muted,
-            modifier = Modifier.padding(top = EelmooSpacing.micro),
+            modifier = Modifier.padding(top = design.spacing.micro),
         )
-        Spacer(Modifier.height(EelmooSpacing.tight))
+        Spacer(Modifier.height(design.spacing.tight))
         Text(
             text = stringResource(
                 R.string.akademik_history_sks_grade,
                 row.sks ?: "—",
                 row.grade ?: "—",
             ),
-            style = EelmooType.callout,
+            style = design.type.callout,
             color = colors.ink,
         )
         Text(
@@ -312,16 +311,16 @@ private fun TranscriptCard(row: TranscriptRowUi) {
                 row.credit ?: "—",
                 row.weighted ?: "—",
             ),
-            style = EelmooType.callout,
+            style = design.type.callout,
             color = colors.muted,
-            modifier = Modifier.padding(top = EelmooSpacing.micro),
+            modifier = Modifier.padding(top = design.spacing.micro),
         )
         row.note?.let { note ->
             Text(
                 text = stringResource(R.string.akademik_history_note, note),
-                style = EelmooType.subhead,
+                style = design.type.subhead,
                 color = colors.muted,
-                modifier = Modifier.padding(top = EelmooSpacing.tight),
+                modifier = Modifier.padding(top = design.spacing.tight),
             )
         }
     }
@@ -331,25 +330,25 @@ private fun TranscriptCard(row: TranscriptRowUi) {
 private fun PresensiCard(row: PresensiRowUi) {
     val design = LocalEelmooDesign.current; val colors = design.colors
     EelmooCard {
-        Text(text = row.courseName, style = EelmooType.headline, color = colors.ink)
+        Text(text = row.courseName, style = design.type.headline, color = colors.ink)
         Text(
             text = stringResource(
                 R.string.akademik_history_presensi_code_sks,
                 row.code ?: "—",
                 row.sks ?: "—",
             ),
-            style = EelmooType.subhead,
+            style = design.type.subhead,
             color = colors.muted,
-            modifier = Modifier.padding(top = EelmooSpacing.micro),
+            modifier = Modifier.padding(top = design.spacing.micro),
         )
-        Spacer(Modifier.height(EelmooSpacing.tight))
+        Spacer(Modifier.height(design.spacing.tight))
         Text(
             text = stringResource(
                 R.string.akademik_history_presensi_detail,
                 row.className ?: "—",
                 row.attendance ?: "—",
             ),
-            style = EelmooType.calloutMedium,
+            style = design.type.calloutMedium,
             color = colors.ink,
         )
     }
