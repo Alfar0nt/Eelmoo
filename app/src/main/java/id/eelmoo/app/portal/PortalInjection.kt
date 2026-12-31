@@ -12,22 +12,44 @@ object PortalInjection {
     fun readAsset(context: Context, assetPath: String): String =
         context.assets.open(assetPath).bufferedReader(Charsets.UTF_8).use { it.readText() }
 
-    fun themeScript(css: String, rootClass: String? = null): String = """
-        |(function () {
-        |  var style = document.getElementById('$STYLE_ID');
-        |  if (!style) {
-        |    style = document.createElement('style');
-        |    style.id = '$STYLE_ID';
-        |    (document.head || document.documentElement).appendChild(style);
-        |  }
-        |  style.textContent = ${jsString(css)};
-        |  var root = document.documentElement;
-        |  if (root) {
-        |    root.classList.remove('eelmoo-siamik-login');
-        |    ${rootClass?.let { "root.classList.add(${jsString(it)});" } ?: ""}
-        |  }
-        |})();
-    """.trimMargin()
+    /**
+     * Injects (or replaces) the Eelmoo theme style and root classes. All previously
+     * added `eelmoo-*` classes are removed first so page redirects and theme changes
+     * never accumulate stale classes.
+     */
+    fun themeScript(
+        css: String,
+        rootClass: String? = null,
+        styleClass: String? = null,
+        modeClass: String? = null,
+    ): String {
+        val classes = listOfNotNull(rootClass, styleClass, modeClass)
+            .filter { it.isNotBlank() }
+            .joinToString(",")
+        return """
+            |(function () {
+            |  var style = document.getElementById('$STYLE_ID');
+            |  if (!style) {
+            |    style = document.createElement('style');
+            |    style.id = '$STYLE_ID';
+            |    (document.head || document.documentElement).appendChild(style);
+            |  }
+            |  style.textContent = ${jsString(css)};
+            |  var root = document.documentElement;
+            |  if (root) {
+            |    Array.prototype.slice.call(root.classList).forEach(function (name) {
+            |      if (name.indexOf('eelmoo-') === 0) root.classList.remove(name);
+            |    });
+            |    var classes = ${jsString(classes)};
+            |    if (classes.length) {
+            |      classes.split(',').forEach(function (name) {
+            |        if (name) root.classList.add(name);
+            |      });
+            |    }
+            |  }
+            |})();
+        """.trimMargin()
+    }
 
     private fun jsString(value: String): String = buildString {
         append('"')

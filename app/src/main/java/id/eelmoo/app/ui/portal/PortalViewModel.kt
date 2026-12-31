@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import id.eelmoo.app.AppContainer
+import id.eelmoo.app.core.debug.DebugLog
 import id.eelmoo.app.data.krs.LecturerExtractor
 import id.eelmoo.app.data.prefs.SecureCredentialStore
 import id.eelmoo.app.data.prefs.SettingsRepository
@@ -101,6 +102,7 @@ class PortalViewModel(
     }
 
     fun selectTab(tab: PortalTab) {
+        DebugLog.record("PORTAL", "tab selected=${tab.name}")
         val url = if (tab == PortalTab.ILMU2) {
             PortalUrls.ILMU2_HOME
         } else {
@@ -120,6 +122,7 @@ class PortalViewModel(
     }
 
     fun syncIlmu2() {
+        DebugLog.record("ILMU2", "sync start")
         _uiState.update {
             it.copy(
                 tab = PortalTab.ILMU2,
@@ -132,6 +135,7 @@ class PortalViewModel(
     }
 
     fun openIlmu2() {
+        DebugLog.record("ILMU2", "open")
         _uiState.update {
             it.copy(
                 tab = PortalTab.ILMU2,
@@ -150,6 +154,7 @@ class PortalViewModel(
     fun requestProfile() = selectRequest(PortalRequest.PROFILE)
 
     private fun selectRequest(request: PortalRequest) {
+        DebugLog.record("PORTAL", "request=${request.name}")
         val isSiamikSync = request == PortalRequest.KRS ||
             request == PortalRequest.PROFILE ||
             request == PortalRequest.SYNC_SIAMIK
@@ -174,6 +179,7 @@ class PortalViewModel(
     }
 
     fun refresh() {
+        DebugLog.record("PORTAL", "page refresh")
         _uiState.update { it.copy(reloadSignal = it.reloadSignal + 1, error = null) }
     }
 
@@ -291,6 +297,7 @@ class PortalViewModel(
     }
 
     fun onWebError(message: String) {
+        DebugLog.record("PORTAL", "web error=${message.take(120)}")
         _uiState.update { it.copy(error = message, isSyncing = false) }
     }
 
@@ -316,10 +323,12 @@ class PortalViewModel(
                     PayloadType.SIAMIK_AUTH_REQUIRED -> handleSiamikAuthRequired()
                     PayloadType.SYNC_ERROR -> {
                         val error = json.decodeFromString<SyncErrorPayload>(payload.json)
+                        DebugLog.record("PORTAL", "sync error")
                         _uiState.update { it.copy(error = error.message, isSyncing = false) }
                     }
                 }
             }.onFailure {
+                DebugLog.record("PORTAL", "payload error type=${payload.type.name}")
                 _uiState.update { it.copy(error = "Portal gagal memproses data.", isSyncing = false) }
             }
         }
@@ -338,6 +347,7 @@ class PortalViewModel(
                 )
             }
             ilmu2SyncRepository.applyCourses(semester.id, mapped)
+            DebugLog.record("ILMU2", "courses synced count=${mapped.size}")
             _uiState.update {
                 it.copy(
                     ilmu2State = if (mapped.isEmpty()) Ilmu2SyncState.EMPTY else Ilmu2SyncState.SYNCED,
@@ -350,6 +360,7 @@ class PortalViewModel(
     }
 
     private suspend fun handleIlmu2Empty() {
+        DebugLog.record("ILMU2", "state=empty")
         syncMutex.withLock {
             val semester = semesterRepository.getActive()
                 ?: semesterRepository.ensureInitial(nowProvider())
@@ -366,6 +377,7 @@ class PortalViewModel(
     }
 
     private fun handleIlmu2AuthRequired() {
+        DebugLog.record("ILMU2", "state=auth_required")
         _uiState.update {
             it.copy(
                 ilmu2State = Ilmu2SyncState.AUTH_REQUIRED,
@@ -379,6 +391,7 @@ class PortalViewModel(
             val deadlines = json.decodeFromString<Ilmu2DeadlinesPayload>(payload.json).deadlines
             val semester = semesterRepository.getActive()
                 ?: semesterRepository.ensureInitial(nowProvider())
+            DebugLog.record("ILMU2", "deadlines synced count=${deadlines.size}")
             ilmu2SyncRepository.applyDeadlines(
                 semester.id,
                 deadlines.map {
@@ -400,6 +413,7 @@ class PortalViewModel(
 
     private suspend fun handleKrs(payload: PortalPayload) {
         val rows = json.decodeFromString<SiamikKrsPayload>(payload.json).rows
+        DebugLog.record("SIAMIK", "krs synced rows=${rows.size}")
         krsDraftStore.set(
             KrsImportDraft(
                 rows = rows.map {
@@ -424,6 +438,7 @@ class PortalViewModel(
 
     private suspend fun handleProfile(payload: PortalPayload) {
         val profile = json.decodeFromString<SiamikProfilePayloadDto>(payload.json)
+        DebugLog.record("SIAMIK", "profile synced")
         profileDraftStore.set(
             SiamikProfilePayload(
                 nama = profile.nama,
@@ -440,6 +455,7 @@ class PortalViewModel(
     }
 
     private suspend fun handleSiamikSync(payload: PortalPayload) {
+        DebugLog.record("SIAMIK", "sync start")
         Feedback.bus.success("Sinkronisasi SIAMIK berhasil")
         syncMutex.withLock {
             val sync = json.decodeFromString<SiamikSyncPayload>(payload.json)
@@ -514,6 +530,10 @@ class PortalViewModel(
                 presensiCount = presensiCount,
                 transcriptCount = transcriptCount,
             )
+            DebugLog.record(
+                "SIAMIK",
+                "sync result profile=$hasProfile krs=$krsCount presensi=$presensiCount transkrip=$transcriptCount",
+            )
             val request = _uiState.value.request
             val shortcutFulfilled = when (request) {
                 PortalRequest.KRS -> krsCount > 0
@@ -535,6 +555,7 @@ class PortalViewModel(
     }
 
     private fun handleSiamikAuthRequired() {
+        DebugLog.record("SIAMIK", "auth_required")
         _uiState.update {
             it.copy(
                 error = SIAMIK_AUTH_MESSAGE,

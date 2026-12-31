@@ -90,18 +90,22 @@ class SettingsViewModel(
     )
 
     fun setVisualStyle(style: VisualStyle) {
+        DebugLog.record("SETTINGS", "visual style=${style.name}")
         viewModelScope.launch { settingsRepository.setVisualStyle(style) }
     }
 
     fun setDeveloperMode(enabled: Boolean) {
+        DebugLog.record("SETTINGS", "developer mode=$enabled")
         viewModelScope.launch { settingsRepository.setDeveloperMode(enabled) }
     }
 
     fun setThemeMode(mode: ThemeMode) {
+        DebugLog.record("SETTINGS", "theme mode=${mode.name}")
         viewModelScope.launch { settingsRepository.setThemeMode(mode) }
     }
 
     fun setDynamicColor(enabled: Boolean) {
+        DebugLog.record("SETTINGS", "dynamic color=$enabled")
         viewModelScope.launch { settingsRepository.setDynamicColor(enabled) }
     }
 

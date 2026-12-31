@@ -16,6 +16,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -29,11 +30,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
+import id.eelmoo.app.core.debug.DebugLog
+import id.eelmoo.app.domain.model.VisualStyle
 import id.eelmoo.app.portal.PortalBridge
 import id.eelmoo.app.portal.PortalInjection
 import id.eelmoo.app.portal.PortalOriginGuard
 import id.eelmoo.app.portal.PortalPayload
 import id.eelmoo.app.portal.PortalTab
+import id.eelmoo.app.ui.components.EelmooWebViewSkeleton
+import id.eelmoo.app.ui.theme.EelmooDesignTokens
+import id.eelmoo.app.ui.theme.LocalEelmooDesign
+import id.eelmoo.app.ui.theme.PortalThemeTokens
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.Dispatchers
@@ -57,6 +64,9 @@ fun PortalWebView(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val design = LocalEelmooDesign.current
+    val currentDesign = rememberUpdatedState(design)
+    var pageLoading by remember { mutableStateOf(true) }
     val currentTab = rememberUpdatedState(tab)
     val currentRequest = rememberUpdatedState(request)
     val currentRequestToken = rememberUpdatedState(requestToken)
@@ -164,15 +174,19 @@ fun PortalWebView(
 
             override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
                 generation.incrementAndGet()
+                pageLoading = true
                 bridge.clearInjection()
                 currentOnPageVisited.value(url)
+                DebugLog.record("PORTAL", "page-start url=${url.orEmpty()}")
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 val page = view ?: return
                 val gen = generation.get()
-                val currentUrl = page.url ?: url
+                val currentUrl = page.url ?: url ?: return
+                pageLoading = false
                 currentOnPageVisited.value(currentUrl)
+                DebugLog.record("PORTAL", "page-finish url=${currentUrl.orEmpty()}")
                 if (gen <= 0 || failedGeneration.get() == gen) return
                 if (!PortalOriginGuard.isAllowed(currentUrl)) return
                 if (
@@ -197,12 +211,16 @@ fun PortalWebView(
                 val isSiamik = PortalOriginGuard.isSiamik(currentUrl)
                 val theme = if (isIlmu2) ilmu2Theme else if (isSiamik) siamikTheme else null
                 if (theme != null) {
-                    val rootClass = if (isSiamik && PortalOriginGuard.isSiamikLogin(currentUrl)) {
-                        "eelmoo-siamik-login"
-                    } else {
-                        null
-                    }
-                    page.evaluateJavascript(PortalInjection.themeScript(theme, rootClass), null)
+                    applyPortalTheme(
+                        page = page,
+                        url = currentUrl,
+                        design = currentDesign.value,
+                        themeCss = theme,
+                    )
+                    DebugLog.record(
+                        "PORTAL",
+                        "theme applied tab=${currentTab.value.name} style=${currentDesign.value.style.name} dark=${currentDesign.value.isDark}",
+                    )
                 }
                 if (isIlmu2) {
                     page.evaluateJavascript(ilmu2Extract, null)
@@ -216,6 +234,7 @@ fun PortalWebView(
                                 if (generation.get() == gen && page.url == currentUrl) {
                                     bridge.prepareInjection(gen)
                                     page.evaluateJavascript(script, null)
+                                    DebugLog.record("PORTAL", "autofill applied=true")
                                 }
                             }
                         }
@@ -239,6 +258,11 @@ fun PortalWebView(
             ) {
                 if (request?.isForMainFrame == true) {
                     failedGeneration.set(generation.get())
+                    pageLoading = false
+                    DebugLog.record(
+                        "PORTAL",
+                        "http-error status=${errorResponse?.statusCode ?: 0} url=${request.url}",
+                    )
                     currentOnWebError.value("Halaman gagal dimuat (HTTP ${errorResponse?.statusCode ?: 0}).")
                 }
             }
@@ -250,6 +274,8 @@ fun PortalWebView(
             ) {
                 if (request?.isForMainFrame == true) {
                     failedGeneration.set(generation.get())
+                    pageLoading = false
+                    DebugLog.record("PORTAL", "load-error url=${request.url}")
                     currentOnWebError.value("Halaman gagal dimuat.")
                 }
             }
@@ -270,10 +296,37 @@ fun PortalWebView(
         if (reloadSignal > 0) webView.reload()
     }
 
-    AndroidView(
-        factory = { webView },
-        modifier = modifier.fillMaxSize(),
-    )
+    LaunchedEffect(design) {
+        if (!configured) return@LaunchedEffect
+        val currentUrl = webView.url ?: return@LaunchedEffect
+        if (!PortalOriginGuard.isAllowed(currentUrl)) return@LaunchedEffect
+        val theme = when {
+            PortalOriginGuard.isIlmu2(currentUrl) -> ilmu2Theme
+            PortalOriginGuard.isSiamik(currentUrl) -> siamikTheme
+            else -> null
+        } ?: return@LaunchedEffect
+        applyPortalTheme(
+            page = webView,
+            url = currentUrl,
+            design = design,
+            themeCss = theme,
+        )
+        DebugLog.record(
+            "PORTAL",
+            "theme changed style=${design.style.name} dark=${design.isDark}",
+        )
+    }
+
+    Box(modifier = modifier) {
+        AndroidView(
+            factory = { webView },
+            modifier = Modifier.fillMaxSize(),
+        )
+        EelmooWebViewSkeleton(
+            visible = pageLoading,
+            modifier = Modifier.matchParentSize(),
+        )
+    }
 
     DisposableEffect(webView) {
         onDispose {
@@ -283,6 +336,36 @@ fun PortalWebView(
         }
     }
 }
+
+private fun applyPortalTheme(
+    page: WebView,
+    url: String,
+    design: EelmooDesignTokens,
+    themeCss: String,
+) {
+    val isIlmu2 = PortalOriginGuard.isIlmu2(url)
+    val isSiamik = PortalOriginGuard.isSiamik(url)
+    val rootClass = when {
+        isSiamik && PortalOriginGuard.isSiamikLogin(url) -> "eelmoo-siamik-login"
+        isSiamik -> "eelmoo-siamik"
+        isIlmu2 && isIlmu2Login(url) -> "eelmoo-ilmu2-login"
+        else -> "eelmoo-ilmu2"
+    }
+    val styleClass = if (design.style == VisualStyle.NEO_BRUTALISM) {
+        "eelmoo-neo-brutalism"
+    } else {
+        "eelmoo-apple-like"
+    }
+    val modeClass = if (design.isDark) "eelmoo-dark" else "eelmoo-light"
+    val css = themeCss + "\n" + PortalThemeTokens.toCssVariables(design)
+    page.evaluateJavascript(
+        PortalInjection.themeScript(css, rootClass, styleClass, modeClass),
+        null,
+    )
+}
+
+private fun isIlmu2Login(url: String): Boolean =
+    url.contains("/login/index.php") || url.contains("/login/")
 
 private fun openExternal(context: android.content.Context, url: String) {
     runCatching {

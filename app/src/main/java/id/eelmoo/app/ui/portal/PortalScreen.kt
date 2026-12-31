@@ -336,6 +336,20 @@ fun PortalScreen(
                 Text(text = label, style = EelmooType.subhead, color = colors.muted)
             }
         }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = EelmooSpacing.screen, vertical = EelmooSpacing.micro)
+                .background(colors.segmentBg, MaterialTheme.shapes.small)
+                .padding(horizontal = EelmooSpacing.tight, vertical = EelmooSpacing.micro),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.portal_webview_safe),
+                style = EelmooType.micro,
+                color = colors.muted,
+            )
+        }
         Spacer(Modifier.height(EelmooSpacing.tight))
         PortalWebView(
             url = state.startUrl,

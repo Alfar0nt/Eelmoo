@@ -1,5 +1,6 @@
 package id.eelmoo.app.data.repository
 
+import id.eelmoo.app.core.debug.DebugLog
 import id.eelmoo.app.core.notifications.AnnouncementNotifier
 import id.eelmoo.app.data.dao.RoadmapDao
 import id.eelmoo.app.data.entity.AnnouncementEntity
@@ -25,7 +26,9 @@ class RemoteSyncRepository(
     private val updateRepository: UpdateRepository,
 ) {
     suspend fun refresh(now: Long = System.currentTimeMillis()): RemoteSyncResult {
+        DebugLog.record("REMOTE", "fetch start")
         val updates = runCatching { client.fetchUpdates() }.getOrNull()
+        DebugLog.record("REMOTE", "updates result=${updates != null}")
         val updateCheck = if (updates != null) {
             runCatching {
                 updateRepository.save(updates)
@@ -72,6 +75,10 @@ class RemoteSyncRepository(
             dto.prodi_list.size
         }.getOrDefault(0)
 
+        DebugLog.record(
+            "REMOTE",
+            "fetch result announcements=${freshAnnouncements.size} roadmap=$roadmapCount",
+        )
         return RemoteSyncResult(
             updates = updateCheck,
             newAnnouncements = freshAnnouncements,

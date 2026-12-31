@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -40,6 +39,8 @@ import id.eelmoo.app.ui.components.EelmooIcon
 import id.eelmoo.app.ui.components.EelmooIconButton
 import id.eelmoo.app.ui.components.EelmooPrimaryButton
 import id.eelmoo.app.ui.components.EelmooSecondaryButton
+import id.eelmoo.app.ui.components.EelmooSkeleton
+import id.eelmoo.app.ui.components.EelmooSkeletonList
 import id.eelmoo.app.ui.components.EmptyState
 import id.eelmoo.app.ui.schedule.ScheduleDayPicker
 import id.eelmoo.app.ui.schedule.ScheduleTimeButton
@@ -139,19 +140,16 @@ fun KrsImportScreen(
         }
         if (state.isLoading) {
             item(key = "loading", contentType = "loading") {
-                EelmooCard {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(EelmooSpacing.row),
-                    ) {
-                        CircularProgressIndicator(color = colors.accent)
-                        Text(
-                            text = stringResource(R.string.krs_loading),
-                            style = EelmooType.calloutMedium,
-                            color = colors.ink,
-                        )
-                    }
+                EelmooSkeletonList(
+                    modifier = Modifier.fillMaxWidth(),
+                    label = stringResource(R.string.krs_loading),
+                    itemCount = 3,
+                ) { index ->
+                    EelmooSkeleton(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(if (index == 0) 64.dp else 48.dp),
+                    )
                 }
             }
         }
