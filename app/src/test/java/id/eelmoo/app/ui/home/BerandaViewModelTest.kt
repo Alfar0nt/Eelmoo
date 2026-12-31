@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -43,6 +44,15 @@ class BerandaViewModelTest {
         isActive = true,
         createdAt = 0,
     )
+
+    @Test
+    fun loadingCompletesAfterLocalEmission() = runTest(mainDispatcher.testDispatcher) {
+        val vm = viewModel()
+        advanceUntilIdle()
+
+        assertFalse(vm.uiState.value.loading.isInitialLoading)
+        assertTrue(vm.uiState.value.loading.hasCachedContent)
+    }
 
     @Test
     fun offlineBannerStateIsTrueWhenConnectivityOffline() = runTest(mainDispatcher.testDispatcher) {

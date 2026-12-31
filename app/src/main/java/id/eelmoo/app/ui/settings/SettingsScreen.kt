@@ -37,6 +37,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import id.eelmoo.app.AppContainer
+import id.eelmoo.app.BuildConfig
 import id.eelmoo.app.R
 import id.eelmoo.app.domain.model.ThemeMode
 import id.eelmoo.app.domain.model.VisualStyle
@@ -44,9 +45,13 @@ import id.eelmoo.app.ui.components.EelmooCard
 import id.eelmoo.app.ui.components.EelmooPrimaryButton
 import id.eelmoo.app.ui.components.EelmooPushedHeader
 import id.eelmoo.app.ui.components.EelmooSegmentedControl
+import id.eelmoo.app.ui.components.EelmooSecondaryButton
+import id.eelmoo.app.ui.components.EelmooSkeleton
+import id.eelmoo.app.ui.components.EelmooSkeletonList
 import id.eelmoo.app.ui.components.EelmooSwitchRow
 import id.eelmoo.app.ui.components.EelmooTextButton
 import id.eelmoo.app.ui.components.SectionHeader
+import id.eelmoo.app.ui.components.rememberSkeletonVisible
 import id.eelmoo.app.ui.portal.ConsentDialog
 import id.eelmoo.app.ui.theme.LocalEelmooDesign
 import kotlin.math.roundToInt
@@ -55,6 +60,7 @@ import kotlin.math.roundToInt
 fun SettingsRoute(
     container: AppContainer,
     onBack: () -> Unit,
+    onOpenDebugLog: () -> Unit = {},
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.factory(container)),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -62,6 +68,9 @@ fun SettingsRoute(
         state = state,
         onBack = onBack,
         onStyleChange = viewModel::setVisualStyle,
+        onDeveloperModeChange = viewModel::setDeveloperMode,
+        onOpenDebugLog = onOpenDebugLog,
+        onClearDebugLog = viewModel::clearDebugLog,
         onThemeChange = viewModel::setThemeMode,
         onDynamicColorChange = viewModel::setDynamicColor,
         onOffsetDraftChange = viewModel::setReminderOffsetDraft,
@@ -77,6 +86,9 @@ fun SettingsScreen(
     state: SettingsUiState,
     onBack: () -> Unit,
     onStyleChange: (VisualStyle) -> Unit,
+    onDeveloperModeChange: (Boolean) -> Unit,
+    onOpenDebugLog: () -> Unit,
+    onClearDebugLog: () -> Unit,
     onThemeChange: (ThemeMode) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
     onOffsetDraftChange: (Int) -> Unit,
@@ -87,6 +99,21 @@ fun SettingsScreen(
 ) {
     val design = LocalEelmooDesign.current
     val colors = design.colors
+    val showSkeleton = rememberSkeletonVisible(state.loading)
+    if (showSkeleton) {
+        EelmooSkeletonList(
+            modifier = Modifier.fillMaxSize().padding(design.screenPadding()),
+            label = stringResource(R.string.loading_skeleton),
+            itemCount = 4,
+        ) { index ->
+            EelmooSkeleton(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(if (index == 0) 56.dp else 78.dp),
+            )
+        }
+        return
+    }
     val context = LocalContext.current
     val offsetDescription = stringResource(R.string.settings_class_reminder)
     var showConsent by rememberSaveable { mutableStateOf(false) }
@@ -173,6 +200,74 @@ fun SettingsScreen(
                         onCheckedChange = onDynamicColorChange,
                         enabled = dynamicAvailable,
                     )
+                }
+            }
+        }
+
+        item(key = "developer", contentType = "section") {
+            Column(verticalArrangement = Arrangement.spacedBy(design.spacing.tight)) {
+                SectionHeader(title = stringResource(R.string.settings_section_developer))
+                EelmooCard {
+                    EelmooSwitchRow(
+                        title = stringResource(R.string.settings_developer_mode),
+                        hint = stringResource(R.string.settings_developer_mode_hint),
+                        checked = state.developerMode,
+                        onCheckedChange = onDeveloperModeChange,
+                    )
+                    if (state.developerMode) {
+                        val styleLabel = stringResource(
+                            if (state.visualStyle == VisualStyle.NEO_BRUTALISM) {
+                                R.string.settings_style_neo
+                            } else {
+                                R.string.settings_style_apple
+                            },
+                        )
+                        val modeLabel = stringResource(
+                            when (state.themeMode) {
+                                ThemeMode.DARK -> R.string.settings_theme_dark
+                                ThemeMode.LIGHT -> R.string.settings_theme_light
+                                ThemeMode.SYSTEM -> R.string.settings_theme_system
+                            },
+                        )
+                        val deviceLabel = "${Build.MANUFACTURER} ${Build.MODEL}".trim()
+                        Spacer(Modifier.height(design.spacing.tight))
+                        Text(
+                            text = stringResource(R.string.settings_developer_version, BuildConfig.VERSION_NAME),
+                            style = design.type.subhead,
+                            color = colors.muted,
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_developer_sdk, Build.VERSION.SDK_INT),
+                            style = design.type.subhead,
+                            color = colors.muted,
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_developer_device, deviceLabel),
+                            style = design.type.subhead,
+                            color = colors.muted,
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.settings_developer_style,
+                                styleLabel,
+                                modeLabel,
+                            ),
+                            style = design.type.subhead,
+                            color = colors.muted,
+                        )
+                        Spacer(Modifier.height(design.spacing.tight))
+                        EelmooPrimaryButton(
+                            text = stringResource(R.string.settings_open_debug_log),
+                            onClick = onOpenDebugLog,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(Modifier.height(design.spacing.tight))
+                        EelmooSecondaryButton(
+                            text = stringResource(R.string.settings_clear_debug_log),
+                            onClick = onClearDebugLog,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
             }
         }
