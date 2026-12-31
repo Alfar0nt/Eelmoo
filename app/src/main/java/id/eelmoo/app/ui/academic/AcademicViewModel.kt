@@ -12,6 +12,7 @@ import id.eelmoo.app.data.repository.CourseRepository
 import id.eelmoo.app.data.repository.DeadlineRepository
 import id.eelmoo.app.data.repository.ProfileRepository
 import id.eelmoo.app.data.repository.SemesterRepository
+import id.eelmoo.app.data.repository.SiamikAcademicRepository
 import id.eelmoo.app.domain.model.ScheduleItem
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -33,6 +34,7 @@ data class AcademicUiState(
     val archiveSchedule: List<ScheduleItem> = emptyList(),
     val archiveDeadlines: List<DeadlineEntity> = emptyList(),
     val selectedArchiveIsReadOnly: Boolean = false,
+    val siamikHistory: AcademicHistoryUiState = AcademicHistoryUiState(),
 ) {
     val profileSemesterNumber: Int? get() = activeSemester?.number
 }
@@ -43,6 +45,7 @@ class AcademicViewModel(
     private val semesterRepository: SemesterRepository,
     private val courseRepository: CourseRepository,
     private val deadlineRepository: DeadlineRepository,
+    private val siamikAcademicRepository: SiamikAcademicRepository? = null,
 ) : ViewModel() {
     private val selectedArchiveId = MutableStateFlow<Long?>(null)
 
@@ -70,7 +73,7 @@ class AcademicViewModel(
         }
     }
 
-    val uiState: StateFlow<AcademicUiState> = combine(
+    private val baseState: Flow<AcademicUiState> = combine(
         profileRepository.observeProfile(),
         semesterRepository.observeActive(),
         semesterRepository.observeArchived(),
@@ -88,6 +91,17 @@ class AcademicViewModel(
             archiveDeadlines = archive.deadlines,
             selectedArchiveIsReadOnly = archive.selected != null && !archive.selected.isActive,
         )
+    }
+
+    private val historyState: Flow<AcademicHistoryUiState> =
+        siamikAcademicRepository?.let { repository ->
+            combine(repository.observeTranscript(), repository.observePresensi()) { transcript, presensi ->
+                buildAcademicHistoryUiState(transcript, presensi)
+            }
+        } ?: flowOf(AcademicHistoryUiState())
+
+    val uiState: StateFlow<AcademicUiState> = combine(baseState, historyState) { base, history ->
+        base.copy(siamikHistory = history)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
@@ -113,6 +127,7 @@ class AcademicViewModel(
                 semesterRepository = container.semesterRepository,
                 courseRepository = container.courseRepository,
                 deadlineRepository = container.deadlineRepository,
+                siamikAcademicRepository = container.siamikAcademicRepository,
             ) as T
         }
     }
