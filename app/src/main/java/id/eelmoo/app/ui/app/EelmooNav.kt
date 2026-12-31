@@ -214,9 +214,12 @@ fun EelmooRoot(
     }
     LaunchedEffect(portalState.profileReady) {
         if (!portalState.profileReady) return@LaunchedEffect
+        val fromProfileShortcut = portalState.request == PortalRequest.PROFILE
         portalViewModel.consumeProfileReady()
         if (onPortalRoute) {
-            if (currentRoute == EelmooRoutes.PORTAL_REQUEST) {
+            if (fromProfileShortcut) {
+                navController.popBackStack()
+            } else if (currentRoute == EelmooRoutes.PORTAL_REQUEST) {
                 navController.navigate(EelmooRoutes.PROFILE) {
                     popUpTo(EelmooRoutes.PORTAL_REQUEST) { inclusive = true }
                 }
