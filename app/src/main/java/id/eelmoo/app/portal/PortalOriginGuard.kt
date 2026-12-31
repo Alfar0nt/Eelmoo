@@ -17,6 +17,8 @@ object PortalOriginGuard {
     private const val SIAMIK_HOST = "siamik.upnjatim.ac.id"
     private const val SSO_HOST = "sso.upnjatim.ac.id"
     private const val GOOGLE_HOST = "accounts.google.com"
+    private const val GOOGLE_ACCOUNTS_HOST_ID = "accounts.google.co.id"
+    private const val GOOGLE_YOUTUBE_HOST = "accounts.youtube.com"
     private const val SIAMIK_LOGIN_PATH = "/html/siamik/login2023.asp"
     const val SIAMIK_KRS_PATH = "/html/siamik/cetakKRS.asp"
     const val SIAMIK_PROFILE_PATH = "/html/siamik/main2.asp"
@@ -50,10 +52,14 @@ object PortalOriginGuard {
 
     fun isNavigationAllowed(url: String?, tab: PortalTab): Boolean {
         val uri = parse(url) ?: return false
-        if (!isSecure(uri)) return false
+        if (!isSecureForNavigation(uri)) return false
         val host = uri.host?.lowercase() ?: return false
         return when (tab) {
-            PortalTab.ILMU2 -> host == ILMU2_HOST || host == SSO_HOST || host == GOOGLE_HOST
+            PortalTab.ILMU2 -> host == ILMU2_HOST ||
+                host == SSO_HOST ||
+                host == GOOGLE_HOST ||
+                host == GOOGLE_ACCOUNTS_HOST_ID ||
+                host == GOOGLE_YOUTUBE_HOST
             PortalTab.SIAMIK -> host == SIAMIK_HOST
         }
     }
@@ -76,9 +82,11 @@ object PortalOriginGuard {
     }
 
     private fun isSecure(uri: URI): Boolean =
+        isSecureForNavigation(uri) && uri.fragment == null
+
+    private fun isSecureForNavigation(uri: URI): Boolean =
         uri.scheme?.equals("https", ignoreCase = true) == true &&
             uri.userInfo == null &&
-            uri.fragment == null &&
             (uri.port == -1 || uri.port == 443)
 
     private fun parse(url: String?): URI? {

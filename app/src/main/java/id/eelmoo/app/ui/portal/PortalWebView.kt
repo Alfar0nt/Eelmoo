@@ -160,6 +160,8 @@ fun PortalWebView(
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val target = request?.url?.toString() ?: return true
                 if (PortalOriginGuard.isNavigationAllowed(target, currentTab.value)) return false
+                pageLoading = false
+                DebugLog.record("PORTAL", "external nav=${target}")
                 openExternal(context, target)
                 return true
             }
@@ -168,6 +170,8 @@ fun PortalWebView(
             override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean {
                 val target = url ?: return true
                 if (PortalOriginGuard.isNavigationAllowed(target, currentTab.value)) return false
+                pageLoading = false
+                DebugLog.record("PORTAL", "external nav=${target}")
                 openExternal(context, target)
                 return true
             }

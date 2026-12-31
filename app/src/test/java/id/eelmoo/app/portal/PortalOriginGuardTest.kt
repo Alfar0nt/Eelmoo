@@ -55,6 +55,18 @@ class PortalOriginGuardTest {
                 PortalTab.ILMU2,
             ),
         )
+        assertTrue(
+            PortalOriginGuard.isNavigationAllowed(
+                "https://accounts.youtube.com/accounts/SetSID?ssdc=1&continue=https%3A%2F%2Faccounts.google.com%2F",
+                PortalTab.ILMU2,
+            ),
+        )
+        assertTrue(
+            PortalOriginGuard.isNavigationAllowed(
+                "https://accounts.google.com/o/oauth2/auth#fragment",
+                PortalTab.ILMU2,
+            ),
+        )
         assertFalse(
             PortalOriginGuard.isNavigationAllowed(
                 "https://sso.upnjatim.ac.id/cas/login",
