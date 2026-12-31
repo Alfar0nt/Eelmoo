@@ -1,6 +1,7 @@
 package id.eelmoo.app.ui.portal
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,6 +54,7 @@ import id.eelmoo.app.ui.theme.EelmooSize
 import id.eelmoo.app.ui.theme.EelmooSpacing
 import id.eelmoo.app.ui.theme.EelmooType
 import id.eelmoo.app.ui.theme.LocalEelmooDesign
+import id.eelmoo.app.ui.theme.eelmooHardShadow
 
 @Composable
 fun PortalRoute(
@@ -173,9 +175,9 @@ fun PortalScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = EelmooSpacing.screen, vertical = EelmooSpacing.tight),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = design.spacing.screen, vertical = design.spacing.tight),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(EelmooSpacing.micro),
+            horizontalArrangement = Arrangement.spacedBy(design.spacing.micro),
         ) {
             EelmooLargeTitle(
                 title = stringResource(R.string.portal_title),
@@ -184,14 +186,14 @@ fun PortalScreen(
                     EelmooIconButton(
                         icon = EelmooIcon.REFRESH,
                         contentDescription = stringResource(R.string.portal_refresh_desc),
-                        tint = colors.accent,
+                        tint = colors.accentInk,
                         onClick = onRefresh,
                     )
                     Box {
                         EelmooIconButton(
                             icon = EelmooIcon.SETTINGS,
                             contentDescription = stringResource(R.string.portal_menu_desc),
-                            tint = colors.accent,
+                            tint = colors.accentInk,
                             onClick = { menuExpanded = true },
                         )
                         DropdownMenu(
@@ -208,7 +210,7 @@ fun PortalScreen(
                                         } else {
                                             stringResource(R.string.portal_remember_credentials)
                                         },
-                                        style = EelmooType.callout,
+                                        style = design.type.callout,
                                         color = colors.ink,
                                     )
                                 },
@@ -221,7 +223,7 @@ fun PortalScreen(
                                 text = {
                                     Text(
                                         text = stringResource(R.string.settings_title),
-                                        style = EelmooType.callout,
+                                        style = design.type.callout,
                                         color = colors.ink,
                                     )
                                 },
@@ -240,8 +242,8 @@ fun PortalScreen(
             )
         }
         Column(
-            modifier = Modifier.padding(horizontal = EelmooSpacing.screen),
-            verticalArrangement = Arrangement.spacedBy(EelmooSpacing.buttonVertical),
+            modifier = Modifier.padding(horizontal = design.spacing.screen),
+            verticalArrangement = Arrangement.spacedBy(design.spacing.buttonVertical),
         ) {
             PortalTabs(selected = state.tab, onSelect = onSelectTab)
             if (state.tab == PortalTab.ILMU2) {
@@ -265,18 +267,18 @@ fun PortalScreen(
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(EelmooSpacing.tight),
+                        horizontalArrangement = Arrangement.spacedBy(design.spacing.tight),
                     ) {
                         Text(
                             text = error,
-                            style = EelmooType.calloutMedium,
+                            style = design.type.calloutMedium,
                             color = colors.error,
                             modifier = Modifier.weight(1f),
                         )
                         TextButton(onClick = onDismissError, shape = MaterialTheme.shapes.small) {
                             Text(
                                 text = stringResource(R.string.common_close),
-                                style = EelmooType.subheadMedium,
+                                style = design.type.subheadMedium,
                                 color = colors.muted,
                             )
                         }
@@ -287,7 +289,7 @@ fun PortalScreen(
                 EelmooCard {
                     Text(
                         text = stringResource(R.string.portal_ilmu2_auth_required),
-                        style = EelmooType.calloutMedium,
+                        style = design.type.calloutMedium,
                         color = colors.ink,
                     )
                     Row(
@@ -297,8 +299,8 @@ fun PortalScreen(
                         TextButton(onClick = onOpenIlmu2, shape = MaterialTheme.shapes.small) {
                             Text(
                                 text = stringResource(R.string.portal_open_ilmu2),
-                                style = EelmooType.subheadMedium,
-                                color = colors.accent,
+                                style = design.type.subheadMedium,
+                                color = if (design.isNeo) colors.ink else colors.accentInk,
                             )
                         }
                     }
@@ -308,7 +310,7 @@ fun PortalScreen(
                 EelmooCard {
                     Text(
                         text = stringResource(R.string.portal_ilmu2_empty),
-                        style = EelmooType.calloutMedium,
+                        style = design.type.calloutMedium,
                         color = colors.ink,
                     )
                     Row(
@@ -318,39 +320,39 @@ fun PortalScreen(
                         TextButton(onClick = onOpenIlmu2, shape = MaterialTheme.shapes.small) {
                             Text(
                                 text = stringResource(R.string.portal_open_ilmu2),
-                                style = EelmooType.subheadMedium,
+                                style = design.type.subheadMedium,
                                 color = colors.muted,
                             )
                         }
                         TextButton(onClick = onSyncIlmu2, shape = MaterialTheme.shapes.small) {
                             Text(
                                 text = stringResource(R.string.portal_reload_ilmu2),
-                                style = EelmooType.subheadMedium,
-                                color = colors.accent,
+                                style = design.type.subheadMedium,
+                                color = if (design.isNeo) colors.ink else colors.accentInk,
                             )
                         }
                     }
                 }
             }
             state.lastSyncLabel?.let { label ->
-                Text(text = label, style = EelmooType.subhead, color = colors.muted)
+                Text(text = label, style = design.type.subhead, color = colors.muted)
             }
         }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = EelmooSpacing.screen, vertical = EelmooSpacing.micro)
+                .padding(horizontal = design.spacing.screen, vertical = design.spacing.micro)
                 .background(colors.segmentBg, MaterialTheme.shapes.small)
-                .padding(horizontal = EelmooSpacing.tight, vertical = EelmooSpacing.micro),
+                .padding(horizontal = design.spacing.tight, vertical = design.spacing.micro),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = stringResource(R.string.portal_webview_safe),
-                style = EelmooType.micro,
+                style = design.type.micro,
                 color = colors.muted,
             )
         }
-        Spacer(Modifier.height(EelmooSpacing.tight))
+        Spacer(Modifier.height(design.spacing.tight))
         PortalWebView(
             url = state.startUrl,
             urlToken = state.urlToken,
@@ -371,22 +373,43 @@ private fun PortalTabs(
     selected: PortalTab,
     onSelect: (PortalTab) -> Unit,
 ) {
-    val design = LocalEelmooDesign.current; val colors = design.colors
+    val design = LocalEelmooDesign.current
+    val colors = design.colors
+    val shape = RoundedCornerShape(design.radius.segment)
     Row(
         modifier = Modifier
-            .fillMaxWidth()
-            .background(colors.segmentBg, MaterialTheme.shapes.small)
-            .padding(EelmooSpacing.micro),
-        horizontalArrangement = Arrangement.spacedBy(EelmooSpacing.micro),
+            .width(220.dp)
+            .height(44.dp)
+            .background(colors.segmentBg, shape)
+            .border(
+                width = if (design.isNeo) design.border.width else 1.dp,
+                color = if (design.isNeo) design.border.color else colors.separator,
+                shape = shape,
+            )
+            .padding(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         PortalTab.entries.forEach { tab ->
             val active = tab == selected
+            val tabShape = RoundedCornerShape(design.radius.segmentThumb)
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(EelmooSize.touch)
-                    .clip(MaterialTheme.shapes.small)
+                    .height(40.dp)
+                    .then(
+                        if (active && design.isNeo) {
+                            Modifier.eelmooHardShadow(design, shape = tabShape)
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .clip(tabShape)
                     .background(if (active) colors.segmentActive else Color.Transparent)
+                    .border(
+                        width = if (active && design.isNeo) design.border.width else 0.dp,
+                        color = if (active && design.isNeo) design.border.color else Color.Transparent,
+                        shape = tabShape,
+                    )
                     .selectable(
                         selected = active,
                         role = Role.Tab,
@@ -400,8 +423,8 @@ private fun PortalTabs(
                     } else {
                         stringResource(R.string.portal_tab_siamik)
                     },
-                    style = EelmooType.calloutMedium,
-                    color = if (active) colors.accent else colors.muted,
+                    style = design.type.micro,
+                    color = if (active) colors.onAccent else colors.muted,
                 )
             }
         }
@@ -426,7 +449,7 @@ private fun SyncResultDialog(
         titleContentColor = colors.ink,
         textContentColor = colors.muted,
         title = {
-            Text(text = stringResource(R.string.portal_sync_result_title), style = EelmooType.title)
+            Text(text = stringResource(R.string.portal_sync_result_title), style = design.type.title)
         },
         text = {
             Text(
@@ -437,7 +460,7 @@ private fun SyncResultDialog(
                     result.presensiCount,
                     result.transcriptCount,
                 ),
-                style = EelmooType.body,
+                style = design.type.body,
                 color = colors.muted,
             )
         },
@@ -447,8 +470,8 @@ private fun SyncResultDialog(
                     TextButton(onClick = onCheckProfile, shape = MaterialTheme.shapes.small) {
                         Text(
                             text = stringResource(R.string.portal_sync_check_profile),
-                            style = EelmooType.calloutMedium,
-                            color = colors.accent,
+                            style = design.type.calloutMedium,
+                            color = if (design.isNeo) colors.ink else colors.accentInk,
                         )
                     }
                 }
@@ -456,8 +479,8 @@ private fun SyncResultDialog(
                     TextButton(onClick = onConfirmKrs, shape = MaterialTheme.shapes.small) {
                         Text(
                             text = stringResource(R.string.portal_sync_confirm_krs),
-                            style = EelmooType.calloutMedium,
-                            color = colors.accent,
+                            style = design.type.calloutMedium,
+                            color = if (design.isNeo) colors.ink else colors.accentInk,
                         )
                     }
                 }
@@ -467,7 +490,7 @@ private fun SyncResultDialog(
             TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
                 Text(
                     text = stringResource(R.string.common_close),
-                    style = EelmooType.calloutMedium,
+                    style = design.type.calloutMedium,
                     color = colors.muted,
                 )
             }
@@ -490,22 +513,22 @@ private fun CredentialDialog(
         titleContentColor = colors.ink,
         textContentColor = colors.muted,
         title = {
-            Text(text = stringResource(R.string.portal_remember_title), style = EelmooType.title)
+            Text(text = stringResource(R.string.portal_remember_title), style = design.type.title)
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(EelmooSpacing.tight)) {
+            Column(verticalArrangement = Arrangement.spacedBy(design.spacing.tight)) {
                 OutlinedTextField(
                     value = npm,
                     onValueChange = { npm = it.filter(Char::isDigit) },
                     label = {
                         Text(
                             text = stringResource(R.string.portal_npm),
-                            style = EelmooType.subhead,
+                            style = design.type.subhead,
                             color = colors.muted,
                         )
                     },
                     singleLine = true,
-                    textStyle = EelmooType.body,
+                    textStyle = design.type.body,
                     shape = MaterialTheme.shapes.small,
                     colors = credentialFieldColors(colors),
                     modifier = Modifier.fillMaxWidth(),
@@ -516,12 +539,12 @@ private fun CredentialDialog(
                     label = {
                         Text(
                             text = stringResource(R.string.portal_password),
-                            style = EelmooType.subhead,
+                            style = design.type.subhead,
                             color = colors.muted,
                         )
                     },
                     singleLine = true,
-                    textStyle = EelmooType.body,
+                    textStyle = design.type.body,
                     shape = MaterialTheme.shapes.small,
                     colors = credentialFieldColors(colors),
                     visualTransformation = PasswordVisualTransformation(),
@@ -540,7 +563,7 @@ private fun CredentialDialog(
             ) {
                 Text(
                     text = stringResource(R.string.portal_save_credentials),
-                    style = EelmooType.calloutMedium,
+                    style = design.type.calloutMedium,
                     color = if (npm.isNotBlank() && password.isNotBlank()) colors.accent else colors.muted,
                 )
             }
@@ -549,7 +572,7 @@ private fun CredentialDialog(
             TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
                 Text(
                     text = stringResource(R.string.common_cancel),
-                    style = EelmooType.calloutMedium,
+                    style = design.type.calloutMedium,
                     color = colors.muted,
                 )
             }
@@ -560,11 +583,11 @@ private fun CredentialDialog(
 @Composable
 private fun credentialFieldColors(colors: id.eelmoo.app.ui.theme.EelmooColors) =
     OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = colors.accent,
+        focusedBorderColor = colors.accentInk,
         unfocusedBorderColor = colors.separator,
-        focusedLabelColor = colors.accent,
+        focusedLabelColor = colors.accentInk,
         unfocusedLabelColor = colors.muted,
-        cursorColor = colors.accent,
+        cursorColor = colors.accentInk,
         focusedTextColor = colors.ink,
         unfocusedTextColor = colors.ink,
     )

@@ -184,6 +184,23 @@ class PortalSyncViewModelTest {
     }
 
     @Test
+    fun matchingSavedProfileIgnoresCaseAndExtraWhitespace() = runTest(mainDispatcher.testDispatcher) {
+        val saved = ProfileEntity(
+            nama = "  MAHASISWA   CONTOH ",
+            npm = "21083010001",
+            prodi = "INFORMATIKA",
+            updatedAt = 1L,
+        )
+        val profileRepo = FakeProfileRepository(saved)
+        val vm = viewModel(initialRequest = PortalRequest.SYNC_SIAMIK, profileRepo = profileRepo)
+
+        vm.onPayload(payload("SIAMIK_SYNC", fullPayloadJson, mainUrl))
+        advanceUntilIdle()
+
+        assertNull(profileRepo.draftStore.profileDraft.draft.value)
+    }
+
+    @Test
     fun profileShortcutClearsStaleMatchingDraftButStillRoutes() = runTest(mainDispatcher.testDispatcher) {
         val saved = ProfileEntity(
             nama = "Mahasiswa Contoh",

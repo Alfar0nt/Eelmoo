@@ -79,19 +79,19 @@ fun ProfileScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = EelmooSpacing.screen, vertical = EelmooSpacing.tight),
-        verticalArrangement = Arrangement.spacedBy(EelmooSpacing.row),
+            .padding(horizontal = design.spacing.screen, vertical = design.spacing.tight),
+        verticalArrangement = Arrangement.spacedBy(design.spacing.row),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             EelmooIconButton(
                 icon = EelmooIcon.BACK,
                 contentDescription = stringResource(R.string.profile_back_desc),
-                tint = colors.accent,
+                tint = colors.accentInk,
                 onClick = onBack,
             )
             Text(
                 text = stringResource(R.string.profile_title),
-                style = EelmooType.largeTitle,
+                style = design.type.largeTitle,
                 color = colors.ink,
             )
         }
@@ -108,42 +108,42 @@ fun ProfileScreen(
                 value = state.nama,
                 onValueChange = onNamaChange,
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.profile_nama), style = EelmooType.subhead, color = colors.muted) },
+                label = { Text(stringResource(R.string.profile_nama), style = design.type.subhead, color = colors.muted) },
                 singleLine = true,
-                textStyle = EelmooType.body,
+                textStyle = design.type.body,
                 shape = MaterialTheme.shapes.small,
                 colors = profileFieldColors(colors),
             )
-            Spacer(Modifier.height(EelmooSpacing.tight))
+            Spacer(Modifier.height(design.spacing.tight))
             OutlinedTextField(
                 value = state.npm,
                 onValueChange = onNpmChange,
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.profile_npm), style = EelmooType.subhead, color = colors.muted) },
+                label = { Text(stringResource(R.string.profile_npm), style = design.type.subhead, color = colors.muted) },
                 singleLine = true,
-                textStyle = EelmooType.body,
+                textStyle = design.type.body,
                 shape = MaterialTheme.shapes.small,
                 colors = profileFieldColors(colors),
             )
-            Spacer(Modifier.height(EelmooSpacing.tight))
+            Spacer(Modifier.height(design.spacing.tight))
             OutlinedTextField(
                 value = state.prodi,
                 onValueChange = onProdiChange,
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.profile_prodi), style = EelmooType.subhead, color = colors.muted) },
+                label = { Text(stringResource(R.string.profile_prodi), style = design.type.subhead, color = colors.muted) },
                 singleLine = true,
-                textStyle = EelmooType.body,
+                textStyle = design.type.body,
                 shape = MaterialTheme.shapes.small,
                 colors = profileFieldColors(colors),
             )
-            Spacer(Modifier.height(EelmooSpacing.tight))
+            Spacer(Modifier.height(design.spacing.tight))
             OutlinedTextField(
                 value = state.semesterInput,
                 onValueChange = onSemesterChange,
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.profile_semester), style = EelmooType.subhead, color = colors.muted) },
+                label = { Text(stringResource(R.string.profile_semester), style = design.type.subhead, color = colors.muted) },
                 singleLine = true,
-                textStyle = EelmooType.body,
+                textStyle = design.type.body,
                 shape = MaterialTheme.shapes.small,
                 colors = profileFieldColors(colors),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -151,42 +151,42 @@ fun ProfileScreen(
             if (!state.hasActiveSemester) {
                 Text(
                     text = stringResource(R.string.akademik_semester_missing),
-                    style = EelmooType.subhead,
+                    style = design.type.subhead,
                     color = colors.error,
-                    modifier = Modifier.padding(top = EelmooSpacing.micro + EelmooSpacing.hairline),
+                    modifier = Modifier.padding(top = design.spacing.micro + design.spacing.hairline),
                 )
             }
             state.error?.let { error ->
                 Text(
                     text = error,
-                    style = EelmooType.subhead,
+                    style = design.type.subhead,
                     color = colors.error,
-                    modifier = Modifier.padding(top = EelmooSpacing.tight),
+                    modifier = Modifier.padding(top = design.spacing.tight),
                 )
             }
             if (state.saved) {
                 Text(
                     text = stringResource(R.string.profile_saved),
-                    style = EelmooType.subhead,
+                    style = design.type.subhead,
                     color = colors.success,
-                    modifier = Modifier.padding(top = EelmooSpacing.tight),
+                    modifier = Modifier.padding(top = design.spacing.tight),
                 )
             }
-            Spacer(Modifier.height(EelmooSpacing.row))
+            Spacer(Modifier.height(design.spacing.row))
             EelmooPrimaryButton(
                 text = stringResource(if (state.isSaving) R.string.profile_saving else R.string.profile_save),
                 onClick = onSave,
                 enabled = !state.isSaving,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(Modifier.height(EelmooSpacing.tight))
+            Spacer(Modifier.height(design.spacing.tight))
             EelmooSecondaryButton(
                 text = stringResource(R.string.profile_fetch_siamik),
                 onClick = onFetchFromSiamik,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        Spacer(Modifier.height(EelmooSpacing.row))
+        Spacer(Modifier.height(design.spacing.row))
     }
 
     if (state.showDraftConfirmation && state.draftPreview != null) {
@@ -197,25 +197,25 @@ fun ProfileScreen(
             containerColor = colors.surface,
             titleContentColor = colors.ink,
             textContentColor = colors.muted,
-            title = { Text(stringResource(R.string.profile_draft_title), style = EelmooType.title) },
+            title = { Text(stringResource(R.string.profile_draft_title), style = design.type.title) },
             text = {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(
-                        EelmooSpacing.micro + EelmooSpacing.hairline,
+                        design.spacing.micro + design.spacing.hairline,
                     ),
                 ) {
-                    Text(stringResource(R.string.profile_draft_body), style = EelmooType.callout)
-                    Text("${stringResource(R.string.profile_nama)}: ${draft.nama}", style = EelmooType.callout, color = colors.ink)
-                    Text("${stringResource(R.string.profile_npm)}: ${draft.npm}", style = EelmooType.callout, color = colors.ink)
-                    Text("${stringResource(R.string.profile_prodi)}: ${draft.prodi}", style = EelmooType.callout, color = colors.ink)
+                    Text(stringResource(R.string.profile_draft_body), style = design.type.callout)
+                    Text("${stringResource(R.string.profile_nama)}: ${draft.nama}", style = design.type.callout, color = colors.ink)
+                    Text("${stringResource(R.string.profile_npm)}: ${draft.npm}", style = design.type.callout, color = colors.ink)
+                    Text("${stringResource(R.string.profile_prodi)}: ${draft.prodi}", style = design.type.callout, color = colors.ink)
                 }
             },
             confirmButton = {
                 TextButton(onClick = onAcceptDraft, shape = MaterialTheme.shapes.small) {
                     Text(
                         text = stringResource(R.string.profile_draft_apply),
-                        style = EelmooType.calloutMedium,
-                        color = colors.accent,
+                        style = design.type.calloutMedium,
+                        color = if (design.isNeo) colors.ink else colors.accentInk,
                     )
                 }
             },
@@ -223,7 +223,7 @@ fun ProfileScreen(
                 TextButton(onClick = onDismissDraft, shape = MaterialTheme.shapes.small) {
                     Text(
                         text = stringResource(R.string.profile_draft_dismiss),
-                        style = EelmooType.calloutMedium,
+                        style = design.type.calloutMedium,
                         color = colors.muted,
                     )
                 }
@@ -235,11 +235,11 @@ fun ProfileScreen(
 @Composable
 private fun profileFieldColors(colors: id.eelmoo.app.ui.theme.EelmooColors) =
     OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = colors.accent,
+        focusedBorderColor = colors.accentInk,
         unfocusedBorderColor = colors.separator,
-        focusedLabelColor = colors.accent,
+        focusedLabelColor = colors.accentInk,
         unfocusedLabelColor = colors.muted,
-        cursorColor = colors.accent,
+        cursorColor = colors.accentInk,
         focusedTextColor = colors.ink,
         unfocusedTextColor = colors.ink,
     )

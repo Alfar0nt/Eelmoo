@@ -37,13 +37,13 @@ fun ConsentDialog(
         titleContentColor = colors.ink,
         textContentColor = colors.muted,
         title = {
-            Text(text = stringResource(R.string.settings_consent_title), style = EelmooType.title)
+            Text(text = stringResource(R.string.settings_consent_title), style = design.type.title)
         },
         text = {
             Column {
                 Text(
                     text = stringResource(R.string.settings_consent_body),
-                    style = EelmooType.body,
+                    style = design.type.body,
                     color = colors.muted,
                 )
                 Row(
@@ -53,7 +53,7 @@ fun ConsentDialog(
                             role = Role.Checkbox,
                             onValueChange = onNeverAgainChange,
                         )
-                        .padding(top = EelmooSpacing.row),
+                        .padding(top = design.spacing.row),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Checkbox(
@@ -67,9 +67,9 @@ fun ConsentDialog(
                     )
                     Text(
                         text = stringResource(R.string.settings_consent_never_again),
-                        style = EelmooType.callout,
+                        style = design.type.callout,
                         color = colors.ink,
-                        modifier = Modifier.padding(start = EelmooSpacing.tight),
+                        modifier = Modifier.padding(start = design.spacing.tight),
                     )
                 }
             }
@@ -78,8 +78,8 @@ fun ConsentDialog(
             TextButton(onClick = onAccept, shape = MaterialTheme.shapes.small) {
                 Text(
                     text = stringResource(R.string.settings_consent_accept),
-                    style = EelmooType.calloutMedium,
-                    color = colors.accent,
+                    style = design.type.calloutMedium,
+                    color = if (design.isNeo) colors.ink else colors.accentInk,
                 )
             }
         },
@@ -87,7 +87,7 @@ fun ConsentDialog(
             TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
                 Text(
                     text = stringResource(R.string.common_cancel),
-                    style = EelmooType.calloutMedium,
+                    style = design.type.calloutMedium,
                     color = colors.muted,
                 )
             }

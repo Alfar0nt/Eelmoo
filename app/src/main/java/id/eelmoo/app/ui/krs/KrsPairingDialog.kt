@@ -48,7 +48,7 @@ fun KrsPairingDialog(
         titleContentColor = colors.ink,
         textContentColor = colors.muted,
         title = {
-            Text(text = stringResource(R.string.krs_pairing_title), style = EelmooType.title)
+            Text(text = stringResource(R.string.krs_pairing_title), style = design.type.title)
         },
         text = {
             Column(
@@ -56,11 +56,11 @@ fun KrsPairingDialog(
                     .fillMaxWidth()
                     .heightIn(max = 380.dp)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(EelmooSpacing.buttonVertical),
+                verticalArrangement = Arrangement.spacedBy(design.spacing.buttonVertical),
             ) {
                 Text(
                     text = stringResource(R.string.krs_pairing_body),
-                    style = EelmooType.callout,
+                    style = design.type.callout,
                     color = colors.muted,
                 )
                 suggestions.forEach { suggestion ->
@@ -75,9 +75,9 @@ fun KrsPairingDialog(
                                     selected = if (value) selected + suggestion.courseId else selected - suggestion.courseId
                                 },
                             )
-                            .padding(vertical = EelmooSpacing.micro),
+                            .padding(vertical = design.spacing.micro),
                         verticalAlignment = Alignment.Top,
-                        horizontalArrangement = Arrangement.spacedBy(EelmooSpacing.tight),
+                        horizontalArrangement = Arrangement.spacedBy(design.spacing.tight),
                     ) {
                         Checkbox(
                             checked = checked,
@@ -91,12 +91,12 @@ fun KrsPairingDialog(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = stringResource(R.string.krs_pairing_local, suggestion.courseName),
-                                style = EelmooType.bodyMedium,
+                                style = design.type.bodyMedium,
                                 color = colors.ink,
                             )
                             Text(
                                 text = stringResource(R.string.krs_pairing_remote, suggestion.ilmu2Title),
-                                style = EelmooType.subhead,
+                                style = design.type.subhead,
                                 color = colors.muted,
                             )
                             Text(
@@ -104,8 +104,8 @@ fun KrsPairingDialog(
                                     R.string.krs_pairing_confidence,
                                     (suggestion.confidence * 100).roundToInt(),
                                 ),
-                                style = EelmooType.micro,
-                                color = colors.accent,
+                                style = design.type.micro,
+                                color = colors.accentInk,
                             )
                         }
                     }
@@ -120,7 +120,7 @@ fun KrsPairingDialog(
             ) {
                 Text(
                     text = stringResource(R.string.krs_pairing_confirm),
-                    style = EelmooType.calloutMedium,
+                    style = design.type.calloutMedium,
                     color = if (selected.isNotEmpty()) colors.accent else colors.muted,
                 )
             }
@@ -129,7 +129,7 @@ fun KrsPairingDialog(
             TextButton(onClick = onSkip, shape = MaterialTheme.shapes.small) {
                 Text(
                     text = stringResource(R.string.krs_pairing_skip),
-                    style = EelmooType.calloutMedium,
+                    style = design.type.calloutMedium,
                     color = colors.muted,
                 )
             }
