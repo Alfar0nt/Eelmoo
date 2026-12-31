@@ -102,6 +102,7 @@ fun PortalWebView(
             allowContentAccess = false
             safeBrowsingEnabled = true
         }
+        @SuppressLint("JavascriptInterface")
         webView.addJavascriptInterface(bridge, "EelmooBridge")
         webView.webChromeClient = object : WebChromeClient() {
             override fun onJsConfirm(

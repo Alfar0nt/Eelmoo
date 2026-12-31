@@ -9,5 +9,7 @@ class AppViewModelFactory(private val container: AppContainer) : ViewModelProvid
     override fun <T : ViewModel> create(modelClass: Class<T>): T = AppViewModel(
         settingsRepository = container.settingsRepository,
         connectivityObserver = container.connectivityObserver,
+        updateRepository = container.updateRepository,
+        remoteSyncRepository = container.remoteSyncRepository,
     ) as T
 }

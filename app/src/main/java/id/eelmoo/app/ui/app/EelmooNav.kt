@@ -1,6 +1,6 @@
 package id.eelmoo.app.ui.app
 
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -24,35 +24,72 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import id.eelmoo.app.AppContainer
 import id.eelmoo.app.R
 import id.eelmoo.app.core.navigation.EelmooDestinations
-import id.eelmoo.app.ui.components.EelmooCard
+import id.eelmoo.app.domain.model.RolloverTarget
+import id.eelmoo.app.domain.model.Term
+import id.eelmoo.app.ui.academic.AcademicRoute
+import id.eelmoo.app.ui.announcements.AnnouncementDetailDialog
+import id.eelmoo.app.ui.announcements.AnnouncementBanner
+import id.eelmoo.app.ui.announcements.AnnouncementDialog
+import id.eelmoo.app.ui.announcements.AnnouncementUiState
 import id.eelmoo.app.ui.components.EelmooIcon
-import id.eelmoo.app.ui.components.EelmooLargeTitle
 import id.eelmoo.app.ui.components.OfflineBanner
 import id.eelmoo.app.ui.home.BerandaRoute
 import id.eelmoo.app.ui.krs.KrsImportRoute
 import id.eelmoo.app.ui.portal.PortalRequest
 import id.eelmoo.app.ui.portal.PortalRoute
+import id.eelmoo.app.ui.profile.ProfileRoute
+import id.eelmoo.app.ui.roadmap.RoadmapRoute
 import id.eelmoo.app.ui.schedule.ScheduleEditorRoute
 import id.eelmoo.app.ui.schedule.ScheduleRoute
+import id.eelmoo.app.ui.semester.ArchiveRoute
+import id.eelmoo.app.ui.semester.SemesterWizardRoute
 import id.eelmoo.app.ui.settings.SettingsRoute
 import id.eelmoo.app.ui.theme.EelmooType
 import id.eelmoo.app.ui.theme.LocalEelmooColors
+import java.net.URLDecoder
+import java.net.URLEncoder
 
 object EelmooRoutes {
     const val SETTINGS = "pengaturan"
     const val KRS_IMPORT = "krs-import"
     const val SCHEDULE_EDITOR = "jadwal/edit/{courseId}"
     const val PORTAL_REQUEST = "portal/request/{request}"
+    const val PROFILE = "akademik/profil"
+    const val ROADMAP = "akademik/roadmap"
+    const val ARCHIVE = "akademik/arsip"
+    const val SEMESTER_WIZARD = "semester-baru?target={target}"
 
     fun scheduleEditor(courseId: Long?): String = "jadwal/edit/${courseId ?: 0L}"
     fun portalRequest(request: PortalRequest): String = "portal/request/${request.name}"
+
+    fun semesterWizard(target: RolloverTarget?): String =
+        "semester-baru?target=${encodeTarget(target)}"
+
+    private fun encodeTarget(target: RolloverTarget?): String {
+        if (target == null) return ""
+        return URLEncoder.encode("${target.academicYear}|${target.term.name}|${target.number}", "UTF-8")
+    }
+
+    fun decodeTarget(raw: String?): RolloverTarget? {
+        if (raw.isNullOrBlank()) return null
+        val decoded = runCatching { URLDecoder.decode(raw, "UTF-8") }.getOrDefault(raw)
+        val parts = decoded.split("|")
+        if (parts.size != 3) return null
+        val year = parts[0]
+        val term = runCatching { Term.valueOf(parts[1]) }.getOrNull() ?: return null
+        val number = parts[2].toIntOrNull() ?: return null
+        if (!Regex("^\\d{4}/\\d{4}$").matches(year) || number !in 1..14) return null
+        return RolloverTarget(year, term, number)
+    }
 }
 
 private data class Tab(
@@ -76,6 +113,10 @@ fun EelmooRoot(
     container: AppContainer,
     startDestination: String,
     appState: AppUiState,
+    announcementState: AnnouncementUiState = AnnouncementUiState(),
+    onDismissAnnouncement: () -> Unit = {},
+    onOpenAnnouncementDetail: (String) -> Unit = {},
+    onDismissAnnouncementDetail: () -> Unit = {},
 ) {
     val colors = LocalEelmooColors.current
     val navController = rememberNavController()
@@ -110,6 +151,16 @@ fun EelmooRoot(
                 .consumeWindowInsets(innerPadding),
         ) {
             OfflineBanner(visible = appState.offline)
+            if (currentRoute == EelmooDestinations.BERANDA && announcementState.banner != null) {
+                Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+                    AnnouncementBanner(
+                        announcement = announcementState.banner,
+                        onStartNewSemester = {
+                            navController.navigate(EelmooRoutes.semesterWizard(announcementState.bannerTarget))
+                        },
+                    )
+                }
+            }
             NavHost(
                 navController = navController,
                 startDestination = initial,
@@ -121,6 +172,7 @@ fun EelmooRoot(
                         onOpenSettings = { navController.navigate(EelmooRoutes.SETTINGS) },
                         onOpenJadwal = { navController.navigateTopLevel(EelmooDestinations.JADWAL) },
                         onOpenAkademik = { navController.navigateTopLevel(EelmooDestinations.AKADEMIK) },
+                        onOpenAnnouncement = onOpenAnnouncementDetail,
                     )
                 }
                 composable(EelmooDestinations.JADWAL) {
@@ -156,9 +208,57 @@ fun EelmooRoot(
                     )
                 }
                 composable(EelmooDestinations.AKADEMIK) {
-                    PlaceholderScreen(
-                        title = stringResource(R.string.akademik_title),
-                        body = stringResource(R.string.akademik_placeholder),
+                    AcademicRoute(
+                        container = container,
+                        onOpenProfile = { navController.navigate(EelmooRoutes.PROFILE) },
+                        onOpenRoadmap = { navController.navigate(EelmooRoutes.ROADMAP) },
+                        onStartNewSemester = { navController.navigate(EelmooRoutes.semesterWizard(null)) },
+                        onOpenArchive = { navController.navigate(EelmooRoutes.ARCHIVE) },
+                        onImportKrs = { navController.navigate(EelmooRoutes.KRS_IMPORT) },
+                        onOpenSettings = { navController.navigate(EelmooRoutes.SETTINGS) },
+                    )
+                }
+                composable(EelmooRoutes.PROFILE) {
+                    ProfileRoute(
+                        container = container,
+                        onBack = { navController.popBackStack() },
+                        onFetchFromSiamik = {
+                            navController.navigate(EelmooRoutes.portalRequest(PortalRequest.PROFILE))
+                        },
+                    )
+                }
+                composable(EelmooRoutes.ROADMAP) {
+                    RoadmapRoute(
+                        container = container,
+                        onBack = { navController.popBackStack() },
+                        onOpenProfile = { navController.navigate(EelmooRoutes.PROFILE) },
+                    )
+                }
+                composable(EelmooRoutes.ARCHIVE) {
+                    ArchiveRoute(
+                        container = container,
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+                composable(
+                    route = EelmooRoutes.SEMESTER_WIZARD,
+                    arguments = listOf(
+                        navArgument("target") {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
+                    ),
+                ) { entry ->
+                    val target = EelmooRoutes.decodeTarget(entry.arguments?.getString("target"))
+                    SemesterWizardRoute(
+                        container = container,
+                        initialTarget = target,
+                        onBack = { navController.popBackStack() },
+                        onOpenImportKrs = { navController.navigate(EelmooRoutes.KRS_IMPORT) },
+                        onSyncIlmu2 = {
+                            navController.navigate(EelmooRoutes.portalRequest(PortalRequest.SYNC))
+                        },
                     )
                 }
                 composable(EelmooRoutes.SETTINGS) {
@@ -180,6 +280,22 @@ fun EelmooRoot(
                 }
             }
         }
+    }
+
+    announcementState.rolloverPopup?.let { announcement ->
+        AnnouncementDialog(
+            announcement = announcement,
+            onStartNewSemester = {
+                navController.navigate(EelmooRoutes.semesterWizard(announcementState.rolloverTarget))
+            },
+            onLater = onDismissAnnouncement,
+        )
+    }
+    announcementState.detail?.let { announcement ->
+        AnnouncementDetailDialog(
+            announcement = announcement,
+            onDismiss = onDismissAnnouncementDetail,
+        )
     }
 }
 
@@ -232,20 +348,6 @@ private fun BottomBar(
                     ),
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun PlaceholderScreen(title: String, body: String) {
-    val colors = LocalEelmooColors.current
-    Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        EelmooLargeTitle(title = title)
-        EelmooCard {
-            Text(text = body, style = EelmooType.body, color = colors.muted)
         }
     }
 }

@@ -2,7 +2,7 @@ package id.eelmoo.app.ui.portal
 
 import id.eelmoo.app.portal.PortalTab
 
-enum class PortalRequest { NONE, PROFILE, KRS }
+enum class PortalRequest { NONE, PROFILE, KRS, SYNC }
 
 object PortalUrls {
     const val ILMU2_HOME = "https://ilmu2.upnjatim.ac.id/my/courses.php"

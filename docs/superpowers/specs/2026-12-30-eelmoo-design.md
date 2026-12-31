@@ -394,3 +394,17 @@ Per `ORCHESTRATION.md`, each task must state its own DoD; baseline checks:
 3. **User login** to a fresh isolated Brave window when a live Playwright verification session is needed (never store credentials in repo).
 
 Resolved on 2026-12-30: GitHub repo (`Alfar0nt/Eelmoo`), Android test device (Xiaomi `fleur` via Windows ADB + scrcpy), initial local commit permission (granted; no push).
+
+## 12. Post-V1 Manual Review Feedback (2026-12-31)
+
+User reviewed the installed V1 build manually. These items are **planned for the next implementation pass**; no code changes were made during the review-only pass.
+
+1. **Design tokens were not applied consistently.** The direction B tokens exist in `ui/theme/`, but several screens still use generic Material defaults, ad-hoc spacing, and inconsistent card/elevation treatment. Next pass: audit every screen against `design/eelmoo-ui-b/tokens.md` and the exported B references (dark default + Terang), then refactor theme usage, typography, surfaces, spacing, radius, buttons, and top bars. No new visual direction; enforce the approved B system.
+2. **SIAMIK portal should open at the login page by default.** When no SIAMIK session exists, opening the SIAMIK tab must load `https://siamik.upnjatim.ac.id/html/siamik/login2023.asp` directly (no sidebar hamburger → Login detour). After login, continue to `main2.asp`. Also fix the observed black page on the login page (verify theme CSS/WebView rendering live with Playwright/Brave). Keep explicit navigation to `main2.asp` when a valid session already exists. Do not auto-submit CAPTCHA.
+3. **KRS import flow priority should be SIAMIK sync first.** Make `"Ambil dari SIAMIK"` / `"Tarik KRS dari SIAMIK"` the primary CTA in the KRS import/Jadwal flow: open SIAMIK (login if needed), extract `cetakKRS.asp`, show the mandatory editable confirmation. PDF/image upload becomes secondary; manual edit remains the last-resort fallback. All paths still require confirmation before saving to Room.
+4. **Profile entry point: round avatar in the top-right of all four main tabs.** Replace the large profile card on Akademik with a circular avatar (photo if available, otherwise initials) in the top-right of Beranda, Jadwal, Portal, and Akademik. Tapping opens the Profile screen. Profile fields remain `nama`, `NPM`, `prodi`, `semester` and are editable manually.
+5. **GitHub remote confirmed:** `https://github.com/Alfar0nt/Eelmoo.git`; static JSON base URL is `https://raw.githubusercontent.com/Alfar0nt/Eelmoo/main/data`.
+
+### CAPTCHA note (recorded, not changed)
+
+The SIAMIK CAPTCHA is currently ordinary text in the HTML response and refreshes with the page. User asked whether it could be read and autofilled automatically. **Decision: do not implement.** This would be CAPTCHA automation/bypass and conflicts with the existing locked rule: autofill only NPM + password, keep auto-submit OFF, and focus the CAPTCHA field for manual input. No code or rule change was made; the existing security rule remains in force unless explicitly overridden as a separate decision.

@@ -899,7 +899,7 @@ object SiamikAutofillScript {
 
 **Moodle multi-tab prompt (user note):** On the same device, opening Ilmu2 in another tab triggers Moodle's "already logged in" prompt. Pressing Logout ends the session; pressing Cancel keeps it. Portal injection must detect this prompt and automatically choose **Cancel/keep session** (never Logout); verify on device in Task 10.
 
-- [ ] **Step 1: Write failing unit tests**
+- [x] **Step 1: Write failing unit tests**
 
 `PortalOriginGuardTest`:
 ```kotlin
@@ -914,12 +914,12 @@ object SiamikAutofillScript {
 @Test fun setsValuesDispatchesEventsFocusesCaptchaAndNeverSubmits() { /* contains dispatchEvent(input), dispatchEvent(change), selector constant focus, no requestSubmit/form.submit */ }
 @Test fun nonceGuardPreventsReplayOverwrite() { /* same nonce -> no-op branch; different nonce -> writes */ }
 ```
-- [ ] **Step 2: Run tests to confirm red**
+- [x] **Step 2: Run tests to confirm red**
 
 Run: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.portal.*'`
 Expected: FAIL.
 
-- [ ] **Step 3: Implement guard, validator, bridge, script builder, assets**
+- [x] **Step 3: Implement guard, validator, bridge, script builder, assets**
 
 Implement pure classes first; then asset JS/CSS. Use `node --check` on each JS asset:
 ```bash
@@ -928,7 +928,7 @@ node --check app/src/main/assets/portal/siamik_extract.js
 ```
 Expected: exit 0. Then implement `PortalWebView`, `PortalScreen`, `PortalViewModel`, consent. Use actual DOM IDs from live pages; if not available, keep selector map in one Kotlin/JS constant and document it in status for Planner verification.
 
-- [ ] **Step 4: Run unit tests and build**
+- [x] **Step 4: Run unit tests and build**
 
 Run:
 ```bash
@@ -937,7 +937,7 @@ Run:
 ```
 Expected: PASS.
 
-- [ ] **Step 5: Device smoke with manual login**
+- [x] **Step 5: Device smoke with manual login**
 
 Install on device; open Portal; verify consent appears; log in manually via scrcpy (CAPTCHA human); verify:
 - SIAMIK KRS extraction opens confirmation with rows and no auto-save.
@@ -987,7 +987,7 @@ Install on device; open Portal; verify consent appears; log in manually via scrc
   - `UpdateViewModelTest`: blocking/optional/none mapping; tapping open invokes external URL handler (fake) and never auto-opens.
   - Optionally test roadmap prodi mapping via `RoadmapRepository`/matcher.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Write the tests above with fakes; assert exact Indonesian labels/messages where user-visible (e.g. `"Mulai Semester Baru"`, `"Nanti"`, `"Mode Offline — menampilkan data tersimpan"`, `"Tandai selesai"`). Run red:
 ```bash
@@ -995,11 +995,11 @@ Write the tests above with fakes; assert exact Indonesian labels/messages where 
 ```
 Expected: FAIL.
 
-- [ ] **Step 2: Implement screens and ViewModels**
+- [x] **Step 2: Implement screens and ViewModels**
 
 Implement ViewModels and pure mapping first, then Compose screens. Use `SemesterEntity`/`RolloverResult` from Task 2; no duplicate semester state. Wire `ProfileDraftStore` from Task 10. Wire `AnnouncementDialog` in the root app with `announcementRepository.observePendingRollover(now)`, and `UpdateDialog` with `updateRepository`/`remoteSyncRepository`. Ensure no popup on every recomposition; persist state before dismiss; no auto-action.
 
-- [ ] **Step 3: Run tests and build**
+- [x] **Step 3: Run tests and build**
 
 Run:
 ```bash
@@ -1008,7 +1008,7 @@ Run:
 ```
 Expected: PASS.
 
-- [ ] **Step 4: Device full-flow smoke**
+- [x] **Step 4: Device full-flow smoke**
 
 Install; verify on `TOGQ9PRWPVGMDIL7`:
 - Edit profile; verify semester field edits active semester only.
@@ -1025,19 +1025,19 @@ Install; verify on `TOGQ9PRWPVGMDIL7`:
 
 ## Planner Integration & Final Verification
 
-- [ ] Create Worker 1 worktree after plan approval (unique path; `../wt-worker-*` belongs to another project):
+- [x] Create Worker 1 worktree after plan approval (unique path; `../wt-worker-*` belongs to another project):
   `git worktree add ../Eelmoo-wt-worker-1 -b worker/1-core main`
-- [ ] Create Worker 2 worktree after plan approval for Task 0 and subsequent UI tasks:
+- [x] Create Worker 2 worktree after plan approval for Task 0 and subsequent UI tasks:
   `git worktree add ../Eelmoo-wt-worker-2 -b worker/2-ui main`
-- [ ] Review Task 0 FigCraft exports with the user before allowing Task 7/9/10/11 UI work.
-- [ ] Merge `main` into Worker 2's worktree/branch after Task 1 and each gate task before UI implementation.
-- [ ] After each worker task: review diff, run scoped tests, merge to local `main` (no push), update `.ai/STATUS.md`.
-- [ ] Write `docs/spike-0-ilmu2-sso.md` from Worker 2 evidence; record Google/CAS/UA/Custom Tabs outcome and selected fallback; update design/plan if the Custom Tabs branch applies.
+- [x] Review Task 0 FigCraft exports with the user before allowing Task 7/9/10/11 UI work.
+- [x] Merge `main` into Worker 2's worktree/branch after Task 1 and each gate task before UI implementation.
+- [x] After each worker task: review diff, run scoped tests, merge to local `main` (no push), update `.ai/STATUS.md`.
+- [x] Write `docs/spike-0-ilmu2-sso.md` from Worker 2 evidence; record Google/CAS/UA/Custom Tabs outcome and selected fallback; update design/plan if the Custom Tabs branch applies.
 - [ ] Run live Playwright MCP checks against a fresh isolated Brave session with user login: `PortalOriginGuard` / `SiamikAutofillScript` / extraction scripts on live Ilmu2 and SIAMIK; no credentials committed; assert autofill events and focus; restore no-session fallback fixtures if login unavailable.
 - [ ] Run final:
   `./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug`
   install APK on `TOGQ9PRWPVGMDIL7`; run `adb devices` and full smoke; verify widget, notifications, KRS import, semester wizard, announcement action, portal sync, offline banner.
-- [ ] Update `README.md` with build/install/static JSON instructions (Planner only); ensure no secrets/session/cookies in repo; `git status` clean.
+- [x] Update `README.md` with build/install/static JSON instructions (Planner only); ensure no secrets/session/cookies in repo; `git status` clean.
 - [ ] Do not `git push` without explicit user instruction. Remove worktrees and merged worker branches after verification only.
 
 ## Verification Matrix
@@ -1056,3 +1056,87 @@ Install; verify on `TOGQ9PRWPVGMDIL7`:
 | Portal security/autofill | scoped `portal.*` + `node --check` + live Playwright | 10 |
 | Profile/semester/announcements/updates | scoped `ui.academic.*`, `ui.semester.*`, `ui.updates.*` + device | 11 |
 | Full app | `./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug` | Planner |
+
+---
+
+## Phase 2 — Post-V1 Manual Review (2026-12-31)
+
+Planning updated from user's manual review. No code is changed by this phase document update. Follow the same workflow, worker ownership, tests-first, and DoD rules as V1. Do not implement CAPTCHA automation; see §12 of the design doc.
+
+### Task 12 — Design Token Compliance Audit and Refactor (all screens)
+
+**Owner:** Worker 2 (UI).
+
+**Scope:** `ui/theme/*`, `ui/components/*`, `ui/home/*`, `ui/settings/*`, `ui/schedule/*`, `ui/krs/*`, `ui/portal/*`, `ui/academic/*`, `ui/profile/*`, `ui/semester/*`, `ui/roadmap/*`, `ui/updates/*`, `ui/announcements/*`, `ui/app/*`.
+
+**Required outcome:**
+- Apply B tokens from `design/eelmoo-ui-b/tokens.md` and approved references (`design/eelmoo-ui-b/screens/*`) consistently: colors (`background/surface/elevated/accent/separator`), typography scale/tracking, radii, spacing rhythm, grouped surfaces vs ad-hoc cards, primary/secondary buttons, top bars, bottom nav, empty states, and status pills.
+- Eliminate generic Material defaults and local hard-coded colors/spacing where a token exists.
+- Verify dark default and Terang; check 390dp phone layout, 48dp touch targets, accessibility labels, and no color-only status.
+- Do not change product flows or add new features in this task.
+
+**Tests/verification:** existing unit tests remain green; `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug`; device smoke on `TOGQ9PRWPVGMDIL7` with screenshots of Beranda/Jadwal/Portal/Akademik/Settings in dark + Terang; report any intentional token gaps in `.ai/STATUS.md`.
+
+### Task 13 — SIAMIK Login-First Default and Black-Page Fix
+
+**Owner:** Worker 2 (Portal/UI).
+
+**Scope:** `ui/portal/PortalViewModel.kt`, `PortalWebView.kt`, `PortalScreen.kt`, `portal/*` assets/tests, `ui/app/EelmooNav.kt` if needed.
+
+**Required outcome:**
+- When opening SIAMIK with no valid session, load `https://siamik.upnjatim.ac.id/html/siamik/login2023.asp` directly. Do not require hamburger → Login.
+- After successful login, continue to `main2.asp` (or requested KRS/profile request path).
+- Fix the observed black page on the SIAMIK login page; verify CSS injection does not hide the login form, and keep the origin guard intact.
+- Keep user credential autofill opt-in; NPM/password only; focus CAPTCHA; no auto-submit; no CAPTCHA reading/autofill.
+- Preserve existing behavior when a session already exists: open the intended page without forcing login.
+
+**Tests/verification:** unit tests for default URL selection/no-session vs session; live browser/Playwright check against logged-in Brave session or device smoke; verify login form visible, login succeeds, and KRS/profile request still works.
+
+### Task 14 — KRS Import Flow Priority: SIAMIK First, Upload Second, Manual Last
+
+**Owner:** Worker 2 (KRS/Portal/Jadwal UI).
+
+**Scope:** `ui/krs/*`, `ui/schedule/ScheduleScreen.kt`, `ui/portal/*` request contract, strings.
+
+**Required outcome:**
+- Primary CTA in KRS import/Jadwal: `"Ambil dari SIAMIK"` / `"Tarik KRS dari SIAMIK"` → open SIAMIK login/page → extract `cetakKRS.asp` → mandatory editable confirmation screen.
+- Secondary: upload PDF/photo (existing `KrsOcrExtractor` path).
+- Last resort: manual add/edit.
+- Keep all confirmation, validation, pairing, and save semantics; no silent save from extraction.
+- Make empty/error states clear if not logged in or extraction fails.
+
+**Tests/verification:** existing KRS/schedule tests plus new route/priority tests; device smoke with logged-in SIAMIK session and fixture fallback; verify no regression to PDF/image upload or manual edit.
+
+### Task 15 — Profile Entry as Top-Right Round Avatar on All Main Tabs
+
+**Owner:** Worker 2 (UI/Nav).
+
+**Scope:** `ui/app/*`, `ui/home/*`, `ui/schedule/ScheduleScreen.kt`, `ui/portal/PortalScreen.kt`, `ui/academic/AcademicScreen.kt`, `ui/profile/*`, `ui/components/*`.
+
+**Required outcome:**
+- Remove the large profile card/entry from Akademik; keep profile actions accessible via the avatar.
+- Add a circular avatar (photo if available, otherwise initials) in the top-right of Beranda, Jadwal, Portal, and Akademik. Tapping opens Profile.
+- Keep profile editing (`nama`, `NPM`, `prodi`, `semester`) and SIAMIK profile draft confirmation intact.
+- Ensure the avatar does not collide with top app bar titles/actions or edge-to-edge insets; accessible content description in Indonesian.
+
+**Tests/verification:** navigation/UI tests for avatar opening Profile from each tab; assemble + lint; device smoke in dark + Terang.
+
+### Task 16 — Live Verification, Documentation Sync, and Release Prep
+
+**Owner:** Planner (with worker reports).
+
+**Required outcome:**
+- Run live authenticated Playwright/Brave checks for Ilmu2/SIAMIK guarded portal behavior, autofill, extraction, login-first flow, and multi-tab prompt auto-Cancel (no credential/session committed).
+- Run final `./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug`; install on `TOGQ9PRWPVGMDIL7`; full smoke including widget, notifications, KRS sync/upload/manual, semester wizard, announcement action, update dialog, offline banner.
+- Update `README.md`, `docs/spike-0-ilmu2-sso.md`, design doc, `.ai/STATUS.md`, and plan checkboxes; remove merged worktrees/branches after verification.
+- Do not push without explicit user instruction.
+
+### Phase 2 verification matrix
+
+| Surface | Check |
+|---|---|
+| Design tokens | Full build/test/lint + screenshots dark/Terang for all main screens |
+| SIAMIK login-first | Unit route tests + live/device login smoke + no-session URL assertion |
+| KRS priority | Route/CTA tests + device SIAMIK extraction/confirmation smoke |
+| Profile avatar | Navigation tests + device smoke on all 4 tabs |
+| Regression | Full `:app:testDebugUnitTest :app:assembleDebug :app:lintDebug` |

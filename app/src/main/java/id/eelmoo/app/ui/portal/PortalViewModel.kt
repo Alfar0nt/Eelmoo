@@ -119,14 +119,16 @@ class PortalViewModel(
             PortalRequest.KRS -> PortalUrls.SIAMIK_KRS
             PortalRequest.PROFILE -> PortalUrls.SIAMIK_PROFILE
             PortalRequest.NONE -> PortalUrls.SIAMIK_HOME
+            PortalRequest.SYNC -> PortalUrls.ILMU2_HOME
         }
+        val needsConsent = request == PortalRequest.KRS || request == PortalRequest.PROFILE
         _uiState.update {
             it.copy(
-                tab = PortalTab.SIAMIK,
+                tab = if (request == PortalRequest.SYNC) PortalTab.ILMU2 else PortalTab.SIAMIK,
                 request = request,
                 startUrl = url,
                 urlToken = it.urlToken + 1,
-                showConsent = it.showConsent || (request != PortalRequest.NONE && !it.consentAccepted),
+                showConsent = it.showConsent || (needsConsent && !it.consentAccepted),
                 error = null,
             )
         }
