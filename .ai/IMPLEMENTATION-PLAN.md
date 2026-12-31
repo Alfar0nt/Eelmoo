@@ -1393,3 +1393,45 @@ Worker 1 and Worker 2 reviewed the draft; no code was changed. Apply these decis
 
 
 **Phase 5 status (2026-12-31, local only, no push):** Tasks 23A, 23B, 24, 25, 26 complete and integrated. Verification: `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug` → BUILD SUCCESSFUL; 165 unit tests, 0 failures/errors; lint 0 errors; `node --check` portal JS assets OK; APK installed/launched on `TOGQ9PRWPVGMDIL7`. Worktrees/branches cleaned after merge. Live authenticated SIAMIK/Ilmu2 visual re-smoke deferred until manual login. Commit: `76f2dd6` (before docs commit). No push per user instruction.
+
+---
+
+## Phase 6 — Bugfixes, Onboarding, and Figma Neo-Brutalism Parity
+
+**Decision record (2026-12-31):** user approved all-screens Figma parity; Jadwal uses exactly 5 weekday chips (Sen–Jum as Figma); welcome creator is **Dhiar Harianto** with repo link `https://github.com/Alfar0nt/Eelmoo`; Portal selector is compact-left. Defaults: schedule selected day = today when Mon–Fri else Monday; onboarding has `Lewati` + `Lanjut`; no new dependencies.
+
+**Merge order:** Planner commits this plan → create `worker/6-core` and `worker/6-ui` worktrees → Worker 2 (theme/shared/app/home/settings/onboarding/nav) and Worker 1 (schedule/portal/profile/KRS) work in parallel on disjoint files → Planner reviews, builds/tests/lints, merges Worker 1 then Worker 2 or rebase-safe order, device smoke, docs, cleanup. No push.
+
+### Task 29 — Token semantics + shared Neo parity foundation (Worker 2)
+
+**Files (exclusive):** `ui/theme/*`, `ui/components/*`, `res/values/strings.xml` shared strings, theme/component tests.
+- Add explicit `accentText` color role to `EelmooColors` (Apple: existing `accent`; Neo light `#0D0D0D`; Neo dark `#D9E88A`). Keep `accentFill`/`onAccent` for fills; update `PortalThemeTokens` so `--eelmoo-accent` maps to `accentText`, and CSS fallback values are accessible on light/dark.
+- Fix Neo light/dark contrast: acid/green/orange only fills, text uses ink/onAccent/accentText. Ensure `EelmooSegmentedControl`, `EelmooCard`, buttons, fields, status pill, skeleton, avatar, OfflineBanner use design tokens; no hard-coded colors.
+- Evolve shared components for Figma parity without breaking existing call sites: `EelmooLargeTitle` accepts optional `eyebrow: String? = null`, renders uppercase Space Mono eyebrow + uppercase Space Grotesk title in Neo; card/button/pill/stroke/shadow match Figma (2dp border, 4dp/4dp hard shadow, Figma radii). Add `EelmooBrutalistHeader`/`EelmooButtonRow` only if shared by both workers; publish signatures in STATUS.
+- Export `MotionTokens` (durations/easing) and reduced-motion helper for Task 31/worker 1 use; use `accentText` in shared components.
+- Tests: token role values, Portal CSS var accessibility (light accent text != fill), component tests where existing. Build/test/lint.
+
+### Task 30 — Bugfix profile popup + Portal/Schedule Figma fixes (Worker 1)
+
+**Files (exclusive):** `ui/portal/*`, `ui/schedule/*`, `ui/profile/*`, `ui/krs/*`, `assets/portal/*.css` (no `ui/components`/theme edits).
+- **Profile popup (#1):** canonical comparator: trim + collapse whitespace + Unicode NFC + case-insensitive for nama/prodi; NPM trimmed exact; clear `ProfileDraftStore` when equal or after `ProfileViewModel.save()`. Add regression tests (`PortalSyncViewModelTest`, `AcademicViewModelTest`) incl uppercase/extra-space SIAMIK vs title-case saved.
+- **Portal dark selected tab (#3):** active tab text uses `onAccent` (or `accentText`) on `segmentActive`, never `accent`; audit PortalScreen for same collision.
+- **Neo light readability (#6):** schedule time label uses Figma time-chip style (white/surface chip with ink text, border); portal action/body/link text uses `colors.ink`/`colors.accentText`, not lime; portal CSS links/active text use `--eelmoo-accent`/`--eelmoo-ink` safely; check all 4 style×mode.
+- **Compact Portal selector (#5):** replace 48dp full-width `PortalTabs` with compact-left segmented control (visual ~40dp, width 220–240dp max, Space Mono micro/label, active fill `segmentActive` + `onAccent`, 2dp border/hard shadow in Neo, touch target >=44dp).
+- **Jadwal layout (#7):** add selected-day state in `ScheduleScreen`/UiState; show exactly 5 chips `SEN SEL RAB KAM JUM` when data permits, selected chip Figma style (lime fill + border + hard shadow); default selected = today if Mon–Fri else Monday; heading `${HARI}_${DD}_${MON}` + `${n} SKS HARI INI`; render only selected day’s cards. Card layout matches Figma: time chip, status (`BERLANGSUNG`/`SESI SIANG`/upcoming based on time), course name, `Dosen: ...`, divider, `RUANG: ...` left + `n SKS` right. Keep unscheduled section below; keep edit actions accessible. Add SKS to schedule entry query/model as needed; selected empty day shows clear empty state. Keep Saturday/Sunday courses reachable under `Tanpa jadwal` or a non-primary section—do not lose data.
+- **Token/parity migration in owned screens:** replace all direct `EelmooType`, `EelmooSpacing`, `EelmooRadius` with `LocalEelmooDesign` (`design.type`, `design.spacing`, `design.radius`) across owned folders; add brutalist eyebrow/title header semantics via shared `EelmooLargeTitle` optional `eyebrow` if present, otherwise local token-styled eyebrow. All owned screens Neo light/dark match Figma structure (headers, cards, chips, buttons, dialogs).
+- Tests: profile comparator/clear, portal tab color role, schedule day selection/filter/sks, existing tests updated; full test/build/lint and device smoke for owned screens (dark/light Neo + Apple regression).
+
+### Task 31 — Welcome onboarding + nav motion (Worker 2)
+
+**Files (exclusive):** `ui/onboarding/*` (new), `ui/app/*`, `ui/home/*`, `ui/settings/*`, `data/prefs/*`, proto/settings tests, strings (shared keys), manifest/activity if needed.
+- **Welcome (#2):** 4-page pager/screen: Welcome + fitur utama + pembuat **Dhiar Harianto** + link `https://github.com/Alfar0nt/Eelmoo` (contribution/open in browser) + disclaimer aplikasi tidak resmi UPNVJT. Buttons `Lewati`, `Lanjut`, final `Mulai`. Store `onboarding_seen` in SettingsProto (next field number, default false) and expose in SettingsRepository; root shows onboarding before main shell when false; after finish/skip persists true. Must be usable Neo/Apple and dark/light; no permission prompts. Update all SettingsRepository fakes.
+- **Nav motion (#4):** coordinate `NavHost` enter/exit/pop transitions with `BottomBar` using `AnimatedVisibility`/matching `MotionTokens` so bottom bar appears only with top-level content; no abrupt pop-in. Respect reduced motion. Check Profile/Portal request transitions and detail routes.
+- **All-screen parity in owned folders (part of #8):** migrate every owned screen (home/settings/app/academic/roadmap/semester/announcements/updates/onboarding + dialogs) from direct `EelmooType`/`EelmooSpacing`/`EelmooRadius` to `LocalEelmooDesign`; use shared `EelmooLargeTitle(eyebrow=...)`/brutalist cards/chips/buttons; match Figma light/dark structure (uppercase eyebrow/title, section meta, card borders/shadows, status chips). Preserve behavior/tests.
+- Tests: onboarding seen persistence/skip flow; nav motion unit where possible; token grep gate on owned files; full test/build/lint; no device until Planner gives device access (avoid collision with Worker 1).
+
+### Task 32 — Integrated verification, docs, cleanup (Planner)
+
+- Merge both branches, resolve conflicts, run `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug`; `node --check` portal JS; full grep gate `EelmooType\.|EelmooSpacing\.|EelmooRadius\.` outside compatibility files/tests.
+- Device `TOGQ9PRWPVGMDIL7`: onboarding once/skipped persists; profile repeated-sync no popup; Portal compact selector + dark selected readability; Neo light time/portal/button readability; schedule 5-day selector + Figma cards + unscheduled reachable; nav bar/content animation sync; 4 style×mode default screens; crash buffer clean; restore display/theme/data.
+- Update README, design spec, STATUS, checkboxes; remove worktrees/branches. **Do not push.**

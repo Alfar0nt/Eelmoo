@@ -267,3 +267,5 @@ No page-error/HTTP-error events occurred during login; no credentials or cookies
 - Task 26: developer mode + in-app DebugLog; instrumentation for portal page/injection/autofill/sync/Ilmu2/remote fetch/settings changes; secret redaction in place.
 - Verification: `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug` → `BUILD SUCCESSFUL`; **165 tests, 0 failures/errors**; lint 0 errors; `node --check` both portal extract JS assets OK; APK installed and launched on `TOGQ9PRWPVGMDIL7` (MainActivity resumed, no fatal crash). Live authenticated WebView styling after cookie clear was not re-smoked; requires manual login.
 - Commit: `76f2dd6` (portal/theme/skeleton/debug integration). No push.
+
+**Phase 6 planning (2026-12-31):** User confirmed all-screens Figma Neo-Brutalism parity, Jadwal 5-day selector exactly as Figma (Sen–Jum), onboarding creator **Dhiar Harianto** + repo link, Portal compact-left selector, and autopilot execution. Planned Tasks 29–32. No code changed in this planning step; no push.
