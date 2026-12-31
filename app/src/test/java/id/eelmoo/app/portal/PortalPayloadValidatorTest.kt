@@ -77,6 +77,99 @@ class PortalPayloadValidatorTest {
         assertNull(PortalPayloadValidator.parse("ILMU2_COURSES", huge, url))
     }
 
+    private val fullSyncJson = """
+        {
+          "profile": {"nama":"Mahasiswa Contoh","npm":"21083010001","prodi":"Informatika"},
+          "krs": [{"kode":"SI231110","nama":"Sistem Informasi","sks":3,"kelas":"A","ruang":"G215"}],
+          "presensi": [{"kode":"SI231110","nama":"Sistem Informasi","sks":3,"kelas":"A","kehadiran":"85%","persentase":85}],
+          "transkrip": [{"semester":"1","kode":"SI231110","nama":"Sistem Informasi","sks":3,"nilai":"A","kredit":4,"nTimesK":12,"keterangan":"Lulus"}]
+        }
+    """.trimIndent()
+
+    @Test
+    fun fullSiamikSyncOnlyOnAuthenticatedMainPageAndValidatesBounds() {
+        val mainUrl = "https://siamik.upnjatim.ac.id/html/siamik/main2.asp"
+        assertEquals(
+            PayloadType.SIAMIK_SYNC,
+            PortalPayloadValidator.parse("SIAMIK_SYNC", fullSyncJson, mainUrl)?.type,
+        )
+        assertNull(
+            PortalPayloadValidator.parse(
+                "SIAMIK_SYNC",
+                fullSyncJson,
+                "https://siamik.upnjatim.ac.id/html/siamik/login2023.asp",
+            ),
+        )
+        assertNull(
+            PortalPayloadValidator.parse("SIAMIK_SYNC", fullSyncJson, "https://evil.example/main2.asp"),
+        )
+        assertNull(
+            PortalPayloadValidator.parse(
+                "SIAMIK_SYNC",
+                """{"krs":[{"kode":"SI1","nama":"A","sks":99}]}""",
+                mainUrl,
+            ),
+        )
+        assertNull(
+            PortalPayloadValidator.parse(
+                "SIAMIK_SYNC",
+                """{"presensi":[{"nama":"A","persentase":101}]}""",
+                mainUrl,
+            ),
+        )
+        assertNull(
+            PortalPayloadValidator.parse(
+                "SIAMIK_SYNC",
+                """{"transkrip":[{"semester":"1","nama":"A","nTimesK":-1}]}""",
+                mainUrl,
+            ),
+        )
+        assertNull(PortalPayloadValidator.parse("SIAMIK_SYNC", """{"profile":null}""", mainUrl))
+    }
+
+    @Test
+    fun authRequiredPayloadsAreSeparateFromEmpty() {
+        val empty = "{}"
+        assertEquals(
+            PayloadType.SIAMIK_AUTH_REQUIRED,
+            PortalPayloadValidator.parse(
+                "SIAMIK_AUTH_REQUIRED",
+                empty,
+                "https://siamik.upnjatim.ac.id/html/siamik/main2.asp",
+            )?.type,
+        )
+        assertNull(
+            PortalPayloadValidator.parse(
+                "SIAMIK_AUTH_REQUIRED",
+                empty,
+                "https://ilmu2.upnjatim.ac.id/my/courses.php",
+            ),
+        )
+        assertEquals(
+            PayloadType.ILMU2_AUTH_REQUIRED,
+            PortalPayloadValidator.parse(
+                "ILMU2_AUTH_REQUIRED",
+                empty,
+                "https://ilmu2.upnjatim.ac.id/login/index.php",
+            )?.type,
+        )
+        assertEquals(
+            PayloadType.ILMU2_EMPTY,
+            PortalPayloadValidator.parse(
+                "ILMU2_EMPTY",
+                empty,
+                "https://ilmu2.upnjatim.ac.id/my/courses.php",
+            )?.type,
+        )
+        assertNull(
+            PortalPayloadValidator.parse(
+                "ILMU2_EMPTY",
+                empty,
+                "https://siamik.upnjatim.ac.id/html/siamik/main2.asp",
+            ),
+        )
+    }
+
     @Test
     fun syncErrorOnlyOnAllowlistedPortalPages() {
         assertEquals(

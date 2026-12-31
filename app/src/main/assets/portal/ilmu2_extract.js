@@ -53,10 +53,29 @@
     return new DOMParser().parseFromString(html, 'text/html');
   }
 
+  function isLoginDocument(doc, url) {
+    if (url && /\/login\//i.test(String(url))) return true;
+    var title = doc.querySelector ? (doc.querySelector('title') || {}).textContent || '' : '';
+    if (/log in to the site/i.test(title)) return true;
+    return !!(doc.querySelector && doc.querySelector('form#login, input[name="username"], input[name="password"]'));
+  }
+
+  function authError() {
+    var error = new Error('AUTH_REQUIRED');
+    error.code = 'AUTH_REQUIRED';
+    return error;
+  }
+
   async function loadCourses() {
     var doc = document;
     if (location.pathname !== '/my/courses.php') {
-      doc = parseDocument(await fetchText('/my/courses.php'));
+      var response = await fetch('/my/courses.php', { credentials: 'include', redirect: 'follow' });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      var html = await response.text();
+      doc = parseDocument(html);
+      if (isLoginDocument(doc, response.url || '/my/courses.php')) throw authError();
+    } else if (isLoginDocument(document, location.href)) {
+      throw authError();
     }
     var byId = new Map();
     doc.querySelectorAll('a[href*="/course/view.php?id="]').forEach(function (link) {
@@ -159,14 +178,26 @@
 
   async function run() {
     installPromptGuard();
+    if (isLoginDocument(document, location.href)) {
+      send('ILMU2_AUTH_REQUIRED', { message: 'Silakan login ke Ilmu2 terlebih dahulu.' });
+      return;
+    }
     try {
       var courses = await loadCourses();
+      if (!courses.length) {
+        send('ILMU2_EMPTY', { message: 'Course Ilmu2 belum ditemukan.' });
+        return;
+      }
       send('ILMU2_COURSES', { courses: courses });
       var eventIds = await collectEventIds();
       var deadlines = await loadDeadlines(eventIds);
       send('ILMU2_DEADLINES', { deadlines: deadlines });
-    } catch (_) {
-      send('SYNC_ERROR', { message: 'Sinkronisasi Ilmu2 gagal. Silakan coba lagi.' });
+    } catch (error) {
+      if (error && error.code === 'AUTH_REQUIRED') {
+        send('ILMU2_AUTH_REQUIRED', { message: 'Silakan login ke Ilmu2 terlebih dahulu.' });
+      } else {
+        send('SYNC_ERROR', { message: 'Sinkronisasi Ilmu2 gagal. Silakan coba lagi.' });
+      }
     }
   }
 

@@ -86,6 +86,11 @@ fun PortalRoute(
         onSelectTab = viewModel::selectTab,
         onRefresh = viewModel::refresh,
         onSyncIlmu2 = viewModel::syncIlmu2,
+        onOpenIlmu2 = viewModel::openIlmu2,
+        onSyncSiamik = viewModel::syncSiamik,
+        onConfirmSyncKrs = viewModel::confirmSyncKrs,
+        onCheckSyncProfile = viewModel::checkSyncProfile,
+        onDismissSyncResult = viewModel::dismissSyncResult,
         onRequestKrs = viewModel::requestKrs,
         onRequestProfile = viewModel::requestProfile,
         onDismissError = viewModel::dismissError,
@@ -111,10 +116,10 @@ fun PortalScreen(
     onSelectTab: (PortalTab) -> Unit,
     onRefresh: () -> Unit,
     onSyncIlmu2: () -> Unit,
-    onRequestKrs: () -> Unit,
-    onRequestProfile: () -> Unit,
+    onRequestKrs: () -> Unit = {},
+    onRequestProfile: () -> Unit = {},
     onDismissError: () -> Unit,
-    onDismissHint: () -> Unit,
+    onDismissHint: () -> Unit = {},
     onRememberClick: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenWizard: () -> Unit,
@@ -127,6 +132,11 @@ fun PortalScreen(
     onPageVisited: (String?) -> Unit,
     onWebError: (String) -> Unit,
     autofillScriptFor: suspend (String?, String) -> String?,
+    onOpenIlmu2: () -> Unit = {},
+    onSyncSiamik: () -> Unit = {},
+    onConfirmSyncKrs: () -> Unit = {},
+    onCheckSyncProfile: () -> Unit = {},
+    onDismissSyncResult: () -> Unit = {},
 ) {
     val colors = LocalEelmooColors.current
     var menuExpanded by remember { mutableStateOf(false) }
@@ -150,6 +160,14 @@ fun PortalScreen(
         CredentialDialog(
             onSave = onSaveCredentials,
             onDismiss = onDismissCredentialDialog,
+        )
+    }
+    state.syncResult?.let { result ->
+        SyncResultDialog(
+            result = result,
+            onConfirmKrs = onConfirmSyncKrs,
+            onCheckProfile = onCheckSyncProfile,
+            onDismiss = onDismissSyncResult,
         )
     }
 
@@ -233,18 +251,14 @@ fun PortalScreen(
                     modifier = Modifier.fillMaxWidth(),
                 )
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(EelmooSpacing.tight)) {
-                    EelmooPrimaryButton(
-                        text = stringResource(R.string.portal_pull_krs),
-                        onClick = onRequestKrs,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    EelmooSecondaryButton(
-                        text = stringResource(R.string.portal_take_profile),
-                        onClick = onRequestProfile,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+                EelmooPrimaryButton(
+                    text = stringResource(
+                        if (state.isSyncing) R.string.portal_syncing_siamik else R.string.portal_sync_siamik,
+                    ),
+                    onClick = onSyncSiamik,
+                    enabled = !state.isSyncing,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
             state.error?.let { error ->
                 EelmooCard {
@@ -269,10 +283,10 @@ fun PortalScreen(
                     }
                 }
             }
-            if (state.zeroIlmu2Hint) {
+            if (state.tab == PortalTab.ILMU2 && state.ilmu2State == Ilmu2SyncState.AUTH_REQUIRED) {
                 EelmooCard {
                     Text(
-                        text = stringResource(R.string.portal_zero_courses_hint),
+                        text = stringResource(R.string.portal_ilmu2_auth_required),
                         style = EelmooType.calloutMedium,
                         color = colors.ink,
                     )
@@ -280,22 +294,37 @@ fun PortalScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.End,
                     ) {
-                        TextButton(onClick = onDismissHint, shape = MaterialTheme.shapes.small) {
+                        TextButton(onClick = onOpenIlmu2, shape = MaterialTheme.shapes.small) {
                             Text(
-                                text = stringResource(R.string.common_close),
+                                text = stringResource(R.string.portal_open_ilmu2),
+                                style = EelmooType.subheadMedium,
+                                color = colors.accent,
+                            )
+                        }
+                    }
+                }
+            }
+            if (state.tab == PortalTab.ILMU2 && state.ilmu2State == Ilmu2SyncState.EMPTY) {
+                EelmooCard {
+                    Text(
+                        text = stringResource(R.string.portal_ilmu2_empty),
+                        style = EelmooType.calloutMedium,
+                        color = colors.ink,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                    ) {
+                        TextButton(onClick = onOpenIlmu2, shape = MaterialTheme.shapes.small) {
+                            Text(
+                                text = stringResource(R.string.portal_open_ilmu2),
                                 style = EelmooType.subheadMedium,
                                 color = colors.muted,
                             )
                         }
-                        TextButton(
-                            onClick = {
-                                onDismissHint()
-                                onOpenWizard()
-                            },
-                            shape = MaterialTheme.shapes.small,
-                        ) {
+                        TextButton(onClick = onSyncIlmu2, shape = MaterialTheme.shapes.small) {
                             Text(
-                                text = stringResource(R.string.portal_start_semester),
+                                text = stringResource(R.string.portal_reload_ilmu2),
                                 style = EelmooType.subheadMedium,
                                 color = colors.accent,
                             )
@@ -364,6 +393,73 @@ private fun PortalTabs(
             }
         }
     }
+}
+
+@Composable
+private fun SyncResultDialog(
+    result: SiamikSyncResultUi,
+    onConfirmKrs: () -> Unit,
+    onCheckProfile: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val colors = LocalEelmooColors.current
+    val profileLabel = stringResource(
+        if (result.hasProfile) R.string.portal_sync_result_yes else R.string.portal_sync_result_no,
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = colors.surface,
+        titleContentColor = colors.ink,
+        textContentColor = colors.muted,
+        title = {
+            Text(text = stringResource(R.string.portal_sync_result_title), style = EelmooType.title)
+        },
+        text = {
+            Text(
+                text = stringResource(
+                    R.string.portal_sync_result_body,
+                    profileLabel,
+                    result.krsCount,
+                    result.presensiCount,
+                    result.transcriptCount,
+                ),
+                style = EelmooType.body,
+                color = colors.muted,
+            )
+        },
+        confirmButton = {
+            Row {
+                if (result.hasProfile) {
+                    TextButton(onClick = onCheckProfile, shape = MaterialTheme.shapes.small) {
+                        Text(
+                            text = stringResource(R.string.portal_sync_check_profile),
+                            style = EelmooType.calloutMedium,
+                            color = colors.accent,
+                        )
+                    }
+                }
+                if (result.krsCount > 0) {
+                    TextButton(onClick = onConfirmKrs, shape = MaterialTheme.shapes.small) {
+                        Text(
+                            text = stringResource(R.string.portal_sync_confirm_krs),
+                            style = EelmooType.calloutMedium,
+                            color = colors.accent,
+                        )
+                    }
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
+                Text(
+                    text = stringResource(R.string.common_close),
+                    style = EelmooType.calloutMedium,
+                    color = colors.muted,
+                )
+            }
+        },
+    )
 }
 
 @Composable

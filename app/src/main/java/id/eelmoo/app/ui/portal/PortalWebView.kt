@@ -220,7 +220,14 @@ fun PortalWebView(
                             }
                         }
                     } else {
-                        page.evaluateJavascript(siamikExtract, null)
+                        val wantsSync = currentRequest.value == PortalRequest.SYNC_SIAMIK ||
+                            currentRequest.value == PortalRequest.KRS ||
+                            currentRequest.value == PortalRequest.PROFILE
+                        if (wantsSync &&
+                            PortalOriginGuard.isSiamikPath(currentUrl, PortalOriginGuard.SIAMIK_PROFILE_PATH)
+                        ) {
+                            page.evaluateJavascript("window.__eelmooSiamikSync = true;\n$siamikExtract", null)
+                        }
                     }
                 }
             }

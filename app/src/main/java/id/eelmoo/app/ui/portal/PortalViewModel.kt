@@ -13,12 +13,16 @@ import id.eelmoo.app.data.repository.KrsDraftStore
 import id.eelmoo.app.data.repository.ProfileDraftStore
 import id.eelmoo.app.data.repository.ProfileRepository
 import id.eelmoo.app.data.repository.SemesterRepository
+import id.eelmoo.app.data.repository.SiamikAcademicRepository
 import id.eelmoo.app.domain.model.Ilmu2CoursePayload
 import id.eelmoo.app.domain.model.Ilmu2DeadlinePayload
 import id.eelmoo.app.domain.model.KrsCourseRow
 import id.eelmoo.app.domain.model.KrsHeader
 import id.eelmoo.app.domain.model.KrsImportDraft
+import id.eelmoo.app.domain.model.SiamikPresensiRow
 import id.eelmoo.app.domain.model.SiamikProfilePayload
+import id.eelmoo.app.domain.model.SiamikTranscriptRow
+import id.eelmoo.app.portal.AuthRequiredPayload
 import id.eelmoo.app.portal.Ilmu2CoursesPayload
 import id.eelmoo.app.portal.Ilmu2DeadlinesPayload
 import id.eelmoo.app.portal.PayloadType
@@ -26,9 +30,10 @@ import id.eelmoo.app.portal.PortalOriginGuard
 import id.eelmoo.app.portal.PortalPayload
 import id.eelmoo.app.portal.PortalTab
 import id.eelmoo.app.portal.SiamikAutofillScript
-import id.eelmoo.app.portal.SiamikSession
 import id.eelmoo.app.portal.SiamikKrsPayload
 import id.eelmoo.app.portal.SiamikProfilePayloadDto
+import id.eelmoo.app.portal.SiamikSession
+import id.eelmoo.app.portal.SiamikSyncPayload
 import id.eelmoo.app.portal.SyncErrorPayload
 import java.time.Instant
 import java.time.ZoneId
@@ -53,6 +58,7 @@ class PortalViewModel(
     private val krsDraftStore: KrsDraftStore,
     private val profileDraftStore: ProfileDraftStore,
     private val profileRepository: ProfileRepository,
+    private val siamikAcademicRepository: SiamikAcademicRepository,
     initialRequest: PortalRequest = PortalRequest.NONE,
     private val siamikCookieHeader: () -> String? = { null },
     private val nowProvider: () -> Long = { System.currentTimeMillis() },
@@ -106,6 +112,7 @@ class PortalViewModel(
                 startUrl = url,
                 urlToken = it.urlToken + 1,
                 showConsent = it.showConsent || (tab == PortalTab.SIAMIK && !it.consentAccepted),
+                isSyncing = false,
                 error = null,
             )
         }
@@ -123,30 +130,43 @@ class PortalViewModel(
         }
     }
 
+    fun openIlmu2() {
+        _uiState.update {
+            it.copy(
+                tab = PortalTab.ILMU2,
+                request = PortalRequest.NONE,
+                startUrl = PortalUrls.ILMU2_HOME,
+                urlToken = it.urlToken + 1,
+                error = null,
+            )
+        }
+    }
+
+    fun syncSiamik() = selectRequest(PortalRequest.SYNC_SIAMIK)
+
     fun requestKrs() = selectRequest(PortalRequest.KRS)
 
     fun requestProfile() = selectRequest(PortalRequest.PROFILE)
 
     private fun selectRequest(request: PortalRequest) {
-        val requestedUrl = when (request) {
-            PortalRequest.KRS -> PortalUrls.SIAMIK_KRS
-            PortalRequest.PROFILE -> PortalUrls.SIAMIK_PROFILE
-            PortalRequest.NONE -> PortalUrls.SIAMIK_HOME
-            PortalRequest.SYNC -> PortalUrls.ILMU2_HOME
-        }
+        val isSiamikSync = request == PortalRequest.KRS ||
+            request == PortalRequest.PROFILE ||
+            request == PortalRequest.SYNC_SIAMIK
         val url = when (request) {
-            PortalRequest.SYNC -> requestedUrl
-            PortalRequest.KRS -> PortalUrls.SIAMIK_KRS
-            else -> SiamikSession.startUrl(siamikCookieHeader(), requestedUrl)
+            PortalRequest.SYNC -> PortalUrls.ILMU2_HOME
+            PortalRequest.KRS, PortalRequest.PROFILE, PortalRequest.SYNC_SIAMIK ->
+                SiamikSession.startUrl(siamikCookieHeader(), PortalUrls.SIAMIK_HOME)
+            PortalRequest.NONE -> PortalUrls.SIAMIK_HOME
         }
-        val needsConsent = request == PortalRequest.KRS || request == PortalRequest.PROFILE
         _uiState.update {
             it.copy(
                 tab = if (request == PortalRequest.SYNC) PortalTab.ILMU2 else PortalTab.SIAMIK,
                 request = request,
                 startUrl = url,
                 urlToken = it.urlToken + 1,
-                showConsent = it.showConsent || (needsConsent && !it.consentAccepted),
+                showConsent = it.showConsent || (isSiamikSync && !it.consentAccepted),
+                isSyncing = isSiamikSync,
+                syncResult = null,
                 error = null,
             )
         }
@@ -162,6 +182,24 @@ class PortalViewModel(
 
     fun dismissZeroIlmu2Hint() {
         _uiState.update { it.copy(zeroIlmu2Hint = false) }
+    }
+
+    fun confirmSyncKrs() {
+        if (krsDraftStore.draft.value?.rows.isNullOrEmpty()) return
+        _uiState.update {
+            it.copy(krsReady = true, syncResult = null, request = PortalRequest.NONE)
+        }
+    }
+
+    fun checkSyncProfile() {
+        if (profileDraftStore.draft.value == null) return
+        _uiState.update {
+            it.copy(profileReady = true, syncResult = null, request = PortalRequest.NONE)
+        }
+    }
+
+    fun dismissSyncResult() {
+        _uiState.update { it.copy(syncResult = null) }
     }
 
     fun consumeKrsReady() {
@@ -225,24 +263,28 @@ class PortalViewModel(
     fun onPageVisited(url: String?) {
         if (url == null) return
         val state = _uiState.value
-        if (state.request != PortalRequest.KRS && state.request != PortalRequest.PROFILE) return
-        if (PortalOriginGuard.isSiamikLogin(url)) return
-        val expectedPath = when (state.request) {
-            PortalRequest.KRS -> PortalOriginGuard.SIAMIK_KRS_PATH
-            PortalRequest.PROFILE -> PortalOriginGuard.SIAMIK_PROFILE_PATH
-            PortalRequest.NONE -> return
+        val isSiamikRequest = state.request == PortalRequest.SYNC_SIAMIK ||
+            state.request == PortalRequest.KRS ||
+            state.request == PortalRequest.PROFILE
+        if (!isSiamikRequest) return
+        if (PortalOriginGuard.isSiamikLogin(url)) {
+            _uiState.update {
+                it.copy(
+                    error = SIAMIK_AUTH_MESSAGE,
+                    isSyncing = false,
+                )
+            }
+            return
         }
-        val loggedInMain = state.request == PortalRequest.KRS &&
-            PortalOriginGuard.isSiamikPath(url, PortalOriginGuard.SIAMIK_PROFILE_PATH)
-        if (PortalOriginGuard.isSiamikPath(url, expectedPath) || loggedInMain) {
+        if (PortalOriginGuard.isSiamikPath(url, PortalOriginGuard.SIAMIK_PROFILE_PATH)) {
             _uiState.update { it.copy(error = null) }
-        } else {
-            _uiState.update { it.copy(error = "Silakan login ke SIAMIK terlebih dahulu.") }
+        } else if (PortalOriginGuard.isSiamik(url)) {
+            _uiState.update { it.copy(error = SIAMIK_AUTH_MESSAGE, isSyncing = false) }
         }
     }
 
     fun onWebError(message: String) {
-        _uiState.update { it.copy(error = message) }
+        _uiState.update { it.copy(error = message, isSyncing = false) }
     }
 
     suspend fun autofillScriptFor(url: String?, nonce: String): String? {
@@ -259,15 +301,19 @@ class PortalViewModel(
                 when (payload.type) {
                     PayloadType.ILMU2_COURSES -> handleCourses(payload)
                     PayloadType.ILMU2_DEADLINES -> handleDeadlines(payload)
+                    PayloadType.ILMU2_EMPTY -> handleIlmu2Empty()
+                    PayloadType.ILMU2_AUTH_REQUIRED -> handleIlmu2AuthRequired()
                     PayloadType.SIAMIK_KRS -> handleKrs(payload)
                     PayloadType.SIAMIK_PROFILE -> handleProfile(payload)
+                    PayloadType.SIAMIK_SYNC -> handleSiamikSync(payload)
+                    PayloadType.SIAMIK_AUTH_REQUIRED -> handleSiamikAuthRequired()
                     PayloadType.SYNC_ERROR -> {
                         val error = json.decodeFromString<SyncErrorPayload>(payload.json)
-                        _uiState.update { it.copy(error = error.message) }
+                        _uiState.update { it.copy(error = error.message, isSyncing = false) }
                     }
                 }
             }.onFailure {
-                _uiState.update { it.copy(error = "Portal gagal memproses data.") }
+                _uiState.update { it.copy(error = "Portal gagal memproses data.", isSyncing = false) }
             }
         }
     }
@@ -285,14 +331,39 @@ class PortalViewModel(
                 )
             }
             ilmu2SyncRepository.applyCourses(semester.id, mapped)
-            val local = courseRepository.observeCourses(semester.id).first()
             _uiState.update {
                 it.copy(
-                    zeroIlmu2Hint = mapped.isEmpty() && local.isNotEmpty(),
+                    ilmu2State = if (mapped.isEmpty()) Ilmu2SyncState.EMPTY else Ilmu2SyncState.SYNCED,
+                    zeroIlmu2Hint = false,
                     lastSyncLabel = "Sinkron terakhir ${clock(nowProvider())}",
                     error = null,
                 )
             }
+        }
+    }
+
+    private suspend fun handleIlmu2Empty() {
+        syncMutex.withLock {
+            val semester = semesterRepository.getActive()
+                ?: semesterRepository.ensureInitial(nowProvider())
+            ilmu2SyncRepository.applyCourses(semester.id, emptyList())
+            _uiState.update {
+                it.copy(
+                    ilmu2State = Ilmu2SyncState.EMPTY,
+                    zeroIlmu2Hint = false,
+                    lastSyncLabel = "Sinkron terakhir ${clock(nowProvider())}",
+                    error = null,
+                )
+            }
+        }
+    }
+
+    private fun handleIlmu2AuthRequired() {
+        _uiState.update {
+            it.copy(
+                ilmu2State = Ilmu2SyncState.AUTH_REQUIRED,
+                zeroIlmu2Hint = false,
+            )
         }
     }
 
@@ -361,12 +432,119 @@ class PortalViewModel(
         }
     }
 
+    private suspend fun handleSiamikSync(payload: PortalPayload) {
+        syncMutex.withLock {
+            val sync = json.decodeFromString<SiamikSyncPayload>(payload.json)
+            val now = nowProvider()
+            val profile = sync.profile
+            if (profile != null && profile.nama.isNotBlank() && profile.npm.isNotBlank() && profile.prodi.isNotBlank()) {
+                profileDraftStore.set(
+                    SiamikProfilePayload(
+                        nama = profile.nama.trim(),
+                        npm = profile.npm.trim(),
+                        prodi = profile.prodi.trim(),
+                    ),
+                )
+            }
+            val krsRows = sync.krs.orEmpty()
+            if (krsRows.isNotEmpty()) {
+                krsDraftStore.set(
+                    KrsImportDraft(
+                        rows = krsRows.map {
+                            KrsCourseRow(
+                                kode = it.kode,
+                                nama = it.nama,
+                                sks = it.sks,
+                                kelas = it.kelas,
+                                ruang = it.ruang,
+                            )
+                        },
+                        header = KrsHeader(),
+                    ),
+                )
+            }
+            sync.presensi?.let { rows ->
+                siamikAcademicRepository.replacePresensi(
+                    rows.map {
+                        SiamikPresensiRow(
+                            code = it.kode,
+                            courseName = it.nama,
+                            sks = it.sks,
+                            className = it.kelas,
+                            attendanceText = it.kehadiran,
+                            attendancePercent = it.persentase,
+                        )
+                    },
+                    syncedAt = now,
+                )
+            }
+            sync.transkrip?.let { rows ->
+                siamikAcademicRepository.replaceTranscript(
+                    rows.map {
+                        SiamikTranscriptRow(
+                            semester = it.semester,
+                            code = it.kode,
+                            courseName = it.nama,
+                            sks = it.sks,
+                            grade = it.nilai,
+                            credit = it.kredit,
+                            weighted = it.nTimesK,
+                            note = it.keterangan,
+                        )
+                    },
+                    syncedAt = now,
+                )
+            }
+
+            val hasProfile = profileDraftStore.draft.value != null
+            val krsCount = if (sync.krs != null) sync.krs.size else krsDraftStore.draft.value?.rows?.size ?: 0
+            val presensiCount = siamikAcademicRepository.observePresensi().first().size
+            val transcriptCount = siamikAcademicRepository.observeTranscript().first().size
+            val summary = SiamikSyncResultUi(
+                hasProfile = hasProfile,
+                krsCount = krsCount,
+                presensiCount = presensiCount,
+                transcriptCount = transcriptCount,
+            )
+            val request = _uiState.value.request
+            val shortcutFulfilled = when (request) {
+                PortalRequest.KRS -> krsCount > 0
+                PortalRequest.PROFILE -> hasProfile
+                else -> false
+            }
+            _uiState.update {
+                it.copy(
+                    isSyncing = false,
+                    error = null,
+                    lastSyncLabel = "Sinkron terakhir ${clock(now)}",
+                    request = if (shortcutFulfilled) request else PortalRequest.NONE,
+                    krsReady = shortcutFulfilled && request == PortalRequest.KRS,
+                    profileReady = shortcutFulfilled && request == PortalRequest.PROFILE,
+                    syncResult = if (shortcutFulfilled) null else summary,
+                )
+            }
+        }
+    }
+
+    private fun handleSiamikAuthRequired() {
+        _uiState.update {
+            it.copy(
+                error = SIAMIK_AUTH_MESSAGE,
+                isSyncing = false,
+                startUrl = PortalUrls.SIAMIK_LOGIN,
+                urlToken = it.urlToken + 1,
+            )
+        }
+    }
+
     private fun clock(now: Long): String =
         Instant.ofEpochMilli(now)
             .atZone(ZoneId.systemDefault())
             .format(DateTimeFormatter.ofPattern("HH.mm", Locale.forLanguageTag("id-ID")))
 
     companion object {
+        const val SIAMIK_AUTH_MESSAGE = "Silakan login ke SIAMIK terlebih dahulu."
+
         fun factory(
             container: AppContainer,
             initialRequest: PortalRequest = PortalRequest.NONE,
@@ -381,6 +559,7 @@ class PortalViewModel(
                 krsDraftStore = container.krsDraftStore,
                 profileDraftStore = container.profileDraftStore,
                 profileRepository = container.profileRepository,
+                siamikAcademicRepository = container.siamikAcademicRepository,
                 initialRequest = initialRequest,
                 siamikCookieHeader = {
                     runCatching {

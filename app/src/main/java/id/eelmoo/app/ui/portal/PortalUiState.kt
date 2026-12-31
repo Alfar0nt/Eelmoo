@@ -3,10 +3,20 @@ package id.eelmoo.app.ui.portal
 import id.eelmoo.app.portal.PortalTab
 import id.eelmoo.app.portal.SiamikSession
 
-enum class PortalRequest { NONE, PROFILE, KRS, SYNC }
+enum class PortalRequest { NONE, PROFILE, KRS, SYNC, SYNC_SIAMIK }
+
+enum class Ilmu2SyncState { IDLE, AUTH_REQUIRED, EMPTY, SYNCED }
+
+data class SiamikSyncResultUi(
+    val hasProfile: Boolean,
+    val krsCount: Int,
+    val presensiCount: Int,
+    val transcriptCount: Int,
+)
 
 object PortalUrls {
     const val ILMU2_HOME = "https://ilmu2.upnjatim.ac.id/my/courses.php"
+    const val ILMU2_LOGIN = "https://ilmu2.upnjatim.ac.id/login/index.php"
     const val SIAMIK_HOME = "https://siamik.upnjatim.ac.id/html/siamik/main2.asp"
     const val SIAMIK_LOGIN = SiamikSession.SIAMIK_LOGIN_URL
     const val SIAMIK_KRS = "https://siamik.upnjatim.ac.id/html/siamik/cetakKRS.asp"
@@ -27,6 +37,9 @@ data class PortalUiState(
     val showCredentialDialog: Boolean = false,
     val lastSyncLabel: String? = null,
     val zeroIlmu2Hint: Boolean = false,
+    val ilmu2State: Ilmu2SyncState = Ilmu2SyncState.IDLE,
+    val isSyncing: Boolean = false,
+    val syncResult: SiamikSyncResultUi? = null,
     val error: String? = null,
     val krsReady: Boolean = false,
     val profileReady: Boolean = false,

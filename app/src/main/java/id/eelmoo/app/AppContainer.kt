@@ -26,6 +26,8 @@ import id.eelmoo.app.data.repository.RoadmapRepository
 import id.eelmoo.app.data.repository.RoadmapRepositoryImpl
 import id.eelmoo.app.data.repository.SemesterRepository
 import id.eelmoo.app.data.repository.SemesterRepositoryImpl
+import id.eelmoo.app.data.repository.SiamikAcademicRepository
+import id.eelmoo.app.data.repository.SiamikAcademicRepositoryImpl
 import id.eelmoo.app.data.prefs.SecureCredentialStore
 import id.eelmoo.app.data.prefs.SecureCredentialStoreImpl
 import id.eelmoo.app.data.prefs.SettingsRepository
@@ -53,6 +55,7 @@ class AppContainer(context: Context) {
     val deadlineRepository: DeadlineRepository = DeadlineRepositoryImpl(database)
     val profileRepository: ProfileRepository = ProfileRepositoryImpl(database)
     val ilmu2SyncRepository: Ilmu2SyncRepository = Ilmu2SyncRepositoryImpl(database)
+    val siamikAcademicRepository: SiamikAcademicRepository = SiamikAcademicRepositoryImpl(database)
     val announcementRepository: AnnouncementRepository = AnnouncementRepositoryImpl(database)
     val roadmapRepository: RoadmapRepository = RoadmapRepositoryImpl(database)
     val connectivityObserver: ConnectivityObserver = AndroidConnectivityObserver(appContext)

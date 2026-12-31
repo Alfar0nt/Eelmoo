@@ -1,0 +1,335 @@
+package id.eelmoo.app.ui.portal
+
+import id.eelmoo.app.data.entity.CourseEntity
+import id.eelmoo.app.data.entity.ProfileEntity
+import id.eelmoo.app.data.entity.SemesterEntity
+import id.eelmoo.app.data.entity.SiamikPresensiEntity
+import id.eelmoo.app.data.entity.SiamikTranscriptEntity
+import id.eelmoo.app.data.prefs.SecureCredentialStore
+import id.eelmoo.app.data.prefs.SettingsRepository
+import id.eelmoo.app.data.repository.CourseRepository
+import id.eelmoo.app.data.repository.Ilmu2SyncRepository
+import id.eelmoo.app.data.repository.ProfileRepository
+import id.eelmoo.app.data.repository.SemesterRepository
+import id.eelmoo.app.data.repository.SiamikAcademicRepository
+import id.eelmoo.app.domain.model.Ilmu2CoursePayload
+import id.eelmoo.app.domain.model.Ilmu2DeadlinePayload
+import id.eelmoo.app.domain.model.KrsCourseRow
+import id.eelmoo.app.domain.model.KrsImportResult
+import id.eelmoo.app.domain.model.RolloverResult
+import id.eelmoo.app.domain.model.RolloverTarget
+import id.eelmoo.app.domain.model.ScheduleItem
+import id.eelmoo.app.domain.model.SiamikPresensiRow
+import id.eelmoo.app.domain.model.SiamikTranscriptRow
+import id.eelmoo.app.domain.model.ThemeMode
+import id.eelmoo.app.portal.PortalPayloadValidator
+import id.eelmoo.app.ui.MainDispatcherRule
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class PortalSyncViewModelTest {
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule()
+
+    private val mainUrl = "https://siamik.upnjatim.ac.id/html/siamik/main2.asp"
+
+    private val fullPayloadJson = """
+        {
+          "profile": {"nama":"Mahasiswa Contoh","npm":"21083010001","prodi":"Informatika"},
+          "krs": [{"kode":"SI231110","nama":"Sistem Informasi","sks":3,"kelas":"A","ruang":"G215"}],
+          "presensi": [{"kode":"SI231110","nama":"Sistem Informasi","sks":3,"kelas":"A","kehadiran":"85%","persentase":85}],
+          "transkrip": [{"semester":"1","kode":"SI231110","nama":"Sistem Informasi","sks":3,"nilai":"A","kredit":4,"nTimesK":12,"keterangan":"Lulus"}]
+        }
+    """.trimIndent()
+
+    @Test
+    fun fullSyncStoresDraftsAndHistoryWithoutSilentlySavingProfileOrSchedule() =
+        runTest(mainDispatcher.testDispatcher) {
+            val profileRepo = FakeProfileRepository()
+            val vm = viewModel(initialRequest = PortalRequest.SYNC_SIAMIK, profileRepo = profileRepo)
+
+            vm.onPayload(payload("SIAMIK_SYNC", fullPayloadJson, mainUrl))
+            advanceUntilIdle()
+
+            val state = vm.uiState.value
+            assertFalse(state.isSyncing)
+            assertEquals(0, profileRepo.saves)
+            assertEquals("Mahasiswa Contoh", profileRepo.draftStore.profileDraft.draft.value?.nama)
+            assertEquals("21083010001", profileRepo.draftStore.profileDraft.draft.value?.npm)
+            assertEquals(1, profileRepo.draftStore.krsDraft.draft.value?.rows?.size)
+            assertEquals(1, profileRepo.academic.transcript.value.size)
+            assertEquals(1, profileRepo.academic.presensi.value.size)
+            assertTrue(state.syncResult != null)
+            assertEquals(1, state.syncResult?.krsCount)
+            assertEquals(1, state.syncResult?.transcriptCount)
+            assertFalse(state.krsReady)
+            assertFalse(state.profileReady)
+        }
+
+    @Test
+    fun krsShortcutTriggersFullSyncThenRoutesToConfirmation() = runTest(mainDispatcher.testDispatcher) {
+        val profileRepo = FakeProfileRepository()
+        val vm = viewModel(initialRequest = PortalRequest.KRS, profileRepo = profileRepo)
+
+        vm.onPayload(payload("SIAMIK_SYNC", fullPayloadJson, mainUrl))
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertTrue(state.krsReady)
+        assertFalse(state.profileReady)
+        assertEquals(1, profileRepo.draftStore.krsDraft.draft.value?.rows?.size)
+        assertEquals("Mahasiswa Contoh", profileRepo.draftStore.profileDraft.draft.value?.nama)
+        assertEquals(1, profileRepo.academic.transcript.value.size)
+    }
+
+    @Test
+    fun profileShortcutTriggersFullSyncThenRoutesToProfileConfirmation() =
+        runTest(mainDispatcher.testDispatcher) {
+            val profileRepo = FakeProfileRepository()
+            val vm = viewModel(initialRequest = PortalRequest.PROFILE, profileRepo = profileRepo)
+
+            vm.onPayload(payload("SIAMIK_SYNC", fullPayloadJson, mainUrl))
+            advanceUntilIdle()
+
+            val state = vm.uiState.value
+            assertTrue(state.profileReady)
+            assertFalse(state.krsReady)
+            assertEquals("Mahasiswa Contoh", profileRepo.draftStore.profileDraft.draft.value?.nama)
+            assertEquals(1, profileRepo.draftStore.krsDraft.draft.value?.rows?.size)
+        }
+
+    @Test
+    fun authRequiredShowsLoginMessageAndReturnsToLoginWithoutOverwritingData() =
+        runTest(mainDispatcher.testDispatcher) {
+            val profileRepo = FakeProfileRepository()
+            profileRepo.academic.seed()
+            val vm = viewModel(initialRequest = PortalRequest.SYNC_SIAMIK, profileRepo = profileRepo)
+            vm.syncSiamik()
+
+            vm.onPayload(payload("SIAMIK_AUTH_REQUIRED", "{}", mainUrl))
+            advanceUntilIdle()
+
+            val state = vm.uiState.value
+            assertEquals("Silakan login ke SIAMIK terlebih dahulu.", state.error)
+            assertEquals(PortalUrls.SIAMIK_LOGIN, state.startUrl)
+            assertFalse(state.isSyncing)
+            assertEquals(1, profileRepo.academic.transcript.value.size)
+            assertEquals(null, profileRepo.draftStore.profileDraft.draft.value)
+        }
+
+    @Test
+    fun partialSyncPreservesRemainingStoredHistory() = runTest(mainDispatcher.testDispatcher) {
+        val profileRepo = FakeProfileRepository()
+        profileRepo.academic.seed()
+        val vm = viewModel(initialRequest = PortalRequest.SYNC_SIAMIK, profileRepo = profileRepo)
+
+        vm.onPayload(payload("SIAMIK_SYNC", """{"profile":{"nama":"Baru","npm":"1","prodi":"SI"}}""", mainUrl))
+        advanceUntilIdle()
+
+        assertEquals("Baru", profileRepo.draftStore.profileDraft.draft.value?.nama)
+        assertEquals(1, profileRepo.academic.transcript.value.size)
+        assertEquals(1, profileRepo.academic.presensi.value.size)
+        assertEquals(0, vm.uiState.value.syncResult?.krsCount)
+        assertFalse(vm.uiState.value.syncResult == null)
+    }
+
+    @Test
+    fun ilmu2StatesAreDistinguishedAndNoRolloverSuggestionRemains() = runTest(mainDispatcher.testDispatcher) {
+        val vm = viewModel()
+
+        vm.onPayload(payload("ILMU2_AUTH_REQUIRED", "{}", "https://ilmu2.upnjatim.ac.id/login/index.php"))
+        advanceUntilIdle()
+        assertEquals(Ilmu2SyncState.AUTH_REQUIRED, vm.uiState.value.ilmu2State)
+        assertFalse(vm.uiState.value.zeroIlmu2Hint)
+
+        vm.onPayload(payload("ILMU2_EMPTY", "{}", "https://ilmu2.upnjatim.ac.id/my/courses.php"))
+        advanceUntilIdle()
+        assertEquals(Ilmu2SyncState.EMPTY, vm.uiState.value.ilmu2State)
+        assertFalse(vm.uiState.value.zeroIlmu2Hint)
+
+        vm.onPayload(
+            payload(
+                "ILMU2_COURSES",
+                """{"courses":[{"id":10,"title":"Sistem Informasi"}]}""",
+                "https://ilmu2.upnjatim.ac.id/my/courses.php",
+            ),
+        )
+        advanceUntilIdle()
+        assertEquals(Ilmu2SyncState.SYNCED, vm.uiState.value.ilmu2State)
+    }
+
+    private fun payload(type: String, json: String, url: String) =
+        runCatching { PortalPayloadValidator.parse(type, json, url)!! }.getOrThrow()
+
+    private fun viewModel(
+        initialRequest: PortalRequest = PortalRequest.NONE,
+        profileRepo: FakeProfileRepository = FakeProfileRepository(),
+    ): PortalViewModel = PortalViewModel(
+        settingsRepository = FakeSettingsRepository(),
+        credentialStore = FakeCredentialStore(),
+        courseRepository = FakeCourseRepository(),
+        semesterRepository = FakeSemesterRepository(),
+        ilmu2SyncRepository = FakeIlmu2SyncRepository(),
+        krsDraftStore = profileRepo.draftStore.krsDraft,
+        profileDraftStore = profileRepo.draftStore.draft,
+        profileRepository = profileRepo,
+        siamikAcademicRepository = profileRepo.academic,
+        initialRequest = initialRequest,
+        nowProvider = { 1_800_000_000_000L },
+    )
+}
+
+private class FakeProfileRepository : ProfileRepository {
+    var saves = 0
+    val academic = FakeSiamikAcademicRepository()
+    val draftStore = DraftStoresBundle()
+    override fun observeProfile(): Flow<ProfileEntity?> = flowOf(null)
+    override suspend fun saveProfile(profile: ProfileEntity) {
+        saves++
+    }
+}
+
+private class DraftStoresBundle {
+    val krsDraft = id.eelmoo.app.data.repository.KrsDraftStore()
+    val profileDraft = id.eelmoo.app.data.repository.ProfileDraftStore()
+    val draft get() = profileDraft
+}
+
+private class FakeSiamikAcademicRepository : SiamikAcademicRepository {
+    val transcript = MutableStateFlow<List<SiamikTranscriptEntity>>(emptyList())
+    val presensi = MutableStateFlow<List<SiamikPresensiEntity>>(emptyList())
+
+    fun seed() {
+        transcript.value = listOf(
+            SiamikTranscriptEntity(
+                key = "seed",
+                semester = "1",
+                code = "SI100",
+                courseName = "Lama",
+                sks = 3.0,
+                grade = "A",
+                credit = 4.0,
+                weighted = 12.0,
+                note = null,
+                syncedAt = 1L,
+            ),
+        )
+        presensi.value = listOf(
+            SiamikPresensiEntity(
+                key = "seed",
+                code = "SI100",
+                courseName = "Lama",
+                sks = 3.0,
+                className = "A",
+                attendanceText = "80%",
+                attendancePercent = 80.0,
+                syncedAt = 1L,
+            ),
+        )
+    }
+
+    override fun observeTranscript(): Flow<List<SiamikTranscriptEntity>> = transcript
+    override fun observePresensi(): Flow<List<SiamikPresensiEntity>> = presensi
+
+    override suspend fun replaceTranscript(rows: List<SiamikTranscriptRow>, syncedAt: Long) {
+        transcript.value = rows.mapIndexed { index, row ->
+            SiamikTranscriptEntity(
+                key = "t$index",
+                semester = row.semester,
+                code = row.code,
+                courseName = row.courseName,
+                sks = row.sks,
+                grade = row.grade,
+                credit = row.credit,
+                weighted = row.weighted,
+                note = row.note,
+                syncedAt = syncedAt,
+            )
+        }
+    }
+
+    override suspend fun replacePresensi(rows: List<SiamikPresensiRow>, syncedAt: Long) {
+        presensi.value = rows.mapIndexed { index, row ->
+            SiamikPresensiEntity(
+                key = "p$index",
+                code = row.code,
+                courseName = row.courseName,
+                sks = row.sks,
+                className = row.className,
+                attendanceText = row.attendanceText,
+                attendancePercent = row.attendancePercent,
+                syncedAt = syncedAt,
+            )
+        }
+    }
+}
+
+private class FakeSettingsRepository : SettingsRepository {
+    override val themeMode = MutableStateFlow(ThemeMode.DARK)
+    override val dynamicColor = MutableStateFlow(true)
+    override val classReminderOffsetMinutes = MutableStateFlow(15)
+    override val notificationsEnabled = MutableStateFlow(true)
+    override val consentNeverShowAgain = MutableStateFlow(false)
+    override val siamikAutofillEnabled = MutableStateFlow(false)
+    override val lastAnnouncementCheckAt = MutableStateFlow<Long?>(null)
+    override val lastUpdateCheckAt = MutableStateFlow<Long?>(null)
+    override suspend fun setThemeMode(mode: ThemeMode) { themeMode.value = mode }
+    override suspend fun setDynamicColor(enabled: Boolean) { dynamicColor.value = enabled }
+    override suspend fun setClassReminderOffsetMinutes(minutes: Int) { classReminderOffsetMinutes.value = minutes }
+    override suspend fun setNotificationsEnabled(enabled: Boolean) { notificationsEnabled.value = enabled }
+    override suspend fun setConsentNeverShowAgain(never: Boolean) { consentNeverShowAgain.value = never }
+    override suspend fun setSiamikAutofillEnabled(enabled: Boolean) { siamikAutofillEnabled.value = enabled }
+    override suspend fun setLastAnnouncementCheckAt(epochMs: Long) { lastAnnouncementCheckAt.value = epochMs }
+    override suspend fun setLastUpdateCheckAt(epochMs: Long) { lastUpdateCheckAt.value = epochMs }
+}
+
+private class FakeCredentialStore : SecureCredentialStore {
+    override val hasCredentials: Flow<Boolean> = flowOf(false)
+    override suspend fun save(npm: String, password: String) = Unit
+    override suspend fun read(): Pair<String, String>? = null
+    override suspend fun clear() = Unit
+}
+
+private class FakeCourseRepository : CourseRepository {
+    override fun observeCourses(semesterId: Long): Flow<List<CourseEntity>> = flowOf(emptyList())
+    override fun observeWeeklySchedule(semesterId: Long): Flow<List<ScheduleItem>> = flowOf(emptyList())
+    override suspend fun importCourses(semesterId: Long, rows: List<KrsCourseRow>) = KrsImportResult(0, 0)
+    override suspend fun addCourse(semesterId: Long, row: KrsCourseRow) = 0L
+    override suspend fun updateCourse(courseId: Long, row: KrsCourseRow) = Unit
+    override suspend fun deleteCourse(courseId: Long) = Unit
+    override suspend fun addScheduleSlot(courseId: Long, dayOfWeek: Int, startMinutes: Int, endMinutes: Int, room: String?, note: String?) = Unit
+    override suspend fun updateScheduleSlot(slotId: Long, dayOfWeek: Int, startMinutes: Int, endMinutes: Int, room: String?, note: String?) = Unit
+    override suspend fun deleteScheduleSlot(slotId: Long) = Unit
+    override suspend fun linkIlmuCourse(courseId: Long, ilmuCourseId: Long, lecturer: String?) = Unit
+}
+
+private class FakeSemesterRepository : SemesterRepository {
+    private val active = SemesterEntity(1, "2026/2027", id.eelmoo.app.domain.model.Term.GANJIL, 1, true, 1L)
+    override fun observeActive(): Flow<SemesterEntity?> = flowOf(active)
+    override fun observeArchived(): Flow<List<SemesterEntity>> = flowOf(emptyList())
+    override suspend fun getActive(): SemesterEntity = active
+    override suspend fun ensureInitial(now: Long): SemesterEntity = active
+    override suspend fun updateActiveNumber(number: Int) = Unit
+    override suspend fun rollover(target: RolloverTarget, now: Long): RolloverResult = error("unused")
+}
+
+private class FakeIlmu2SyncRepository : Ilmu2SyncRepository {
+    override fun observeCachedCourses(): Flow<List<Ilmu2CoursePayload>> = flowOf(emptyList())
+    override suspend fun applyCourses(semesterId: Long, courses: List<Ilmu2CoursePayload>): Int = courses.size
+    override suspend fun applyDeadlines(semesterId: Long, deadlines: List<Ilmu2DeadlinePayload>): Int = deadlines.size
+}
