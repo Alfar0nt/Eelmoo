@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.net.Uri
+import android.view.View
 import android.webkit.CookieManager
 import android.webkit.JsResult
 import android.webkit.ValueCallback
@@ -47,6 +48,7 @@ import id.eelmoo.app.ui.theme.PortalThemeTokens
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -70,6 +72,7 @@ fun PortalWebView(
     val design = LocalEelmooDesign.current
     val currentDesign = rememberUpdatedState(design)
     var pageLoading by remember { mutableStateOf(true) }
+    var showSkeleton by remember { mutableStateOf(false) }
     val currentTab = rememberUpdatedState(tab)
     val currentRequest = rememberUpdatedState(request)
     val currentOnPayload = rememberUpdatedState(onPayload)
@@ -302,6 +305,16 @@ fun PortalWebView(
         webView.setBackgroundColor(design.colors.background.toArgb())
     }
 
+    LaunchedEffect(pageLoading) {
+        webView.visibility = if (pageLoading) View.INVISIBLE else View.VISIBLE
+        if (pageLoading) {
+            delay(120)
+            showSkeleton = true
+        } else {
+            showSkeleton = false
+        }
+    }
+
     LaunchedEffect(design) {
         if (!configured) return@LaunchedEffect
         val currentUrl = webView.url ?: return@LaunchedEffect
@@ -331,7 +344,8 @@ fun PortalWebView(
             modifier = Modifier.fillMaxSize().background(design.colors.background),
         )
         EelmooWebViewSkeleton(
-            visible = pageLoading,
+            visible = showSkeleton,
+            label = if (tab == PortalTab.ILMU2) "Memuat Ilmu 2…" else "Memuat SIAMIK…",
             modifier = Modifier.matchParentSize(),
         )
     }

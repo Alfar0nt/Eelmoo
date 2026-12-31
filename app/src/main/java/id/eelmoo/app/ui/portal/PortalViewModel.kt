@@ -101,7 +101,29 @@ class PortalViewModel(
                 _uiState.update { it.copy(profileName = profile?.nama.orEmpty()) }
             }
         }
-        if (initialRequest != PortalRequest.NONE) selectRequest(initialRequest)
+        if (initialRequest != PortalRequest.NONE) startRequest(initialRequest)
+    }
+
+    /** Starts a request as a background sync; the login prompt takes over if the session is missing. */
+    fun startRequest(request: PortalRequest) {
+        if (request == PortalRequest.NONE) return
+        hiddenSync = true
+        syncBothPending = false
+        selectRequest(request)
+    }
+
+    /** Returns to the Portal landing page without cancelling an in-flight background sync. */
+    fun showLanding() {
+        val state = _uiState.value
+        if (!state.showWebView && !state.showLoginPrompt && state.error == null) return
+        _uiState.update {
+            it.copy(
+                showWebView = false,
+                showLoginPrompt = false,
+                request = if (it.isSyncing) it.request else PortalRequest.NONE,
+                error = if (it.isSyncing) it.error else null,
+            )
+        }
     }
 
     fun selectTab(tab: PortalTab) {
@@ -551,6 +573,7 @@ class PortalViewModel(
             _uiState.update {
                 it.copy(
                     krsReady = it.request == PortalRequest.KRS,
+                    isSyncing = false,
                     error = null,
                     showWebView = false,
                     showLoginPrompt = false,
@@ -572,6 +595,7 @@ class PortalViewModel(
         _uiState.update {
             it.copy(
                 profileReady = it.request == PortalRequest.PROFILE,
+                isSyncing = false,
                 error = null,
                 showWebView = false,
                 showLoginPrompt = false,

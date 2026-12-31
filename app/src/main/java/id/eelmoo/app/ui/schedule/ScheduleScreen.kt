@@ -51,7 +51,7 @@ import id.eelmoo.app.AppContainer
 import id.eelmoo.app.R
 import id.eelmoo.app.ui.components.EelmooCard
 import id.eelmoo.app.ui.components.EelmooIcon
-import id.eelmoo.app.ui.components.EelmooIconButton
+
 import id.eelmoo.app.ui.components.EelmooLargeTitle
 import id.eelmoo.app.ui.components.EelmooSegmentedControl
 import id.eelmoo.app.ui.components.EmptyState
@@ -168,47 +168,17 @@ fun ScheduleScreen(
                     )
                 },
             )
-            Row(
+            EelmooSegmentedControl(
+                options = listOf(
+                    SchedulePage.KULIAH to "Jadwal Kuliah",
+                    SchedulePage.TUGAS to "Tugas",
+                ),
+                selected = if (pagerState.currentPage == 0) SchedulePage.KULIAH else SchedulePage.TUGAS,
+                onSelect = { target ->
+                    scope.launch { pagerState.animateScrollToPage(target.ordinal) }
+                },
                 modifier = Modifier.fillMaxWidth().padding(bottom = design.spacing.tight),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(design.spacing.micro),
-            ) {
-                EelmooIconButton(
-                    icon = EelmooIcon.CHEVRON_LEFT,
-                    contentDescription = "Halaman sebelumnya",
-                    tint = if (pagerState.currentPage > 0) colors.ink else colors.muted,
-                    enabled = pagerState.currentPage > 0,
-                    onClick = {
-                        scope.launch {
-                            pagerState.animateScrollToPage((pagerState.currentPage - 1).coerceAtLeast(0))
-                        }
-                    },
-                )
-                EelmooSegmentedControl(
-                    options = listOf(
-                        SchedulePage.KULIAH to "Jadwal Kuliah",
-                        SchedulePage.TUGAS to "Tugas",
-                    ),
-                    selected = if (pagerState.currentPage == 0) SchedulePage.KULIAH else SchedulePage.TUGAS,
-                    onSelect = { target ->
-                        scope.launch { pagerState.animateScrollToPage(target.ordinal) }
-                    },
-                    modifier = Modifier.weight(1f),
-                )
-                EelmooIconButton(
-                    icon = EelmooIcon.CHEVRON_RIGHT,
-                    contentDescription = "Halaman berikutnya",
-                    tint = if (pagerState.currentPage < SchedulePage.entries.size - 1) colors.ink else colors.muted,
-                    enabled = pagerState.currentPage < SchedulePage.entries.size - 1,
-                    onClick = {
-                        scope.launch {
-                            pagerState.animateScrollToPage(
-                                (pagerState.currentPage + 1).coerceAtMost(SchedulePage.entries.size - 1),
-                            )
-                        }
-                    },
-                )
-            }
+            )
         }
         HorizontalPager(
             state = pagerState,

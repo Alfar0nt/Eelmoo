@@ -46,8 +46,10 @@
     <string name="eyebrow_wizard">Semester baru</string>
 
     <string name="beranda_title">Beranda</string>
-    <string name="beranda_next_class">Kelas berikutnya</string>
-    <string name="beranda_no_class_today">Tidak ada kelas lagi hari ini</string>
+    <string name="beranda_next_class">Jadwal hari ini</string>
+    <string name="beranda_tasks">Tugas</string>
+    <string name="beranda_class_count">%1$d matkul</string>
+    <string name="beranda_no_class_today">Tidak ada kelas hari ini</string>
     <string name="beranda_view_schedule">Lihat jadwal</string>
     <string name="beranda_nearest_deadline">Tenggat terdekat</string>
     <string name="beranda_no_deadline">Belum ada tenggat</string>
@@ -65,7 +67,7 @@
     <string name="jadwal_placeholder">Jadwal mingguan dan impor KRS akan hadir di sini.</string>
     <string name="schedule_semester_missing">Semester belum diatur</string>
     <string name="schedule_active">Aktif</string>
-    <string name="schedule_archive_readonly">Arsip · baca-saja</string>
+    <string name="schedule_archive_readonly">Arsip · read-only</string>
     <string name="schedule_import_krs">Impor KRS</string>
     <string name="schedule_add_course">Tambah mata kuliah</string>
     <string name="schedule_edit_course">Ubah mata kuliah</string>
@@ -99,7 +101,7 @@
     <string name="schedule_sks_invalid">SKS harus antara 1 dan 24</string>
     <string name="schedule_slot_invalid">Lengkapi hari, jam mulai, dan jam selesai</string>
     <string name="schedule_load_error">Data mata kuliah tidak ditemukan</string>
-    <string name="schedule_archived_readonly">Semester arsip bersifat baca-saja</string>
+    <string name="schedule_archived_readonly">Arsip semester bersifat read-only</string>
     <string name="schedule_back_desc">Kembali ke jadwal</string>
     <string name="portal_title">Portal</string>
     <string name="portal_placeholder">Tautan Ilmu2 dan SIAMIK akan hadir di sini.</string>

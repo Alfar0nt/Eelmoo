@@ -217,7 +217,7 @@ class CourseRepositoryImpl(private val db: AppDatabase) : CourseRepository {
 
     private suspend fun requireActiveSemester(semesterId: Long) {
         require(semesterDao.getById(semesterId)?.isActive == true) {
-            "Semester arsip bersifat baca-saja"
+            "Arsip semester bersifat read-only"
         }
     }
 

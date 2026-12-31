@@ -38,6 +38,7 @@ import id.eelmoo.app.ui.components.EelmooIconButton
 import id.eelmoo.app.ui.components.EelmooLargeTitle
 import id.eelmoo.app.ui.components.EelmooPrimaryButton
 import id.eelmoo.app.ui.components.EelmooSecondaryButton
+import id.eelmoo.app.ui.components.EelmooTextButton
 import id.eelmoo.app.ui.components.EelmooSkeleton
 import id.eelmoo.app.ui.components.EelmooSkeletonList
 import id.eelmoo.app.ui.components.EmptyState
@@ -177,52 +178,74 @@ fun BerandaScreen(
                 }
             }
 
-            item(key = "next_class_header", contentType = "section") {
-                SectionHeader(title = stringResource(R.string.beranda_next_class))
-            }
-            item(key = "next_class", contentType = "next_class") {
-                val next = state.nextClass
-                EelmooCard {
-                    if (next != null) {
-                        Text(
-                            text = next.timeLabel,
-                            style = design.type.bigTime,
-                            color = if (design.isNeo) colors.ink else colors.accentText,
-                        )
-                        Spacer(Modifier.height(design.spacing.tight))
-                        Text(
-                            text = next.courseName,
-                            style = design.type.headline,
-                            color = colors.ink,
-                        )
-                        if (next.room.isNotBlank()) {
+            item(key = "today_header", contentType = "section") {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = design.spacing.micro),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = stringResource(R.string.beranda_next_class),
+                        style = design.type.headline,
+                        color = colors.ink,
+                    )
+                    if (state.todayClassTotal > 0) {
+                        val badgeShape = RoundedCornerShape(if (design.isNeo) 0.dp else 8.dp)
+                        Box(
+                            modifier = Modifier
+                                .clip(badgeShape)
+                                .background(colors.surface, badgeShape)
+                                .then(
+                                    if (design.isNeo) {
+                                        Modifier.border(design.border.width, design.border.color, badgeShape)
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .padding(horizontal = 10.dp, vertical = 4.dp),
+                        ) {
                             Text(
-                                text = stringResource(R.string.beranda_room, next.room),
-                                style = design.type.subhead,
-                                color = colors.muted,
-                                modifier = Modifier.padding(top = design.spacing.hairline),
+                                text = stringResource(R.string.beranda_class_count, state.todayClassTotal)
+                                    .uppercase(Locale.ROOT),
+                                style = design.type.micro,
+                                color = colors.ink,
                             )
                         }
-                    } else {
+                    }
+                }
+            }
+            item(key = "today_classes", contentType = "today_class") {
+                if (state.todayClasses.isEmpty()) {
+                    EelmooCard {
                         EmptyState(
                             title = stringResource(R.string.beranda_no_class_today),
                             actionLabel = stringResource(R.string.beranda_view_schedule),
                             onAction = onOpenJadwal,
                         )
                     }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(design.spacing.tight)) {
+                        state.todayClasses.forEach { today ->
+                            TodayClassCard(item = today)
+                        }
+                        if (state.todayClassTotal > state.todayClasses.size) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End,
+                            ) {
+                                EelmooTextButton(
+                                    text = stringResource(R.string.common_view_all),
+                                    onClick = onOpenJadwal,
+                                    color = colors.accentText,
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
             item(key = "deadline_header", contentType = "section") {
-                SectionHeader(
-                    title = "TUGAS_ILMU2",
-                    actionLabel = if (state.openDeadlineCount > 0) {
-                        "LIHAT SEMUA (${state.openDeadlineCount})"
-                    } else {
-                        null
-                    },
-                    onAction = if (state.openDeadlineCount > 0) onOpenTasks else null,
-                )
+                SectionHeader(title = stringResource(R.string.beranda_tasks))
             }
             item(key = "deadline", contentType = "deadline") {
                 val deadline = state.nearestDeadline
@@ -319,6 +342,18 @@ fun BerandaScreen(
                             }
                         }
                     }
+                    if (state.openDeadlineCount > 0) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End,
+                        ) {
+                            EelmooTextButton(
+                                text = "${stringResource(R.string.common_view_all)} (${state.openDeadlineCount})",
+                                onClick = onOpenTasks,
+                                color = colors.accentText,
+                            )
+                        }
+                    }
                 } else {
                     EelmooCard {
                         EmptyState(title = stringResource(R.string.beranda_no_deadline))
@@ -357,6 +392,77 @@ fun BerandaScreen(
                 }
             }
         }
+        }
+    }
+}
+
+@Composable
+private fun TodayClassCard(item: TodayClassUi) {
+    val design = LocalEelmooDesign.current
+    val colors = design.colors
+    val ongoing = item.status == TodayClassStatus.ONGOING
+    val shape = RoundedCornerShape(design.radius.card)
+    val background = if (ongoing) colors.segmentActive else colors.surface
+    val ink = if (ongoing) colors.onAccent else colors.ink
+    val subInk = if (ongoing) colors.onAccent else colors.muted
+    val chipShape = RoundedCornerShape(design.radius.segment)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .eelmooSurface(design = design, background = background, shape = shape)
+            .padding(design.spacing.cardPadding),
+        verticalArrangement = Arrangement.spacedBy(design.spacing.tight),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Box(
+                modifier = Modifier
+                    .clip(chipShape)
+                    .background(colors.surface, chipShape)
+                    .then(
+                        if (design.isNeo) {
+                            Modifier.border(design.border.width, design.border.color, chipShape)
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+            ) {
+                Text(text = item.timeLabel, style = design.type.micro, color = colors.ink)
+            }
+            val statusLabel = when (item.status) {
+                TodayClassStatus.ONGOING -> "SEDANG BERLANGSUNG"
+                TodayClassStatus.NEXT -> "BERIKUTNYA"
+                TodayClassStatus.UPCOMING -> "NANTI"
+            }
+            Text(
+                text = statusLabel,
+                style = design.type.micro,
+                color = subInk,
+                maxLines = 1,
+                modifier = Modifier.padding(start = design.spacing.tight),
+            )
+        }
+        Text(text = item.courseName, style = design.type.headline, color = ink)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = if (item.room.isBlank()) "" else stringResource(R.string.beranda_room, item.room),
+                style = design.type.micro,
+                color = subInk,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(end = design.spacing.tight),
+            )
+            item.sks?.let { sks ->
+                Text(text = "$sks SKS", style = design.type.micro, color = subInk, maxLines = 1)
+            }
         }
     }
 }

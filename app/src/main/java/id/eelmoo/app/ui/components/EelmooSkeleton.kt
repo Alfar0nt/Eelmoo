@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -120,6 +121,12 @@ fun EelmooWebViewSkeleton(
                     shape = RoundedCornerShape(design.radius.segment),
                 )
             }
+            Text(
+                text = resolvedLabel,
+                style = design.type.subhead,
+                color = design.colors.muted,
+                modifier = Modifier.padding(top = design.spacing.micro),
+            )
         }
     }
 }

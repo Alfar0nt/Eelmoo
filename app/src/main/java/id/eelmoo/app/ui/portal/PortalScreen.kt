@@ -29,7 +29,6 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,8 +44,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import id.eelmoo.app.AppContainer
 import id.eelmoo.app.R
 import id.eelmoo.app.portal.PortalTab
 import id.eelmoo.app.ui.components.EelmooCard
@@ -65,31 +62,12 @@ import id.eelmoo.app.ui.theme.eelmooHardShadow
 
 @Composable
 fun PortalRoute(
-    container: AppContainer,
-    initialRequest: PortalRequest = PortalRequest.NONE,
+    viewModel: PortalViewModel,
     onOpenSettings: () -> Unit,
     onOpenWizard: () -> Unit,
     onOpenProfile: () -> Unit = {},
-    onKrsReady: () -> Unit,
-    onProfileReady: () -> Unit,
-    viewModel: PortalViewModel = viewModel(
-        key = "portal-${initialRequest.name}",
-        factory = PortalViewModel.factory(container, initialRequest),
-    ),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(state.krsReady) {
-        if (state.krsReady) {
-            onKrsReady()
-            viewModel.consumeKrsReady()
-        }
-    }
-    LaunchedEffect(state.profileReady) {
-        if (state.profileReady) {
-            onProfileReady()
-            viewModel.consumeProfileReady()
-        }
-    }
     PortalScreen(
         state = state,
         onSelectTab = viewModel::selectTab,
@@ -387,24 +365,6 @@ fun PortalScreen(
                 autofillEnabled = state.autofillEnabled,
                 modifier = Modifier.fillMaxWidth().weight(1f),
             )
-        }
-        if (!state.showWebView && state.isSyncing) {
-            // Hidden WebView so sync runs without leaving the Portal landing screen.
-            Box(modifier = Modifier.size(1.dp)) {
-                PortalWebView(
-                    url = state.startUrl,
-                    urlToken = state.urlToken,
-                    reloadSignal = state.reloadSignal,
-                    tab = state.tab,
-                    request = state.request,
-                    onPayload = onPayload,
-                    onPageVisited = onPageVisited,
-                    onWebError = onWebError,
-                    autofillScriptFor = autofillScriptFor,
-                    autofillEnabled = state.autofillEnabled,
-                    modifier = Modifier.size(1.dp),
-                )
-            }
         }
     }
 }

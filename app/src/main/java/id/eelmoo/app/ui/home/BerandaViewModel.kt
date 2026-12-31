@@ -55,7 +55,9 @@ class BerandaViewModel(
         val announcements = announcementRepository.observeVisible(now)
         val profile = profileRepository.observeProfile()
         if (semester == null) {
-            combine(announcements, profile) { items, user -> Content(null, null, 0, items, user) }
+            combine(announcements, profile) { items, user ->
+                Content(emptyList(), 0, null, 0, items, user)
+            }
         } else {
             combine(
                 courseRepository.observeWeeklySchedule(semester.id),
@@ -63,8 +65,10 @@ class BerandaViewModel(
                 announcements,
                 profile,
             ) { schedule, deadlines, items, user ->
+                val today = todayClasses(schedule)
                 Content(
-                    nextClass = nextClass(schedule),
+                    todayClasses = today.items,
+                    todayClassTotal = today.total,
                     deadline = nearestDeadline(deadlines),
                     openDeadlines = deadlines.count { !it.isDone },
                     announcements = items,
@@ -80,12 +84,14 @@ class BerandaViewModel(
         refreshing,
         loaded,
     ) { base, online, refreshingNow, isLoaded ->
-        val hasContent = base.nextClass != null ||
+        val hasContent = base.todayClasses.isNotEmpty() ||
+            base.todayClassTotal > 0 ||
             base.deadline != null ||
             base.announcements.isNotEmpty() ||
             base.profile != null
         BerandaUiState(
-            nextClass = base.nextClass,
+            todayClasses = base.todayClasses,
+            todayClassTotal = base.todayClassTotal,
             nearestDeadline = base.deadline,
             openDeadlineCount = base.openDeadlines,
             announcements = base.announcements.map {
@@ -145,21 +151,34 @@ class BerandaViewModel(
         }
     }
 
-    private fun nextClass(schedule: List<ScheduleItem>): NextClassUi? {
+    private fun todayClasses(schedule: List<ScheduleItem>): TodaySnapshot {
         val local = Instant.ofEpochMilli(now).atZone(zone)
         val today = local.dayOfWeek.value
         val nowMinutes = local.hour * 60 + local.minute
-        return schedule
-            .filter { it.dayOfWeek == today && it.startMinutes > nowMinutes }
-            .minByOrNull { it.startMinutes }
-            ?.let {
-                NextClassUi(
-                    courseName = it.courseName,
-                    timeLabel = "${clock(it.startMinutes)}–${clock(it.endMinutes)}",
-                    room = it.room,
-                    startsAtMinutes = it.startMinutes,
-                )
+        val visible = schedule
+            .filter { it.dayOfWeek == today && it.endMinutes > nowMinutes }
+            .sortedBy { it.startMinutes }
+        var nextTaken = false
+        val mapped = visible.map { item ->
+            val status = when {
+                item.startMinutes <= nowMinutes && nowMinutes < item.endMinutes ->
+                    TodayClassStatus.ONGOING
+                !nextTaken -> {
+                    nextTaken = true
+                    TodayClassStatus.NEXT
+                }
+                else -> TodayClassStatus.UPCOMING
             }
+            TodayClassUi(
+                courseName = item.courseName,
+                timeLabel = "${clock(item.startMinutes)}–${clock(item.endMinutes)}",
+                room = item.room,
+                startsAtMinutes = item.startMinutes,
+                sks = item.sks,
+                status = status,
+            )
+        }
+        return TodaySnapshot(mapped.take(2), visible.size)
     }
 
     private fun nearestDeadline(deadlines: List<DeadlineEntity>): DeadlineUi? =
@@ -181,8 +200,14 @@ class BerandaViewModel(
 
     private fun clock(minutes: Int): String = String.format(Locale.US, "%02d.%02d", minutes / 60, minutes % 60)
 
+    private data class TodaySnapshot(
+        val items: List<TodayClassUi>,
+        val total: Int,
+    )
+
     private data class Content(
-        val nextClass: NextClassUi?,
+        val todayClasses: List<TodayClassUi>,
+        val todayClassTotal: Int,
         val deadline: DeadlineUi?,
         val openDeadlines: Int,
         val announcements: List<AnnouncementEntity>,

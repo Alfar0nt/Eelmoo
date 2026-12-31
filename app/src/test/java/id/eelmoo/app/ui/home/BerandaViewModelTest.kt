@@ -81,9 +81,34 @@ class BerandaViewModelTest {
             advanceUntilIdle()
 
             val state = vm.uiState.value
-            assertEquals("Algoritma", state.nextClass?.courseName)
+            assertEquals("Algoritma", state.todayClasses.first().courseName)
+            assertEquals(1, state.todayClassTotal)
+            assertEquals(TodayClassStatus.NEXT, state.todayClasses.first().status)
             assertEquals("Tugas aktif", state.nearestDeadline?.title)
             assertTrue(state.nearestDeadline?.overdue == true)
+        }
+
+    @Test
+    fun todayClassesHideFinishedShowOngoingAndCapAtTwo() =
+        runTest(mainDispatcher.testDispatcher) {
+            val course = FakeCourseRepository(
+                schedules = mapOf(
+                    1L to listOf(
+                        schedule("Sudah Lewat", 300).copy(endMinutes = 460),
+                        schedule("Sedang Jalan", 460).copy(endMinutes = 540),
+                        schedule("Berikutnya", 560).copy(endMinutes = 640),
+                        schedule("Nanti", 700).copy(endMinutes = 780),
+                    ),
+                ),
+            )
+            val vm = viewModel(course = course)
+            advanceUntilIdle()
+
+            val state = vm.uiState.value
+            assertEquals(3, state.todayClassTotal)
+            assertEquals(listOf("Sedang Jalan", "Berikutnya"), state.todayClasses.map { it.courseName })
+            assertEquals(TodayClassStatus.ONGOING, state.todayClasses[0].status)
+            assertEquals(TodayClassStatus.NEXT, state.todayClasses[1].status)
         }
 
     @Test
@@ -92,9 +117,10 @@ class BerandaViewModelTest {
         advanceUntilIdle()
 
         val state = vm.uiState.value
-        assertNull(state.nextClass)
+        assertTrue(state.todayClasses.isEmpty())
+        assertEquals(0, state.todayClassTotal)
         assertNull(state.nearestDeadline)
-        assertEquals("Tidak ada kelas lagi hari ini", state.nextClassEmptyMessage)
+        assertEquals("Tidak ada kelas hari ini", state.nextClassEmptyMessage)
         assertEquals("Belum ada tenggat", state.deadlineEmptyMessage)
         assertTrue(state.profilePrompt)
     }

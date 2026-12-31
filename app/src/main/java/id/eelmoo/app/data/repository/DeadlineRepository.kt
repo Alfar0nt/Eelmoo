@@ -21,7 +21,7 @@ class DeadlineRepositoryImpl(private val db: AppDatabase) : DeadlineRepository {
         db.withTransaction {
             val deadline = deadlineDao.getById(deadlineId) ?: return@withTransaction
             require(semesterDao.getById(deadline.semesterId)?.isActive == true) {
-                "Semester arsip bersifat baca-saja"
+                "Arsip semester bersifat read-only"
             }
             deadlineDao.setDone(deadlineId, done)
         }

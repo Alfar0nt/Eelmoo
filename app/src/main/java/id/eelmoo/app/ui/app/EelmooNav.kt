@@ -25,9 +25,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +38,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,6 +77,8 @@ import id.eelmoo.app.ui.home.BerandaRoute
 import id.eelmoo.app.ui.krs.KrsImportRoute
 import id.eelmoo.app.ui.portal.PortalRequest
 import id.eelmoo.app.ui.portal.PortalRoute
+import id.eelmoo.app.ui.portal.PortalViewModel
+import id.eelmoo.app.ui.portal.PortalWebView
 import id.eelmoo.app.ui.profile.ProfileRoute
 import id.eelmoo.app.ui.roadmap.RoadmapRoute
 import id.eelmoo.app.ui.schedule.ScheduleEditorRoute
@@ -179,6 +185,52 @@ fun EelmooRoot(
         else -> currentRoute
     }
     val isTopLevel = tabs.any { it.route == activeTopLevelRoute }
+    val portalViewModel: PortalViewModel = viewModel(factory = PortalViewModel.factory(container))
+    val portalState by portalViewModel.uiState.collectAsStateWithLifecycle()
+    val onPortalRoute = currentRoute == EelmooDestinations.PORTAL ||
+        currentRoute == EelmooRoutes.PORTAL_REQUEST
+    val openPortalRequest: (PortalRequest) -> Unit = { request ->
+        portalViewModel.startRequest(request)
+        navController.navigate(EelmooRoutes.portalRequest(request))
+    }
+    LaunchedEffect(portalState.krsReady) {
+        if (!portalState.krsReady) return@LaunchedEffect
+        portalViewModel.consumeKrsReady()
+        if (onPortalRoute) {
+            if (currentRoute == EelmooRoutes.PORTAL_REQUEST) {
+                navController.navigate(EelmooRoutes.KRS_IMPORT) {
+                    popUpTo(EelmooRoutes.PORTAL_REQUEST) { inclusive = true }
+                }
+            } else {
+                navController.navigate(EelmooRoutes.KRS_IMPORT)
+            }
+        } else {
+            feedbackBus.info(
+                text = "Hasil impor KRS siap",
+                actionLabel = "Buka",
+                onAction = { navController.navigate(EelmooRoutes.KRS_IMPORT) },
+            )
+        }
+    }
+    LaunchedEffect(portalState.profileReady) {
+        if (!portalState.profileReady) return@LaunchedEffect
+        portalViewModel.consumeProfileReady()
+        if (onPortalRoute) {
+            if (currentRoute == EelmooRoutes.PORTAL_REQUEST) {
+                navController.navigate(EelmooRoutes.PROFILE) {
+                    popUpTo(EelmooRoutes.PORTAL_REQUEST) { inclusive = true }
+                }
+            } else {
+                navController.navigate(EelmooRoutes.PROFILE)
+            }
+        } else {
+            feedbackBus.info(
+                text = "Data profil SIAMIK siap",
+                actionLabel = "Buka",
+                onAction = { navController.navigate(EelmooRoutes.PROFILE) },
+            )
+        }
+    }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -234,6 +286,9 @@ fun EelmooRoot(
                             if (currentRoute == EelmooRoutes.PORTAL_REQUEST) {
                                 navController.popBackStack()
                             }
+                            if (route == EelmooDestinations.PORTAL) {
+                                portalViewModel.showLanding()
+                            }
                             navController.navigateTopLevel(route)
                         }
                     },
@@ -248,6 +303,13 @@ fun EelmooRoot(
                 .consumeWindowInsets(innerPadding),
         ) {
             OfflineBanner(visible = appState.offline)
+            if (portalState.isSyncing) {
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth().height(3.dp),
+                    color = colors.accentFill,
+                    trackColor = colors.surface,
+                )
+            }
             if (currentRoute == EelmooDestinations.BERANDA && announcementState.banner != null) {
                 Box(
                     modifier = Modifier.padding(
@@ -357,7 +419,7 @@ fun EelmooRoot(
                             navController.navigate(EelmooRoutes.scheduleEditor(courseId))
                         },
                         onImportKrs = {
-                            navController.navigate(EelmooRoutes.portalRequest(PortalRequest.KRS))
+                            openPortalRequest(PortalRequest.KRS)
                         },
                         onOpenProfile = { navController.navigate(EelmooRoutes.PROFILE) },
                         onOpenTask = { url, title ->
@@ -372,39 +434,18 @@ fun EelmooRoot(
                 }
                 composable(EelmooDestinations.PORTAL) {
                     PortalRoute(
-                        container = container,
-                        initialRequest = PortalRequest.NONE,
+                        viewModel = portalViewModel,
                         onOpenSettings = { navController.navigate(EelmooRoutes.SETTINGS) },
                         onOpenWizard = { navController.navigateTopLevel(EelmooDestinations.AKADEMIK) },
                         onOpenProfile = { navController.navigate(EelmooRoutes.PROFILE) },
-                        onKrsReady = { navController.navigate(EelmooRoutes.KRS_IMPORT) },
-                        onProfileReady = { navController.navigate(EelmooRoutes.PROFILE) },
                     )
                 }
-                composable(EelmooRoutes.PORTAL_REQUEST) { entry ->
-                    val request = entry.arguments?.getString("request")
-                        ?.let { name -> PortalRequest.entries.firstOrNull { it.name == name } }
-                        ?: PortalRequest.NONE
+                composable(EelmooRoutes.PORTAL_REQUEST) {
                     PortalRoute(
-                        container = container,
-                        initialRequest = request,
+                        viewModel = portalViewModel,
                         onOpenSettings = { navController.navigate(EelmooRoutes.SETTINGS) },
                         onOpenWizard = { navController.navigateTopLevel(EelmooDestinations.AKADEMIK) },
                         onOpenProfile = { navController.navigate(EelmooRoutes.PROFILE) },
-                        onKrsReady = {
-                            navController.navigate(EelmooRoutes.KRS_IMPORT) {
-                                popUpTo(entry.destination.id) { inclusive = true }
-                            }
-                        },
-                        onProfileReady = {
-                            if (request == PortalRequest.PROFILE) {
-                                navController.popBackStack()
-                            } else {
-                                navController.navigate(EelmooRoutes.PROFILE) {
-                                    popUpTo(entry.destination.id) { inclusive = true }
-                                }
-                            }
-                        },
                     )
                 }
                 composable(EelmooDestinations.AKADEMIK) {
@@ -424,7 +465,7 @@ fun EelmooRoot(
                         container = container,
                         onBack = { navController.popBackStack() },
                         onSyncSiamik = {
-                            navController.navigate(EelmooRoutes.portalRequest(PortalRequest.SYNC_SIAMIK))
+                            openPortalRequest(PortalRequest.SYNC_SIAMIK)
                         },
                     )
                 }
@@ -433,7 +474,7 @@ fun EelmooRoot(
                         container = container,
                         onBack = { navController.popBackStack() },
                         onFetchFromSiamik = {
-                            navController.navigate(EelmooRoutes.portalRequest(PortalRequest.PROFILE))
+                            openPortalRequest(PortalRequest.PROFILE)
                         },
                     )
                 }
@@ -466,10 +507,10 @@ fun EelmooRoot(
                         initialTarget = target,
                         onBack = { navController.popBackStack() },
                         onOpenImportKrs = {
-                            navController.navigate(EelmooRoutes.portalRequest(PortalRequest.KRS))
+                            openPortalRequest(PortalRequest.KRS)
                         },
                         onSyncIlmu2 = {
-                            navController.navigate(EelmooRoutes.portalRequest(PortalRequest.SYNC))
+                            openPortalRequest(PortalRequest.SYNC)
                         },
                     )
                 }
@@ -492,7 +533,7 @@ fun EelmooRoot(
                         container = container,
                         onBack = { navController.popBackStack() },
                         onOpenSiamik = {
-                            navController.navigate(EelmooRoutes.portalRequest(PortalRequest.KRS))
+                            openPortalRequest(PortalRequest.KRS)
                         },
                     )
                 }
@@ -527,6 +568,24 @@ fun EelmooRoot(
                         container = container,
                         courseId = courseId,
                         onBack = { navController.popBackStack() },
+                    )
+                }
+            }
+            if (portalState.isSyncing && !portalState.showWebView) {
+                // Hidden WebView keeps background sync alive across tab switches.
+                Box(modifier = Modifier.size(1.dp)) {
+                    PortalWebView(
+                        url = portalState.startUrl,
+                        urlToken = portalState.urlToken,
+                        reloadSignal = portalState.reloadSignal,
+                        tab = portalState.tab,
+                        request = portalState.request,
+                        onPayload = portalViewModel::onPayload,
+                        onPageVisited = portalViewModel::onPageVisited,
+                        onWebError = portalViewModel::onWebError,
+                        autofillScriptFor = portalViewModel::autofillScriptFor,
+                        autofillEnabled = portalState.autofillEnabled,
+                        modifier = Modifier.size(1.dp),
                     )
                 }
             }
@@ -635,7 +694,7 @@ private fun BottomBar(
                         selected = selected,
                     )
                     val shown = if (design.isNeo) label.uppercase(java.util.Locale.ROOT) else label
-                    if (isScheduleTab) {
+                    if (isScheduleTab && selected) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(3.dp),

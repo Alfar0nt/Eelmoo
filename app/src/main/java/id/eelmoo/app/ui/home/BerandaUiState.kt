@@ -2,11 +2,15 @@ package id.eelmoo.app.ui.home
 
 import id.eelmoo.app.ui.components.LoadingState
 
-data class NextClassUi(
+enum class TodayClassStatus { ONGOING, NEXT, UPCOMING }
+
+data class TodayClassUi(
     val courseName: String,
     val timeLabel: String,
     val room: String,
     val startsAtMinutes: Int,
+    val sks: Int?,
+    val status: TodayClassStatus,
 )
 
 data class DeadlineUi(
@@ -27,7 +31,8 @@ data class AnnouncementUi(
 )
 
 data class BerandaUiState(
-    val nextClass: NextClassUi? = null,
+    val todayClasses: List<TodayClassUi> = emptyList(),
+    val todayClassTotal: Int = 0,
     val nearestDeadline: DeadlineUi? = null,
     val openDeadlineCount: Int = 0,
     val announcements: List<AnnouncementUi> = emptyList(),
@@ -36,7 +41,7 @@ data class BerandaUiState(
     val profilePrompt: Boolean = true,
     val isRefreshing: Boolean = false,
     val loading: LoadingState = LoadingState(),
-    val nextClassEmptyMessage: String = "Tidak ada kelas lagi hari ini",
+    val nextClassEmptyMessage: String = "Tidak ada kelas hari ini",
     val deadlineEmptyMessage: String = "Belum ada tenggat",
     val announcementEmptyMessage: String = "Belum ada pengumuman",
 )

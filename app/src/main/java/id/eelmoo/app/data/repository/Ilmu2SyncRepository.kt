@@ -111,7 +111,7 @@ class Ilmu2SyncRepositoryImpl(private val db: AppDatabase) : Ilmu2SyncRepository
 
     private suspend fun requireActiveSemester(semesterId: Long) {
         require(semesterDao.getById(semesterId)?.isActive == true) {
-            "Semester arsip bersifat baca-saja"
+            "Arsip semester bersifat read-only"
         }
     }
 }

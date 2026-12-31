@@ -96,7 +96,7 @@ object PortalInjection {
             |    head.className = 'eelmoo-login-head';
             |    var title = document.createElement('span');
             |    title.className = 'eelmoo-login-title';
-            |    title.textContent = 'LOGIN_SIAMIK';
+            |    title.textContent = 'Login SIAMIK';
             |    var badge = document.createElement('span');
             |    badge.className = 'eelmoo-login-badge';
             |    badge.textContent = 'UPNVJT';
