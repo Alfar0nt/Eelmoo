@@ -16,6 +16,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -28,6 +29,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import id.eelmoo.app.core.debug.DebugLog
@@ -105,6 +107,7 @@ fun PortalWebView(
             setAcceptCookie(true)
             setAcceptThirdPartyCookies(webView, true)
         }
+        webView.setBackgroundColor(currentDesign.value.colors.background.toArgb())
         with(webView.settings) {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -284,6 +287,10 @@ fun PortalWebView(
         if (reloadSignal > 0) webView.reload()
     }
 
+    LaunchedEffect(design.colors.background) {
+        webView.setBackgroundColor(design.colors.background.toArgb())
+    }
+
     LaunchedEffect(design) {
         if (!configured) return@LaunchedEffect
         val currentUrl = webView.url ?: return@LaunchedEffect
@@ -308,7 +315,7 @@ fun PortalWebView(
     Box(modifier = modifier) {
         AndroidView(
             factory = { webView },
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().background(design.colors.background),
         )
         EelmooWebViewSkeleton(
             visible = pageLoading,
