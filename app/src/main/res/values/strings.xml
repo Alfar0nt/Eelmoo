@@ -143,6 +143,8 @@
     <string name="akademik_semester_missing">Semester aktif belum tersedia</string>
 
     <string name="profile_title">Profil</string>
+    <string name="profile_avatar_desc">Buka profil</string>
+    <string name="profile_avatar_desc_named">Buka profil %1$s</string>
     <string name="profile_back_desc">Kembali ke akademik</string>
     <string name="profile_nama">Nama</string>
     <string name="profile_npm">NPM</string>

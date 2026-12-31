@@ -90,6 +90,18 @@ class BerandaViewModelTest {
     }
 
     @Test
+    fun profileNameIsExposedForAvatarInitials() = runTest(mainDispatcher.testDispatcher) {
+        val vm = viewModel(
+            profile = ProfileEntity(nama = "Sari Uji", npm = "21083010001", prodi = "Informatika", updatedAt = 0),
+        )
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertEquals("Sari Uji", state.profileName)
+        assertTrue(!state.profilePrompt)
+    }
+
+    @Test
     fun tandaiSelesaiCallsSetDoneAndCancelsDeadlineReminder() =
         runTest(mainDispatcher.testDispatcher) {
             val deadlines = FakeDeadlineRepository(mapOf(1L to listOf(deadline(42, "Tugas", now + 60_000))))
@@ -109,12 +121,13 @@ class BerandaViewModelTest {
         course: FakeCourseRepository = FakeCourseRepository(mapOf(1L to listOf(schedule("Algoritma", 540)))),
         deadlines: FakeDeadlineRepository = FakeDeadlineRepository(emptyMap()),
         scheduler: FakeReminderScheduler = FakeReminderScheduler(),
+        profile: ProfileEntity? = null,
     ) = BerandaViewModel(
         semesterRepository = FakeSemesterRepository(active),
         courseRepository = course,
         deadlineRepository = deadlines,
         announcementRepository = FakeAnnouncementRepository(),
-        profileRepository = FakeProfileRepository(null),
+        profileRepository = FakeProfileRepository(profile),
         connectivityObserver = FakeConnectivity(online),
         reminderScheduler = scheduler,
         nowProvider = { now },

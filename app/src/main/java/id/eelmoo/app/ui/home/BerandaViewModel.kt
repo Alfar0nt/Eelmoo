@@ -74,6 +74,7 @@ class BerandaViewModel(
                 AnnouncementUi(it.id, it.title, it.body, it.publishedAt)
             },
             offline = !online,
+            profileName = base.profile?.nama.orEmpty(),
             profilePrompt = base.profile == null,
             isRefreshing = refreshingNow,
         )
