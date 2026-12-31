@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 import id.eelmoo.app.R
 import id.eelmoo.app.ui.theme.EelmooSpacing
 import id.eelmoo.app.ui.theme.EelmooType
-import id.eelmoo.app.ui.theme.LocalEelmooColors
+import id.eelmoo.app.ui.theme.LocalEelmooDesign
 
 @Composable
 fun ConsentDialog(
@@ -28,7 +28,8 @@ fun ConsentDialog(
     onDismiss: () -> Unit,
     onAccept: () -> Unit,
 ) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current
+    val colors = design.colors
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = MaterialTheme.shapes.extraLarge,

@@ -28,7 +28,7 @@ import id.eelmoo.app.ui.components.EelmooSecondaryButton
 import id.eelmoo.app.ui.components.EmptyState
 import id.eelmoo.app.ui.theme.EelmooSpacing
 import id.eelmoo.app.ui.theme.EelmooType
-import id.eelmoo.app.ui.theme.LocalEelmooColors
+import id.eelmoo.app.ui.theme.LocalEelmooDesign
 import id.eelmoo.app.ui.theme.eelmooScreenPadding
 
 @Composable
@@ -54,7 +54,8 @@ fun RoadmapScreen(
     onOpenProfile: () -> Unit,
     onRefresh: () -> Unit,
 ) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current
+    val colors = design.colors
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = eelmooScreenPadding(),

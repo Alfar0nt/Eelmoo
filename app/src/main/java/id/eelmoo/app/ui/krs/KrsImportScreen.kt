@@ -45,7 +45,7 @@ import id.eelmoo.app.ui.schedule.ScheduleDayPicker
 import id.eelmoo.app.ui.schedule.ScheduleTimeButton
 import id.eelmoo.app.ui.theme.EelmooSpacing
 import id.eelmoo.app.ui.theme.EelmooType
-import id.eelmoo.app.ui.theme.LocalEelmooColors
+import id.eelmoo.app.ui.theme.LocalEelmooDesign
 import id.eelmoo.app.ui.theme.eelmooScreenPadding
 
 @Composable
@@ -85,7 +85,7 @@ fun KrsImportScreen(
     onDismissPairing: () -> Unit,
     onClearError: () -> Unit,
 ) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current; val colors = design.colors
     val context = LocalContext.current
     val pdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -267,7 +267,7 @@ fun KrsImportScreen(
 
 @Composable
 private fun KrsHeaderCard(state: KrsImportUiState) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current; val colors = design.colors
     val header = state.header
     if (header.nama == null && header.npm == null && header.semester == null) return
     EelmooCard {
@@ -305,7 +305,7 @@ private fun KrsRowCard(
     onChange: (KrsCourseRow) -> Unit,
     onRemove: () -> Unit,
 ) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current; val colors = design.colors
     EelmooCard {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -410,7 +410,7 @@ private fun KrsField(
     onChange: (String) -> Unit,
     keyboardType: KeyboardType = KeyboardType.Text,
 ) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current; val colors = design.colors
     OutlinedTextField(
         value = value,
         onValueChange = onChange,

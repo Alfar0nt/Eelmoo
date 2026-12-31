@@ -52,7 +52,7 @@ import id.eelmoo.app.ui.theme.EelmooRadius
 import id.eelmoo.app.ui.theme.EelmooSize
 import id.eelmoo.app.ui.theme.EelmooSpacing
 import id.eelmoo.app.ui.theme.EelmooType
-import id.eelmoo.app.ui.theme.LocalEelmooColors
+import id.eelmoo.app.ui.theme.LocalEelmooDesign
 
 @Composable
 fun PortalRoute(
@@ -138,7 +138,7 @@ fun PortalScreen(
     onCheckSyncProfile: () -> Unit = {},
     onDismissSyncResult: () -> Unit = {},
 ) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current; val colors = design.colors
     var menuExpanded by remember { mutableStateOf(false) }
     var neverAgain by remember { mutableStateOf(false) }
 
@@ -358,7 +358,7 @@ private fun PortalTabs(
     selected: PortalTab,
     onSelect: (PortalTab) -> Unit,
 ) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current; val colors = design.colors
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -402,7 +402,7 @@ private fun SyncResultDialog(
     onCheckProfile: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current; val colors = design.colors
     val profileLabel = stringResource(
         if (result.hasProfile) R.string.portal_sync_result_yes else R.string.portal_sync_result_no,
     )
@@ -467,7 +467,7 @@ private fun CredentialDialog(
     onSave: (String, String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current; val colors = design.colors
     var npm by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     AlertDialog(

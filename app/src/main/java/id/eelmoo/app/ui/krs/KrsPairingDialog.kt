@@ -28,7 +28,7 @@ import androidx.compose.foundation.verticalScroll
 import id.eelmoo.app.R
 import id.eelmoo.app.ui.theme.EelmooSpacing
 import id.eelmoo.app.ui.theme.EelmooType
-import id.eelmoo.app.ui.theme.LocalEelmooColors
+import id.eelmoo.app.ui.theme.LocalEelmooDesign
 import kotlin.math.roundToInt
 
 @Composable
@@ -38,7 +38,8 @@ fun KrsPairingDialog(
     onSkip: () -> Unit,
 ) {
     if (suggestions.isEmpty()) return
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current
+    val colors = design.colors
     var selected by remember(suggestions) { mutableStateOf(suggestions.map { it.courseId }.toSet()) }
     AlertDialog(
         onDismissRequest = onSkip,

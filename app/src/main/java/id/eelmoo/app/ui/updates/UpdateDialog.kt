@@ -8,7 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import id.eelmoo.app.R
 import id.eelmoo.app.ui.theme.EelmooType
-import id.eelmoo.app.ui.theme.LocalEelmooColors
+import id.eelmoo.app.ui.theme.LocalEelmooDesign
 
 @Composable
 fun UpdateDialog(
@@ -17,7 +17,8 @@ fun UpdateDialog(
     onOpen: () -> Unit,
 ) {
     if (!state.visible) return
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current
+    val colors = design.colors
     val blocking = state.isBlocking
     AlertDialog(
         onDismissRequest = { if (!blocking) onDismiss() },
