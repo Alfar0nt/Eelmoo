@@ -5,15 +5,20 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import id.eelmoo.app.AppContainer
 import id.eelmoo.app.data.entity.CourseEntity
+import id.eelmoo.app.data.entity.DeadlineEntity
 import id.eelmoo.app.data.entity.SemesterEntity
 import id.eelmoo.app.core.feedback.Feedback
 import id.eelmoo.app.data.repository.CourseRepository
+import id.eelmoo.app.data.repository.DeadlineRepository
 import id.eelmoo.app.data.repository.ProfileRepository
 import id.eelmoo.app.data.repository.SemesterRepository
 import id.eelmoo.app.domain.model.KrsCourseRow
 import id.eelmoo.app.domain.model.ScheduleItem
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -58,6 +63,19 @@ data class ScheduleCourseUi(
     val lecturer: String?,
 )
 
+data class ScheduleTaskUi(
+    val id: Long,
+    val title: String,
+    val courseName: String,
+    val dueAt: Long,
+    val dueLabel: String,
+    val timeLabel: String,
+    val isDone: Boolean,
+    val overdue: Boolean,
+    val urgent: Boolean,
+    val url: String?,
+)
+
 data class ScheduleUiState(
     val semesterOptions: List<SemesterOptionUi> = emptyList(),
     val selectedSemesterId: Long? = null,
@@ -69,6 +87,9 @@ data class ScheduleUiState(
     val empty: Boolean = true,
     val semesterMissing: Boolean = false,
     val profileName: String = "",
+    val courseCount: Int = 0,
+    val totalSks: Int = 0,
+    val tasks: List<ScheduleTaskUi> = emptyList(),
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -76,6 +97,7 @@ class ScheduleViewModel(
     private val semesterRepository: SemesterRepository,
     private val courseRepository: CourseRepository,
     private val profileRepository: ProfileRepository,
+    private val deadlineRepository: DeadlineRepository,
     private val nowProvider: () -> Long = { System.currentTimeMillis() },
     private val zone: ZoneId = ZoneId.systemDefault(),
 ) : ViewModel() {
@@ -100,6 +122,19 @@ class ScheduleViewModel(
                         courseRepository.observeCourses(semester.id),
                         courseRepository.observeWeeklySchedule(semester.id),
                     ) { courses, slots -> courses to slots }
+                }
+            }
+
+    private val deadlines: Flow<List<DeadlineEntity>> =
+        combine(semesters, selectedSemesterId) { all, selected -> all to selected }
+            .flatMapLatest { (all, selected) ->
+                val semester = all.find { it.id == selected }
+                    ?: all.firstOrNull { it.isActive }
+                    ?: all.firstOrNull()
+                if (semester == null) {
+                    flowOf(emptyList())
+                } else {
+                    deadlineRepository.observeDeadlines(semester.id)
                 }
             }
 
@@ -164,12 +199,56 @@ class ScheduleViewModel(
             empty = items.isEmpty() && courses.isEmpty(),
             semesterMissing = semester == null,
             profileName = profile?.nama.orEmpty(),
+            courseCount = courses.size,
+            totalSks = courses.sumOf { it.sks ?: 0 },
+            tasks = emptyList(),
         )
+    }.combine(deadlines) { state, rows ->
+        state.copy(tasks = rows.map(::taskUi))
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
         initialValue = ScheduleUiState(),
     )
+
+    private fun taskUi(entity: DeadlineEntity): ScheduleTaskUi {
+        val now = nowProvider()
+        val due = Instant.ofEpochMilli(entity.dueAt).atZone(zone)
+        val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+        val dayDiff = due.toLocalDate().toEpochDay() - today.toEpochDay()
+        val dayPrefix = when {
+            dayDiff < 0 -> "TERLAMBAT"
+            dayDiff == 0L -> "HARI INI"
+            dayDiff == 1L -> "BESOK"
+            else -> due.format(DAY_FORMAT).uppercase(Locale.forLanguageTag("id-ID"))
+        }
+        return ScheduleTaskUi(
+            id = entity.id,
+            title = entity.title,
+            courseName = entity.ilmuCourseName.orEmpty(),
+            dueAt = entity.dueAt,
+            dueLabel = "$dayPrefix • ${due.format(TIME_FORMAT)}",
+            timeLabel = due.format(TIME_FORMAT),
+            isDone = entity.isDone,
+            overdue = !entity.isDone && entity.dueAt < now,
+            urgent = !entity.isDone && entity.dueAt <= now + URGENT_WINDOW_MS,
+            url = entity.url,
+        )
+    }
+
+    fun setTaskDone(deadlineId: Long, done: Boolean) {
+        viewModelScope.launch {
+            runCatching { deadlineRepository.setDone(deadlineId, done) }
+                .onSuccess {
+                    Feedback.bus.success(
+                        if (done) "Tugas ditandai selesai" else "Tugas diaktifkan kembali",
+                    )
+                }
+                .onFailure {
+                    Feedback.bus.error("Gagal memperbarui tugas")
+                }
+        }
+    }
 
     init {
         viewModelScope.launch { semesterRepository.ensureInitial(nowProvider()) }
@@ -200,12 +279,17 @@ class ScheduleViewModel(
             return if (day in 1..5) day else 1
         }
 
+        private val TIME_FORMAT = DateTimeFormatter.ofPattern("HH.mm", Locale.forLanguageTag("id-ID"))
+        private val DAY_FORMAT = DateTimeFormatter.ofPattern("EEE, d MMM", Locale.forLanguageTag("id-ID"))
+        private const val URGENT_WINDOW_MS = 24L * 60 * 60 * 1000
+
         fun factory(container: AppContainer): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T = ScheduleViewModel(
                 semesterRepository = container.semesterRepository,
                 courseRepository = container.courseRepository,
                 profileRepository = container.profileRepository,
+                deadlineRepository = container.deadlineRepository,
             ) as T
         }
     }
@@ -221,6 +305,12 @@ data class ScheduleSlotEditUi(
     val room: String = "",
 )
 
+data class ScheduleConflictUi(
+    val courseName: String,
+    val dayLabel: String,
+    val timeLabel: String,
+)
+
 data class ScheduleEditorUiState(
     val isNew: Boolean = true,
     val isLoading: Boolean = true,
@@ -233,6 +323,8 @@ data class ScheduleEditorUiState(
     val slots: List<ScheduleSlotEditUi> = emptyList(),
     val removedSlotIds: List<Long> = emptyList(),
     val error: String? = null,
+    val errorNonce: Int = 0,
+    val conflict: ScheduleConflictUi? = null,
     val isSaving: Boolean = false,
     val saved: Boolean = false,
     val deleted: Boolean = false,
@@ -298,6 +390,7 @@ class ScheduleEditorViewModel(
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     error = e.message ?: "Data mata kuliah tidak dapat dimuat",
+                    errorNonce = _uiState.value.errorNonce + 1,
                 )
             }
         }
@@ -311,19 +404,20 @@ class ScheduleEditorViewModel(
             ScheduleCourseField.KELAS -> _uiState.value.copy(kelas = value)
             ScheduleCourseField.RUANG -> _uiState.value.copy(ruang = value)
             ScheduleCourseField.DOSEN -> _uiState.value.copy(dosen = value)
-        }.copy(error = null)
+        }.copy(error = null, conflict = null)
     }
 
     fun addSlot() {
         val state = _uiState.value
         _uiState.value = state.copy(
             slots = state.slots + ScheduleSlotEditUi(
-                dayOfWeek = LocalDate.now(zone).dayOfWeek.value,
+                dayOfWeek = weekdayOf(LocalDate.now(zone)),
                 startMinutes = 480,
                 endMinutes = 600,
                 room = state.ruang,
             ),
             error = null,
+            conflict = null,
         )
     }
 
@@ -333,6 +427,7 @@ class ScheduleEditorViewModel(
         _uiState.value = state.copy(
             slots = state.slots.toMutableList().apply { this[index] = slot },
             error = null,
+            conflict = null,
         )
     }
 
@@ -344,7 +439,19 @@ class ScheduleEditorViewModel(
             slots = state.slots.toMutableList().apply { removeAt(index) },
             removedSlotIds = removed.slotId?.let { state.removedSlotIds + it } ?: state.removedSlotIds,
             error = null,
+            conflict = null,
         )
+    }
+
+    fun dismissConflict() {
+        _uiState.value = _uiState.value.copy(conflict = null)
+    }
+
+    fun saveAnyway() {
+        val state = _uiState.value
+        if (state.isSaving) return
+        _uiState.value = state.copy(conflict = null, error = null, isSaving = true)
+        viewModelScope.launch { persist(state.copy(conflict = null)) }
     }
 
     fun save() {
@@ -352,9 +459,58 @@ class ScheduleEditorViewModel(
         if (state.isSaving) return
         val validation = validate(state)
         if (validation != null) {
-            _uiState.value = state.copy(error = validation)
+            _uiState.value = state.copy(
+                error = validation,
+                errorNonce = state.errorNonce + 1,
+                conflict = null,
+            )
             return
         }
+        val semester = semesterId ?: return
+        _uiState.value = state.copy(isSaving = true, error = null, conflict = null)
+        viewModelScope.launch {
+            val conflict = findConflict(semester, state)
+            if (conflict != null) {
+                _uiState.value = _uiState.value.copy(
+                    isSaving = false,
+                    conflict = conflict,
+                    error = "Jadwal bentrok dengan ${conflict.courseName}.",
+                    errorNonce = _uiState.value.errorNonce + 1,
+                )
+                return@launch
+            }
+            persist(state)
+        }
+    }
+
+    private suspend fun findConflict(
+        semester: Long,
+        state: ScheduleEditorUiState,
+    ): ScheduleConflictUi? {
+        val existing = courseRepository.observeWeeklySchedule(semester).first()
+        val removed = state.removedSlotIds.toSet()
+        state.slots.forEach { slot ->
+            val day = slot.dayOfWeek ?: return@forEach
+            val start = slot.startMinutes ?: return@forEach
+            val end = slot.endMinutes ?: return@forEach
+            val hit = existing.firstOrNull { item ->
+                item.dayOfWeek == day &&
+                    item.slotId !in removed &&
+                    item.slotId != slot.slotId &&
+                    scheduleOverlaps(start, end, item.startMinutes, item.endMinutes)
+            }
+            if (hit != null) {
+                return ScheduleConflictUi(
+                    courseName = hit.courseName,
+                    dayLabel = dayLabel(day),
+                    timeLabel = "${formatMinutes(hit.startMinutes)}–${formatMinutes(hit.endMinutes)}",
+                )
+            }
+        }
+        return null
+    }
+
+    private suspend fun persist(state: ScheduleEditorUiState) {
         val semester = semesterId ?: return
         val sks = state.sks.trim().takeIf { it.isNotEmpty() }?.toIntOrNull()
         val row = KrsCourseRow(
@@ -365,14 +521,38 @@ class ScheduleEditorViewModel(
             ruang = state.ruang.trim().takeIf { it.isNotEmpty() },
             dosen = state.dosen.trim().takeIf { it.isNotEmpty() },
         )
-        _uiState.value = state.copy(isSaving = true, error = null)
-        viewModelScope.launch {
-            try {
-                if (courseId == null) {
-                    val newId = courseRepository.addCourse(semester, row)
-                    state.slots.forEach { slot ->
+        try {
+            if (courseId == null) {
+                val newId = courseRepository.addCourse(semester, row)
+                state.slots.forEach { slot ->
+                    courseRepository.addScheduleSlot(
+                        courseId = newId,
+                        dayOfWeek = slot.dayOfWeek!!,
+                        startMinutes = slot.startMinutes!!,
+                        endMinutes = slot.endMinutes!!,
+                        room = slot.room.trim().takeIf { it.isNotEmpty() } ?: row.ruang,
+                        note = null,
+                    )
+                }
+            } else {
+                courseRepository.updateCourse(
+                    courseId,
+                    row.copy(dayOfWeek = null, startMinutes = null, endMinutes = null),
+                )
+                state.removedSlotIds.forEach { courseRepository.deleteScheduleSlot(it) }
+                state.slots.forEach { slot ->
+                    if (slot.slotId == null) {
                         courseRepository.addScheduleSlot(
-                            courseId = newId,
+                            courseId = courseId,
+                            dayOfWeek = slot.dayOfWeek!!,
+                            startMinutes = slot.startMinutes!!,
+                            endMinutes = slot.endMinutes!!,
+                            room = slot.room.trim().takeIf { it.isNotEmpty() } ?: row.ruang,
+                            note = null,
+                        )
+                    } else {
+                        courseRepository.updateScheduleSlot(
+                            slotId = slot.slotId,
                             dayOfWeek = slot.dayOfWeek!!,
                             startMinutes = slot.startMinutes!!,
                             endMinutes = slot.endMinutes!!,
@@ -380,43 +560,17 @@ class ScheduleEditorViewModel(
                             note = null,
                         )
                     }
-                } else {
-                    courseRepository.updateCourse(
-                        courseId,
-                        row.copy(dayOfWeek = null, startMinutes = null, endMinutes = null),
-                    )
-                    state.removedSlotIds.forEach { courseRepository.deleteScheduleSlot(it) }
-                    state.slots.forEach { slot ->
-                        if (slot.slotId == null) {
-                            courseRepository.addScheduleSlot(
-                                courseId = courseId,
-                                dayOfWeek = slot.dayOfWeek!!,
-                                startMinutes = slot.startMinutes!!,
-                                endMinutes = slot.endMinutes!!,
-                                room = slot.room.trim().takeIf { it.isNotEmpty() } ?: row.ruang,
-                                note = null,
-                            )
-                        } else {
-                            courseRepository.updateScheduleSlot(
-                                slotId = slot.slotId,
-                                dayOfWeek = slot.dayOfWeek!!,
-                                startMinutes = slot.startMinutes!!,
-                                endMinutes = slot.endMinutes!!,
-                                room = slot.room.trim().takeIf { it.isNotEmpty() } ?: row.ruang,
-                                note = null,
-                            )
-                        }
-                    }
                 }
-                Feedback.bus.success("Mata kuliah disimpan")
-                _uiState.value = _uiState.value.copy(isSaving = false, saved = true)
-            } catch (e: Exception) {
-                Feedback.bus.error("Mata kuliah gagal disimpan")
-                _uiState.value = _uiState.value.copy(
-                    isSaving = false,
-                    error = e.message ?: "Mata kuliah gagal disimpan",
-                )
             }
+            Feedback.bus.success("Mata kuliah disimpan")
+            _uiState.value = _uiState.value.copy(isSaving = false, saved = true, error = null)
+        } catch (e: Exception) {
+            Feedback.bus.error("Mata kuliah gagal disimpan")
+            _uiState.value = _uiState.value.copy(
+                isSaving = false,
+                error = e.message ?: "Mata kuliah gagal disimpan",
+                errorNonce = _uiState.value.errorNonce + 1,
+            )
         }
     }
 

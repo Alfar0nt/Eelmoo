@@ -24,6 +24,7 @@ import id.eelmoo.app.domain.model.SiamikTranscriptRow
 import id.eelmoo.app.domain.model.ThemeMode
 import id.eelmoo.app.domain.model.VisualStyle
 import id.eelmoo.app.portal.PortalPayloadValidator
+import id.eelmoo.app.portal.PortalTab
 import id.eelmoo.app.ui.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -249,6 +250,58 @@ class PortalSyncViewModelTest {
         advanceUntilIdle()
         assertEquals(Ilmu2SyncState.SYNCED, vm.uiState.value.ilmu2State)
     }
+
+    @Test
+    fun landingSyncRunsHiddenAndPromptsLoginOnlyWhenNeeded() =
+        runTest(mainDispatcher.testDispatcher) {
+            val vm = viewModel()
+
+            vm.syncIlmu2()
+            var state = vm.uiState.value
+            assertFalse(state.showWebView)
+            assertTrue(state.isSyncing)
+            assertEquals(PortalRequest.SYNC, state.request)
+
+            vm.onPayload(
+                payload(
+                    "ILMU2_AUTH_REQUIRED",
+                    "{}",
+                    "https://ilmu2.upnjatim.ac.id/login/index.php",
+                ),
+            )
+            advanceUntilIdle()
+            state = vm.uiState.value
+            assertTrue(state.showLoginPrompt)
+            assertFalse(state.showWebView)
+            assertFalse(state.isSyncing)
+            assertEquals(PortalTab.ILMU2, state.loginPromptTab)
+
+            vm.confirmLoginPrompt()
+            state = vm.uiState.value
+            assertTrue(state.showWebView)
+            assertFalse(state.showLoginPrompt)
+            assertEquals(PortalUrls.ILMU2_LOGIN, state.startUrl)
+
+            vm.onPayload(
+                payload(
+                    "ILMU2_COURSES",
+                    """{"courses":[{"id":10,"title":"Sistem Informasi"}]}""",
+                    "https://ilmu2.upnjatim.ac.id/my/courses.php",
+                ),
+            )
+            vm.onPayload(
+                payload(
+                    "ILMU2_DEADLINES",
+                    """{"deadlines":[]}""",
+                    "https://ilmu2.upnjatim.ac.id/my/courses.php",
+                ),
+            )
+            advanceUntilIdle()
+            state = vm.uiState.value
+            assertFalse(state.isSyncing)
+            assertFalse(state.showWebView)
+            assertEquals(PortalRequest.NONE, state.request)
+        }
 
     private fun payload(type: String, json: String, url: String) =
         runCatching { PortalPayloadValidator.parse(type, json, url)!! }.getOrThrow()

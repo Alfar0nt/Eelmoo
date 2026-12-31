@@ -1,7 +1,10 @@
 package id.eelmoo.app.ui.home
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -10,16 +13,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -41,6 +47,7 @@ import id.eelmoo.app.ui.components.StatusPill
 import id.eelmoo.app.ui.components.StatusTone
 import id.eelmoo.app.ui.components.rememberSkeletonVisible
 import id.eelmoo.app.ui.theme.LocalEelmooDesign
+import id.eelmoo.app.ui.theme.eelmooSurface
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -53,6 +60,8 @@ fun BerandaRoute(
     onOpenAkademik: () -> Unit,
     onOpenAnnouncement: (String) -> Unit = {},
     onOpenProfile: () -> Unit = {},
+    onOpenTasks: () -> Unit = onOpenJadwal,
+    onOpenTaskUrl: (String, String) -> Unit = { _, _ -> },
     viewModel: BerandaViewModel = viewModel(factory = BerandaViewModel.factory(container)),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -65,6 +74,8 @@ fun BerandaRoute(
         onOpenAkademik = onOpenAkademik,
         onOpenAnnouncement = onOpenAnnouncement,
         onOpenProfile = onOpenProfile,
+        onOpenTasks = onOpenTasks,
+        onOpenTaskUrl = onOpenTaskUrl,
     )
 }
 
@@ -79,6 +90,8 @@ fun BerandaScreen(
     onOpenAkademik: () -> Unit,
     onOpenAnnouncement: (String) -> Unit = {},
     onOpenProfile: () -> Unit = {},
+    onOpenTasks: () -> Unit = onOpenJadwal,
+    onOpenTaskUrl: (String, String) -> Unit = { _, _ -> },
 ) {
     val design = LocalEelmooDesign.current
     val colors = design.colors
@@ -201,44 +214,113 @@ fun BerandaScreen(
             }
 
             item(key = "deadline_header", contentType = "section") {
-                SectionHeader(title = stringResource(R.string.beranda_nearest_deadline))
+                SectionHeader(
+                    title = "TUGAS_ILMU2",
+                    actionLabel = if (state.openDeadlineCount > 0) {
+                        "LIHAT SEMUA (${state.openDeadlineCount})"
+                    } else {
+                        null
+                    },
+                    onAction = if (state.openDeadlineCount > 0) onOpenTasks else null,
+                )
             }
             item(key = "deadline", contentType = "deadline") {
                 val deadline = state.nearestDeadline
-                val deadlineInk = if (deadline != null) colors.onStatus else colors.ink
-                val deadlineMuted = if (deadline != null) colors.onStatus.copy(alpha = 0.78f) else colors.muted
-                EelmooCard(background = if (deadline != null) colors.error else null) {
-                    if (deadline != null) {
+                if (deadline != null) {
+                    val deadlineInk = colors.onStatus
+                    val shape = RoundedCornerShape(design.radius.card)
+                    val badgeShape = RoundedCornerShape(if (design.isNeo) 0.dp else 8.dp)
+                    val openTask = deadline.url?.let { url ->
+                        { onOpenTaskUrl(url, deadline.title) }
+                    }
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .eelmooSurface(design, colors.error, shape)
+                            .then(
+                                if (openTask != null) {
+                                    Modifier.clickable(onClick = openTask)
+                                } else {
+                                    Modifier
+                                },
+                            )
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(design.spacing.micro),
+                    ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            Text(
-                                text = deadline.title,
-                                style = design.type.headline,
-                                color = deadlineInk,
-                                modifier = Modifier.weight(1f),
-                            )
-                            if (deadline.overdue) {
-                                StatusPill(
-                                    text = stringResource(R.string.beranda_overdue),
-                                    tone = StatusTone.NEUTRAL,
+                            Box(
+                                modifier = Modifier
+                                    .clip(badgeShape)
+                                    .background(if (design.isNeo) colors.surface else colors.elevated, badgeShape)
+                                    .then(
+                                        if (design.isNeo) {
+                                            Modifier.border(design.border.width, design.border.color, badgeShape)
+                                        } else {
+                                            Modifier
+                                        },
+                                    )
+                                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                            ) {
+                                Text(
+                                    text = "DEADLINE ${deadline.timeLabel}",
+                                    style = design.type.micro,
+                                    color = colors.ink,
+                                )
+                            }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(design.spacing.tight),
+                            ) {
+                                if (deadline.overdue) {
+                                    Text(
+                                        text = stringResource(R.string.beranda_overdue).uppercase(),
+                                        style = design.type.micro,
+                                        color = deadlineInk,
+                                    )
+                                }
+                                EelmooIcon(
+                                    icon = EelmooIcon.ARROW_UP_RIGHT,
+                                    tint = deadlineInk,
+                                    contentDescription = "Buka tugas ${deadline.title}",
                                 )
                             }
                         }
                         Text(
-                            text = deadline.dueLabel,
-                            style = design.type.subhead,
-                            color = deadlineMuted,
-                            modifier = Modifier.padding(top = design.spacing.micro),
+                            text = deadline.title,
+                            style = design.type.headline,
+                            color = deadlineInk,
+                            maxLines = 2,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         )
-                        Spacer(Modifier.height(design.spacing.row))
-                        EelmooSecondaryButton(
-                            text = stringResource(R.string.beranda_mark_done),
-                            onClick = { onMarkDone(deadline.id, true) },
-                        )
-                    } else {
+                        if (deadline.courseName.isNotBlank()) {
+                            Text(
+                                text = deadline.courseName,
+                                style = design.type.calloutMedium,
+                                color = deadlineInk.copy(alpha = 0.85f),
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End,
+                        ) {
+                            TextButton(
+                                onClick = { onMarkDone(deadline.id, true) },
+                                shape = RoundedCornerShape(design.radius.segment),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.beranda_mark_done).uppercase(),
+                                    style = design.type.micro,
+                                    color = deadlineInk,
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    EelmooCard {
                         EmptyState(title = stringResource(R.string.beranda_no_deadline))
                     }
                 }

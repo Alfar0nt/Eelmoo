@@ -1,6 +1,9 @@
 package id.eelmoo.app.ui.schedule
 
 import android.app.TimePickerDialog
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +42,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
 import androidx.lifecycle.viewmodel.compose.viewModel
 import id.eelmoo.app.AppContainer
 import id.eelmoo.app.R
@@ -72,6 +76,8 @@ fun ScheduleEditorRoute(
         onUpdateSlot = viewModel::updateSlot,
         onRemoveSlot = viewModel::removeSlot,
         onSave = viewModel::save,
+        onSaveAnyway = viewModel::saveAnyway,
+        onDismissConflict = viewModel::dismissConflict,
         onDelete = viewModel::delete,
     )
 }
@@ -86,12 +92,57 @@ fun ScheduleEditorScreen(
     onRemoveSlot: (Int) -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
+    onSaveAnyway: () -> Unit = {},
+    onDismissConflict: () -> Unit = {},
 ) {
     val design = LocalEelmooDesign.current
     val colors = design.colors
     var confirmDelete by remember { mutableStateOf(false) }
+    var showErrorToast by remember { mutableStateOf(false) }
     LaunchedEffect(state.saved, state.deleted) {
         if (state.saved || state.deleted) onBack()
+    }
+    LaunchedEffect(state.error, state.errorNonce) {
+        if (state.error != null && state.errorNonce > 0) {
+            showErrorToast = true
+            delay(3000)
+            showErrorToast = false
+        }
+    }
+    state.conflict?.let { conflict ->
+        AlertDialog(
+            onDismissRequest = onDismissConflict,
+            shape = MaterialTheme.shapes.extraLarge,
+            containerColor = colors.surface,
+            titleContentColor = colors.ink,
+            textContentColor = colors.muted,
+            title = { Text("Jadwal bentrok", style = design.type.title) },
+            text = {
+                Text(
+                    "Sudah ada ${conflict.courseName} pada ${conflict.dayLabel} ${conflict.timeLabel}. Tetap tambahkan jadwal ini?",
+                    style = design.type.body,
+                    color = colors.muted,
+                )
+            },
+            confirmButton = {
+                TextButton(shape = MaterialTheme.shapes.small, onClick = onSaveAnyway) {
+                    Text(
+                        text = "Tetap tambah",
+                        style = design.type.calloutMedium,
+                        color = colors.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(shape = MaterialTheme.shapes.small, onClick = onDismissConflict) {
+                    Text(
+                        text = "Ubah jadwal",
+                        style = design.type.calloutMedium,
+                        color = colors.accentInk,
+                    )
+                }
+            },
+        )
     }
     if (confirmDelete) {
         AlertDialog(
@@ -125,6 +176,7 @@ fun ScheduleEditorScreen(
             },
         )
     }
+    Box(modifier = Modifier.fillMaxSize()) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = eelmooScreenPadding(),
@@ -165,9 +217,11 @@ fun ScheduleEditorScreen(
             }
         } else {
             state.error?.let { message ->
-                item(key = "error", contentType = "error") {
-                    EelmooCard {
-                        Text(text = message, style = design.type.calloutMedium, color = colors.error)
+                if (state.errorNonce == 0) {
+                    item(key = "error", contentType = "error") {
+                        EelmooCard {
+                            Text(text = message, style = design.type.calloutMedium, color = colors.error)
+                        }
                     }
                 }
             }
@@ -264,6 +318,24 @@ fun ScheduleEditorScreen(
                 }
             }
         }
+    }
+    AnimatedVisibility(
+        visible = showErrorToast && state.error != null,
+        enter = fadeIn(),
+        exit = fadeOut(),
+        modifier = Modifier.align(Alignment.TopCenter).padding(
+            horizontal = design.spacing.screen,
+            vertical = design.spacing.section,
+        ),
+    ) {
+        EelmooCard {
+            Text(
+                text = state.error.orEmpty(),
+                style = design.type.calloutMedium,
+                color = colors.error,
+            )
+        }
+    }
     }
 }
 
@@ -399,7 +471,7 @@ fun ScheduleDayPicker(
                 shape = MaterialTheme.shapes.small,
                 containerColor = colors.elevated,
             ) {
-                (1..7).forEach { value ->
+                (1..5).forEach { value ->
                     DropdownMenuItem(
                         text = { Text(dayLabel(value), style = design.type.callout, color = colors.ink) },
                         onClick = {

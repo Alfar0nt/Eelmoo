@@ -8,14 +8,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +41,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -90,6 +97,11 @@ fun PortalRoute(
         onSyncIlmu2 = viewModel::syncIlmu2,
         onOpenIlmu2 = viewModel::openIlmu2,
         onSyncSiamik = viewModel::syncSiamik,
+        onSyncBoth = viewModel::syncBoth,
+        onOpenSiamik = viewModel::openSiamik,
+        onBackToPortal = viewModel::backToPortal,
+        onDismissLoginPrompt = viewModel::dismissLoginPrompt,
+        onConfirmLogin = viewModel::confirmLoginPrompt,
         onConfirmSyncKrs = viewModel::confirmSyncKrs,
         onCheckSyncProfile = viewModel::checkSyncProfile,
         onDismissSyncResult = viewModel::dismissSyncResult,
@@ -139,6 +151,11 @@ fun PortalScreen(
     onConfirmSyncKrs: () -> Unit = {},
     onCheckSyncProfile: () -> Unit = {},
     onDismissSyncResult: () -> Unit = {},
+    onSyncBoth: () -> Unit = {},
+    onOpenSiamik: () -> Unit = {},
+    onBackToPortal: () -> Unit = {},
+    onDismissLoginPrompt: () -> Unit = {},
+    onConfirmLogin: () -> Unit = {},
 ) {
     val design = LocalEelmooDesign.current; val colors = design.colors
     var menuExpanded by remember { mutableStateOf(false) }
@@ -172,6 +189,48 @@ fun PortalScreen(
             onDismiss = onDismissSyncResult,
         )
     }
+    if (state.showLoginPrompt) {
+        AlertDialog(
+            onDismissRequest = onBackToPortal,
+            shape = MaterialTheme.shapes.extraLarge,
+            containerColor = colors.surface,
+            titleContentColor = colors.ink,
+            textContentColor = colors.muted,
+            title = { Text("Perlu login", style = design.type.title) },
+            text = {
+                Text(
+                    if (state.loginPromptTab == PortalTab.ILMU2) {
+                        "Sesi Ilmu 2 belum aktif. Silakan login di halaman Ilmu 2 terlebih dahulu."
+                    } else {
+                        "Sesi SIAMIK belum aktif. Silakan login di halaman SIAMIK terlebih dahulu."
+                    },
+                    style = design.type.body,
+                    color = colors.muted,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    shape = MaterialTheme.shapes.small,
+                    onClick = onConfirmLogin,
+                ) {
+                    Text(
+                        text = "Login di WebView",
+                        style = design.type.calloutMedium,
+                        color = if (design.isNeo) colors.ink else colors.accentInk,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(shape = MaterialTheme.shapes.small, onClick = onBackToPortal) {
+                    Text(
+                        text = "Batal",
+                        style = design.type.calloutMedium,
+                        color = colors.muted,
+                    )
+                }
+            },
+        )
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
@@ -180,15 +239,31 @@ fun PortalScreen(
             horizontalArrangement = Arrangement.spacedBy(design.spacing.micro),
         ) {
             EelmooLargeTitle(
-                title = stringResource(R.string.portal_title),
+                title = if (state.showWebView) {
+                    if (state.tab == PortalTab.ILMU2) {
+                        stringResource(R.string.portal_tab_ilmu2)
+                    } else {
+                        stringResource(R.string.portal_tab_siamik)
+                    }
+                } else {
+                    stringResource(R.string.portal_title)
+                },
                 modifier = Modifier.weight(1f),
                 trailing = {
-                    EelmooIconButton(
-                        icon = EelmooIcon.REFRESH,
-                        contentDescription = stringResource(R.string.portal_refresh_desc),
-                        tint = colors.accentInk,
-                        onClick = onRefresh,
-                    )
+                    if (state.showWebView) {
+                        EelmooIconButton(
+                            icon = EelmooIcon.BACK,
+                            contentDescription = "Kembali ke Portal",
+                            tint = colors.accentInk,
+                            onClick = onBackToPortal,
+                        )
+                        EelmooIconButton(
+                            icon = EelmooIcon.REFRESH,
+                            contentDescription = stringResource(R.string.portal_refresh_desc),
+                            tint = colors.accentInk,
+                            onClick = onRefresh,
+                        )
+                    }
                     Box {
                         EelmooIconButton(
                             icon = EelmooIcon.SETTINGS,
@@ -241,202 +316,270 @@ fun PortalScreen(
                 },
             )
         }
-        Column(
-            modifier = Modifier.padding(horizontal = design.spacing.screen),
-            verticalArrangement = Arrangement.spacedBy(design.spacing.buttonVertical),
-        ) {
-            PortalTabs(selected = state.tab, onSelect = onSelectTab)
-            if (state.tab == PortalTab.ILMU2) {
-                EelmooPrimaryButton(
-                    text = stringResource(
-                        if (state.isSyncing) R.string.portal_syncing_ilmu2 else R.string.portal_sync_ilmu2,
-                    ),
-                    onClick = onSyncIlmu2,
-                    enabled = !state.isSyncing,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            } else {
-                EelmooPrimaryButton(
-                    text = stringResource(
-                        if (state.isSyncing) R.string.portal_syncing_siamik else R.string.portal_sync_siamik,
-                    ),
-                    onClick = onSyncSiamik,
-                    enabled = !state.isSyncing,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-            state.error?.let { error ->
-                EelmooCard {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(design.spacing.tight),
-                    ) {
-                        Text(
-                            text = error,
-                            style = design.type.calloutMedium,
-                            color = colors.error,
-                            modifier = Modifier.weight(1f),
-                        )
-                        TextButton(onClick = onDismissError, shape = MaterialTheme.shapes.small) {
-                            Text(
-                                text = stringResource(R.string.common_close),
-                                style = design.type.subheadMedium,
-                                color = colors.muted,
-                            )
-                        }
-                    }
-                }
-            }
-            if (state.tab == PortalTab.ILMU2 && state.ilmu2State == Ilmu2SyncState.AUTH_REQUIRED) {
-                EelmooCard {
-                    Text(
-                        text = stringResource(R.string.portal_ilmu2_auth_required),
-                        style = design.type.calloutMedium,
-                        color = colors.ink,
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
-                    ) {
-                        TextButton(onClick = onOpenIlmu2, shape = MaterialTheme.shapes.small) {
-                            Text(
-                                text = stringResource(R.string.portal_open_ilmu2),
-                                style = design.type.subheadMedium,
-                                color = if (design.isNeo) colors.ink else colors.accentInk,
-                            )
-                        }
-                    }
-                }
-            }
-            if (state.tab == PortalTab.ILMU2 &&
-                state.ilmu2State == Ilmu2SyncState.EMPTY &&
-                !state.ilmu2EmptyDismissed
+        if (!state.showWebView) {
+            Column(
+                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                    .padding(horizontal = design.spacing.screen),
+                verticalArrangement = Arrangement.spacedBy(design.spacing.buttonVertical),
             ) {
-                EelmooCard {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.Top,
-                        horizontalArrangement = Arrangement.spacedBy(design.spacing.tight),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.portal_ilmu2_empty),
-                            style = design.type.calloutMedium,
-                            color = colors.ink,
-                            modifier = Modifier.weight(1f),
-                        )
-                        TextButton(onClick = onDismissHint, shape = MaterialTheme.shapes.small) {
-                            Text(
-                                text = stringResource(R.string.common_close),
-                                style = design.type.subheadMedium,
-                                color = colors.muted,
-                            )
-                        }
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
-                    ) {
-                        TextButton(onClick = onOpenIlmu2, shape = MaterialTheme.shapes.small) {
-                            Text(
-                                text = stringResource(R.string.portal_open_ilmu2),
-                                style = design.type.subheadMedium,
-                                color = colors.muted,
-                            )
-                        }
-                        TextButton(onClick = onSyncIlmu2, shape = MaterialTheme.shapes.small) {
-                            Text(
-                                text = stringResource(R.string.portal_reload_ilmu2),
-                                style = design.type.subheadMedium,
-                                color = if (design.isNeo) colors.ink else colors.accentInk,
-                            )
-                        }
-                    }
+                EelmooPrimaryButton(
+                    text = if (state.isSyncing) "Menyinkronkan…" else "Sinkronkan keduanya",
+                    onClick = onSyncBoth,
+                    enabled = !state.isSyncing,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                state.error?.let { error ->
+                    PortalErrorCard(message = error, onDismiss = onDismissError)
+                }
+                PortalCard(
+                    title = "Portal SIAMIK",
+                    urlLabel = "SIAMIK.UPNJATIM.AC.ID",
+                    description = "Profil, KRS, presensi, dan transkrip.",
+                    accentCard = design.isNeo,
+                    primaryLabel = "Buka SIAMIK →",
+                    primaryBackground = if (design.isNeo) colors.surface else colors.accentFill,
+                    primaryContent = if (design.isNeo) colors.ink else colors.onAccent,
+                    syncLabel = "Sinkronkan",
+                    syncing = state.syncingSiamik,
+                    anySyncing = state.isSyncing,
+                    onOpen = onOpenSiamik,
+                    onSync = onSyncSiamik,
+                )
+                PortalCard(
+                    title = "Ilmu2 Moodle",
+                    urlLabel = "ILMU2.UPNJATIM.AC.ID",
+                    description = "Course dan tenggat tugas dari Moodle.",
+                    accentCard = false,
+                    primaryLabel = "Buka ILMU2 →",
+                    primaryBackground = if (design.isNeo) colors.error else colors.accentFill,
+                    primaryContent = if (design.isNeo) colors.onStatus else colors.onAccent,
+                    syncLabel = "Sinkronkan",
+                    syncing = state.syncingIlmu2,
+                    anySyncing = state.isSyncing,
+                    onOpen = onOpenIlmu2,
+                    onSync = onSyncIlmu2,
+                )
+                state.lastSyncLabel?.let { label ->
+                    Text(text = label, style = design.type.subhead, color = colors.muted)
+                }
+                Spacer(Modifier.height(design.spacing.tight))
+            }
+        } else {
+            Column(
+                modifier = Modifier.padding(horizontal = design.spacing.screen),
+                verticalArrangement = Arrangement.spacedBy(design.spacing.buttonVertical),
+            ) {
+                state.error?.let { error ->
+                    PortalErrorCard(message = error, onDismiss = onDismissError)
                 }
             }
-            state.lastSyncLabel?.let { label ->
-                Text(text = label, style = design.type.subhead, color = colors.muted)
+            Spacer(Modifier.height(design.spacing.tight))
+            PortalWebView(
+                url = state.startUrl,
+                urlToken = state.urlToken,
+                reloadSignal = state.reloadSignal,
+                tab = state.tab,
+                request = state.request,
+                onPayload = onPayload,
+                onPageVisited = onPageVisited,
+                onWebError = onWebError,
+                autofillScriptFor = autofillScriptFor,
+                modifier = Modifier.fillMaxWidth().weight(1f),
+            )
+        }
+        if (!state.showWebView && state.isSyncing) {
+            // Hidden WebView so sync runs without leaving the Portal landing screen.
+            Box(modifier = Modifier.size(1.dp)) {
+                PortalWebView(
+                    url = state.startUrl,
+                    urlToken = state.urlToken,
+                    reloadSignal = state.reloadSignal,
+                    tab = state.tab,
+                    request = state.request,
+                    onPayload = onPayload,
+                    onPageVisited = onPageVisited,
+                    onWebError = onWebError,
+                    autofillScriptFor = autofillScriptFor,
+                    modifier = Modifier.size(1.dp),
+                )
             }
         }
-        Spacer(Modifier.height(design.spacing.tight))
-        PortalWebView(
-            url = state.startUrl,
-            urlToken = state.urlToken,
-            reloadSignal = state.reloadSignal,
-            tab = state.tab,
-            request = state.request,
-            onPayload = onPayload,
-            onPageVisited = onPageVisited,
-            onWebError = onWebError,
-            autofillScriptFor = autofillScriptFor,
-            modifier = Modifier.fillMaxWidth().weight(1f),
-        )
     }
 }
 
 @Composable
-private fun PortalTabs(
-    selected: PortalTab,
-    onSelect: (PortalTab) -> Unit,
+private fun PortalErrorCard(
+    message: String,
+    onDismiss: () -> Unit,
+) {
+    val design = LocalEelmooDesign.current
+    val colors = design.colors
+    EelmooCard {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(design.spacing.tight),
+        ) {
+            Text(
+                text = message,
+                style = design.type.calloutMedium,
+                color = colors.error,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
+                Text(
+                    text = stringResource(R.string.common_close),
+                    style = design.type.subheadMedium,
+                    color = colors.muted,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PortalCard(
+    title: String,
+    urlLabel: String,
+    description: String,
+    accentCard: Boolean,
+    primaryLabel: String,
+    primaryBackground: Color,
+    primaryContent: Color,
+    syncLabel: String,
+    syncing: Boolean,
+    anySyncing: Boolean,
+    onOpen: () -> Unit,
+    onSync: () -> Unit,
+) {
+    val design = LocalEelmooDesign.current
+    val colors = design.colors
+    val cardBg = if (accentCard) colors.accentFill else colors.surface
+    val ink = if (accentCard) colors.onAccent else colors.ink
+    val subInk = if (accentCard) colors.onAccent.copy(alpha = 0.82f) else colors.muted
+    val badgeShape = RoundedCornerShape(if (design.isNeo) 0.dp else 8.dp)
+    EelmooCard(background = cardBg) {
+        Column(verticalArrangement = Arrangement.spacedBy(design.spacing.row)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .clip(badgeShape)
+                        .background(if (design.isNeo) colors.surface else colors.elevated, badgeShape)
+                        .then(
+                            if (design.isNeo) {
+                                Modifier.border(design.border.width, design.border.color, badgeShape)
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                ) {
+                    Text(
+                        text = urlLabel,
+                        style = design.type.micro,
+                        color = colors.ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(design.spacing.micro)) {
+                Text(text = title, style = design.type.headline, color = ink)
+                Text(text = description, style = design.type.callout, color = subInk)
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(design.spacing.tight),
+            ) {
+                PortalSmallButton(
+                    text = primaryLabel,
+                    background = primaryBackground,
+                    contentColor = primaryContent,
+                    onClick = onOpen,
+                    modifier = Modifier.weight(1f),
+                )
+                PortalSmallButton(
+                    text = syncLabel,
+                    background = colors.segmentBg,
+                    contentColor = if (design.isNeo) colors.ink else colors.ink,
+                    onClick = onSync,
+                    enabled = !anySyncing,
+                    loading = syncing,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PortalSmallButton(
+    text: String,
+    background: Color,
+    contentColor: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    loading: Boolean = false,
 ) {
     val design = LocalEelmooDesign.current
     val colors = design.colors
     val shape = RoundedCornerShape(design.radius.segment)
-    Row(
-        modifier = Modifier
-            .width(220.dp)
-            .height(44.dp)
-            .background(colors.segmentBg, shape)
-            .border(
-                width = if (design.isNeo) design.border.width else 1.dp,
-                color = if (design.isNeo) design.border.color else colors.separator,
+    Box(
+        modifier = modifier
+            .eelmooHardShadow(
+                design = design,
+                shadow = if (design.isNeo) {
+                    design.shadow.copy(x = 2.dp, y = 2.dp)
+                } else {
+                    design.shadow
+                },
                 shape = shape,
             )
-            .padding(2.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+            .clip(shape)
+            .background(if (enabled) background else colors.toggleOff, shape)
+            .then(
+                if (design.border.width > 0.dp) {
+                    Modifier.border(
+                        design.border.width,
+                        if (enabled) design.border.color else colors.separator,
+                        shape,
+                    )
+                } else {
+                    Modifier
+                },
+            )
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .defaultMinSize(minHeight = 44.dp)
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        PortalTab.entries.forEach { tab ->
-            val active = tab == selected
-            val tabShape = RoundedCornerShape(design.radius.segmentThumb)
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(40.dp)
-                    .then(
-                        if (active && design.isNeo) {
-                            Modifier.eelmooHardShadow(design, shape = tabShape)
-                        } else {
-                            Modifier
-                        },
-                    )
-                    .clip(tabShape)
-                    .background(if (active) colors.segmentActive else Color.Transparent)
-                    .border(
-                        width = if (active && design.isNeo) design.border.width else 0.dp,
-                        color = if (active && design.isNeo) design.border.color else Color.Transparent,
-                        shape = tabShape,
-                    )
-                    .selectable(
-                        selected = active,
-                        role = Role.Tab,
-                        onClick = { onSelect(tab) },
-                    ),
-                contentAlignment = Alignment.Center,
+        val labelColor = if (enabled) contentColor else colors.muted
+        if (loading) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text(
-                    text = if (tab == PortalTab.ILMU2) {
-                        stringResource(R.string.portal_tab_ilmu2)
-                    } else {
-                        stringResource(R.string.portal_tab_siamik)
-                    },
-                    style = design.type.micro,
-                    color = if (active) {
-                        if (design.isNeo) colors.onAccent else colors.ink
-                    } else {
-                        colors.muted
-                    },
+                CircularProgressIndicator(
+                    modifier = Modifier.size(14.dp),
+                    color = labelColor,
+                    strokeWidth = 2.dp,
                 )
+                Text(text = text, style = design.type.micro, color = labelColor, maxLines = 1)
             }
+        } else {
+            Text(
+                text = if (design.isNeo) text.uppercase(java.util.Locale.ROOT) else text,
+                style = design.type.micro,
+                color = labelColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }

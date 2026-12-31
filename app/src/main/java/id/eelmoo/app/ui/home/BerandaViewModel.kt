@@ -55,7 +55,7 @@ class BerandaViewModel(
         val announcements = announcementRepository.observeVisible(now)
         val profile = profileRepository.observeProfile()
         if (semester == null) {
-            combine(announcements, profile) { items, user -> Content(null, null, items, user) }
+            combine(announcements, profile) { items, user -> Content(null, null, 0, items, user) }
         } else {
             combine(
                 courseRepository.observeWeeklySchedule(semester.id),
@@ -63,7 +63,13 @@ class BerandaViewModel(
                 announcements,
                 profile,
             ) { schedule, deadlines, items, user ->
-                Content(nextClass(schedule), nearestDeadline(deadlines), items, user)
+                Content(
+                    nextClass = nextClass(schedule),
+                    deadline = nearestDeadline(deadlines),
+                    openDeadlines = deadlines.count { !it.isDone },
+                    announcements = items,
+                    profile = user,
+                )
             }
         }
     }
@@ -81,6 +87,7 @@ class BerandaViewModel(
         BerandaUiState(
             nextClass = base.nextClass,
             nearestDeadline = base.deadline,
+            openDeadlineCount = base.openDeadlines,
             announcements = base.announcements.map {
                 AnnouncementUi(it.id, it.title, it.body, it.publishedAt)
             },
@@ -160,10 +167,14 @@ class BerandaViewModel(
             .filterNot { it.isDone }
             .minByOrNull { it.dueAt }
             ?.let {
+                val due = Instant.ofEpochMilli(it.dueAt).atZone(zone)
                 DeadlineUi(
                     id = it.id,
                     title = it.title,
-                    dueLabel = Instant.ofEpochMilli(it.dueAt).atZone(zone).format(DUE_FORMAT),
+                    courseName = it.ilmuCourseName.orEmpty(),
+                    dueLabel = due.format(DUE_FORMAT),
+                    timeLabel = due.format(TIME_FORMAT),
+                    url = it.url,
                     overdue = it.dueAt <= now,
                 )
             }
@@ -173,12 +184,14 @@ class BerandaViewModel(
     private data class Content(
         val nextClass: NextClassUi?,
         val deadline: DeadlineUi?,
+        val openDeadlines: Int,
         val announcements: List<AnnouncementEntity>,
         val profile: ProfileEntity?,
     )
 
     companion object {
         private val DUE_FORMAT = DateTimeFormatter.ofPattern("d MMM, HH.mm", Locale.forLanguageTag("id-ID"))
+        private val TIME_FORMAT = DateTimeFormatter.ofPattern("HH.mm", Locale.forLanguageTag("id-ID"))
 
         fun factory(container: AppContainer): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")

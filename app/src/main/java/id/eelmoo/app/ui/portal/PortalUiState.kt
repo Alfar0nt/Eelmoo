@@ -25,6 +25,9 @@ object PortalUrls {
 
 data class PortalUiState(
     val tab: PortalTab = PortalTab.ILMU2,
+    val showWebView: Boolean = false,
+    val showLoginPrompt: Boolean = false,
+    val loginPromptTab: PortalTab = PortalTab.SIAMIK,
     val request: PortalRequest = PortalRequest.NONE,
     val startUrl: String = PortalUrls.ILMU2_HOME,
     val urlToken: Int = 0,
@@ -45,4 +48,11 @@ data class PortalUiState(
     val krsReady: Boolean = false,
     val profileReady: Boolean = false,
     val profileName: String = "",
-)
+) {
+    val syncingIlmu2: Boolean
+        get() = isSyncing && request == PortalRequest.SYNC
+
+    val syncingSiamik: Boolean
+        get() = isSyncing &&
+            (request == PortalRequest.SYNC_SIAMIK || request == PortalRequest.KRS || request == PortalRequest.PROFILE)
+}

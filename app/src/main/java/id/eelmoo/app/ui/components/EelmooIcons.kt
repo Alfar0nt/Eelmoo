@@ -20,7 +20,19 @@ import id.eelmoo.app.ui.theme.EelmooSize
 import kotlin.math.cos
 import kotlin.math.sin
 
-enum class EelmooIcon { BACK, SETTINGS, REFRESH, HOME, CALENDAR, PORTAL, ACADEMIC }
+enum class EelmooIcon {
+    BACK,
+    SETTINGS,
+    REFRESH,
+    HOME,
+    CALENDAR,
+    PORTAL,
+    ACADEMIC,
+    CHEVRON_LEFT,
+    CHEVRON_RIGHT,
+    ARROW_UP_RIGHT,
+    CLOSE,
+}
 
 @Composable
 fun EelmooIconButton(
@@ -59,9 +71,22 @@ fun EelmooIcon(
         val sw = (if (selected) 2.4f else 1.9f).dp.toPx()
         val stroke = Stroke(sw, cap = StrokeCap.Round, join = StrokeJoin.Round)
         when (icon) {
-            EelmooIcon.BACK -> {
+            EelmooIcon.BACK, EelmooIcon.CHEVRON_LEFT -> {
                 drawLine(tint, Offset(w * 0.62f, h * 0.24f), Offset(w * 0.36f, h * 0.5f), sw, cap = StrokeCap.Round)
                 drawLine(tint, Offset(w * 0.36f, h * 0.5f), Offset(w * 0.62f, h * 0.76f), sw, cap = StrokeCap.Round)
+            }
+            EelmooIcon.CHEVRON_RIGHT -> {
+                drawLine(tint, Offset(w * 0.38f, h * 0.24f), Offset(w * 0.64f, h * 0.5f), sw, cap = StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.64f, h * 0.5f), Offset(w * 0.38f, h * 0.76f), sw, cap = StrokeCap.Round)
+            }
+            EelmooIcon.ARROW_UP_RIGHT -> {
+                drawLine(tint, Offset(w * 0.28f, h * 0.72f), Offset(w * 0.72f, h * 0.28f), sw, cap = StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.72f, h * 0.28f), Offset(w * 0.42f, h * 0.28f), sw, cap = StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.72f, h * 0.28f), Offset(w * 0.72f, h * 0.58f), sw, cap = StrokeCap.Round)
+            }
+            EelmooIcon.CLOSE -> {
+                drawLine(tint, Offset(w * 0.26f, h * 0.26f), Offset(w * 0.74f, h * 0.74f), sw, cap = StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.74f, h * 0.26f), Offset(w * 0.26f, h * 0.74f), sw, cap = StrokeCap.Round)
             }
             EelmooIcon.SETTINGS -> {
                 drawCircle(tint, radius = w * 0.16f, center = Offset(w / 2, h / 2), style = stroke)

@@ -71,6 +71,8 @@ class PortalViewModel(
     private val _uiState = MutableStateFlow(PortalUiState())
     val uiState: StateFlow<PortalUiState> = _uiState.asStateFlow()
     private var pendingRemember = false
+    private var syncBothPending = false
+    private var hiddenSync = false
 
     init {
         viewModelScope.launch {
@@ -104,6 +106,7 @@ class PortalViewModel(
 
     fun selectTab(tab: PortalTab) {
         DebugLog.record("PORTAL", "tab selected=${tab.name}")
+        hiddenSync = false
         val url = if (tab == PortalTab.ILMU2) {
             PortalUrls.ILMU2_HOME
         } else {
@@ -116,6 +119,8 @@ class PortalViewModel(
                 startUrl = url,
                 urlToken = it.urlToken + 1,
                 showConsent = it.showConsent || (tab == PortalTab.SIAMIK && !it.consentAccepted),
+                showWebView = true,
+                showLoginPrompt = false,
                 isSyncing = false,
                 error = null,
             )
@@ -123,13 +128,27 @@ class PortalViewModel(
     }
 
     fun syncIlmu2() {
-        DebugLog.record("ILMU2", "sync start")
+        hiddenSync = true
+        syncBothPending = false
+        startIlmu2Sync()
+    }
+
+    fun syncBoth() {
+        hiddenSync = true
+        syncBothPending = true
+        startIlmu2Sync()
+    }
+
+    private fun startIlmu2Sync() {
+        DebugLog.record("ILMU2", "sync start hidden=$hiddenSync")
         _uiState.update {
             it.copy(
                 tab = PortalTab.ILMU2,
-                request = PortalRequest.NONE,
+                request = PortalRequest.SYNC,
                 startUrl = PortalUrls.ILMU2_HOME,
                 urlToken = it.urlToken + 1,
+                showWebView = !hiddenSync,
+                showLoginPrompt = false,
                 error = null,
                 isSyncing = true,
                 ilmu2EmptyDismissed = false,
@@ -139,18 +158,79 @@ class PortalViewModel(
 
     fun openIlmu2() {
         DebugLog.record("ILMU2", "open")
+        hiddenSync = false
         _uiState.update {
             it.copy(
                 tab = PortalTab.ILMU2,
                 request = PortalRequest.NONE,
                 startUrl = PortalUrls.ILMU2_HOME,
                 urlToken = it.urlToken + 1,
+                showWebView = true,
+                showLoginPrompt = false,
                 error = null,
             )
         }
     }
 
-    fun syncSiamik() = selectRequest(PortalRequest.SYNC_SIAMIK)
+    fun openSiamik() {
+        DebugLog.record("SIAMIK", "open")
+        hiddenSync = false
+        _uiState.update {
+            it.copy(
+                tab = PortalTab.SIAMIK,
+                request = PortalRequest.NONE,
+                startUrl = SiamikSession.startUrl(siamikCookieHeader(), PortalUrls.SIAMIK_HOME),
+                urlToken = it.urlToken + 1,
+                showWebView = true,
+                showLoginPrompt = false,
+                showConsent = it.showConsent || !it.consentAccepted,
+                error = null,
+            )
+        }
+    }
+
+    fun backToPortal() {
+        hiddenSync = false
+        syncBothPending = false
+        _uiState.update {
+            it.copy(
+                showWebView = false,
+                showLoginPrompt = false,
+                request = PortalRequest.NONE,
+                isSyncing = false,
+                error = null,
+            )
+        }
+    }
+
+    fun dismissLoginPrompt() {
+        _uiState.update { it.copy(showLoginPrompt = false) }
+    }
+
+    /** Opens the login page in the WebView for the tab that blocked the last sync. */
+    fun confirmLoginPrompt() {
+        val tab = _uiState.value.loginPromptTab
+        val loginUrl = if (tab == PortalTab.ILMU2) PortalUrls.ILMU2_LOGIN else PortalUrls.SIAMIK_LOGIN
+        DebugLog.record("PORTAL", "login prompt -> webview tab=${tab.name}")
+        _uiState.update {
+            it.copy(
+                tab = tab,
+                showWebView = true,
+                showLoginPrompt = false,
+                startUrl = loginUrl,
+                urlToken = it.urlToken + 1,
+                isSyncing = true,
+                error = null,
+                showConsent = it.showConsent || (tab == PortalTab.SIAMIK && !it.consentAccepted),
+            )
+        }
+    }
+
+    fun syncSiamik() {
+        hiddenSync = true
+        syncBothPending = false
+        selectRequest(PortalRequest.SYNC_SIAMIK)
+    }
 
     fun requestKrs() = selectRequest(PortalRequest.KRS)
 
@@ -174,7 +254,9 @@ class PortalViewModel(
                 startUrl = url,
                 urlToken = it.urlToken + 1,
                 showConsent = it.showConsent || (isSiamikSync && !it.consentAccepted),
-                isSyncing = isSiamikSync,
+                showWebView = !hiddenSync,
+                showLoginPrompt = false,
+                isSyncing = isSiamikSync || request == PortalRequest.SYNC,
                 syncResult = null,
                 error = null,
             )
@@ -288,12 +370,14 @@ class PortalViewModel(
                 it.copy(
                     error = SIAMIK_AUTH_MESSAGE,
                     isSyncing = false,
+                    showLoginPrompt = !it.showWebView,
+                    loginPromptTab = PortalTab.SIAMIK,
                 )
             }
             return
         }
         if (PortalOriginGuard.isSiamik(url)) {
-            _uiState.update { it.copy(error = null) }
+            _uiState.update { it.copy(error = null, showLoginPrompt = false) }
         }
     }
 
@@ -372,21 +456,25 @@ class PortalViewModel(
                     ilmu2State = Ilmu2SyncState.EMPTY,
                     zeroIlmu2Hint = false,
                     ilmu2EmptyDismissed = false,
-                    isSyncing = false,
                     lastSyncLabel = "Sinkron terakhir ${clock(nowProvider())}",
                     error = null,
                 )
             }
         }
+        finishIlmu2Sync()
     }
 
     private fun handleIlmu2AuthRequired() {
         DebugLog.record("ILMU2", "state=auth_required")
+        val state = _uiState.value
+        val prompt = state.request == PortalRequest.SYNC && !state.showWebView
         _uiState.update {
             it.copy(
                 ilmu2State = Ilmu2SyncState.AUTH_REQUIRED,
                 zeroIlmu2Hint = false,
-                isSyncing = false,
+                isSyncing = if (prompt) false else it.isSyncing,
+                showLoginPrompt = prompt,
+                loginPromptTab = PortalTab.ILMU2,
             )
         }
     }
@@ -398,7 +486,6 @@ class PortalViewModel(
                 ?: semesterRepository.ensureInitial(nowProvider())
             DebugLog.record("ILMU2", "deadlines synced count=${deadlines.size}")
             Feedback.bus.success("Sinkronisasi Ilmu2 berhasil")
-            _uiState.update { it.copy(isSyncing = false) }
             ilmu2SyncRepository.applyDeadlines(
                 semester.id,
                 deadlines.map {
@@ -415,6 +502,24 @@ class PortalViewModel(
                     )
                 },
             )
+        }
+        finishIlmu2Sync()
+    }
+
+    private fun finishIlmu2Sync() {
+        if (syncBothPending) {
+            DebugLog.record("PORTAL", "continue sync both -> SIAMIK")
+            selectRequest(PortalRequest.SYNC_SIAMIK)
+        } else {
+            hiddenSync = false
+            _uiState.update {
+                it.copy(
+                    isSyncing = false,
+                    request = PortalRequest.NONE,
+                    showWebView = false,
+                    showLoginPrompt = false,
+                )
+            }
         }
     }
 
@@ -435,12 +540,15 @@ class PortalViewModel(
                 header = KrsHeader(),
             ),
         )
-        _uiState.update {
-            it.copy(
-                krsReady = it.request == PortalRequest.KRS,
-                error = null,
-            )
-        }
+            hiddenSync = false
+            _uiState.update {
+                it.copy(
+                    krsReady = it.request == PortalRequest.KRS,
+                    error = null,
+                    showWebView = false,
+                    showLoginPrompt = false,
+                )
+            }
     }
 
     private suspend fun handleProfile(payload: PortalPayload) {
@@ -453,10 +561,13 @@ class PortalViewModel(
                 prodi = profile.prodi,
             ),
         )
+        hiddenSync = false
         _uiState.update {
             it.copy(
                 profileReady = it.request == PortalRequest.PROFILE,
                 error = null,
+                showWebView = false,
+                showLoginPrompt = false,
             )
         }
     }
@@ -586,9 +697,13 @@ class PortalViewModel(
                     krsReady = shortcutFulfilled && request == PortalRequest.KRS,
                     profileReady = shortcutFulfilled && request == PortalRequest.PROFILE,
                     syncResult = if (shortcutFulfilled) null else summary,
+                    showWebView = false,
+                    showLoginPrompt = false,
                 )
             }
         }
+        syncBothPending = false
+        hiddenSync = false
     }
 
     private fun handleSiamikAuthRequired() {
@@ -597,6 +712,8 @@ class PortalViewModel(
             it.copy(
                 error = SIAMIK_AUTH_MESSAGE,
                 isSyncing = false,
+                showLoginPrompt = !it.showWebView,
+                loginPromptTab = PortalTab.SIAMIK,
                 startUrl = PortalUrls.SIAMIK_LOGIN,
                 urlToken = it.urlToken + 1,
             )

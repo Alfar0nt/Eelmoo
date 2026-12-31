@@ -1,14 +1,18 @@
 package id.eelmoo.app.ui.schedule
 
-/** Empty schedule is valid; any present schedule field requires a complete valid day/time. */
+/** Empty schedule is valid; any present schedule field requires a complete valid weekday/time. */
 fun validSchedule(day: Int?, start: Int?, end: Int?): Boolean {
     if (day == null && start == null && end == null) return true
     if (day == null || start == null || end == null) return false
-    return day in 1..7 &&
+    return day in 1..5 &&
         start in 0..1439 &&
         end in 0..1439 &&
         start < end
 }
+
+/** Inclusive interval overlap: a class ending at 13.00 conflicts with one starting at 13.00. */
+fun scheduleOverlaps(startA: Int, endA: Int, startB: Int, endB: Int): Boolean =
+    startA <= endB && startB <= endA
 
 fun formatMinutes(minutes: Int): String =
     "%02d.%02d".format(minutes / 60, minutes % 60)
@@ -33,3 +37,5 @@ fun dayLabel(day: Int): String = when (day) {
     7 -> "Minggu"
     else -> "-"
 }
+
+fun weekdayOf(date: java.time.LocalDate): Int = date.dayOfWeek.value.coerceIn(1, 5)

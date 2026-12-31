@@ -11,12 +11,14 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,15 +26,19 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -70,7 +76,9 @@ import id.eelmoo.app.ui.portal.PortalRoute
 import id.eelmoo.app.ui.profile.ProfileRoute
 import id.eelmoo.app.ui.roadmap.RoadmapRoute
 import id.eelmoo.app.ui.schedule.ScheduleEditorRoute
+import id.eelmoo.app.ui.schedule.SchedulePage
 import id.eelmoo.app.ui.schedule.ScheduleRoute
+import id.eelmoo.app.ui.schedule.TaskWebViewScreen
 import id.eelmoo.app.ui.semester.ArchiveRoute
 import id.eelmoo.app.ui.semester.SemesterWizardRoute
 import id.eelmoo.app.ui.settings.AboutScreen
@@ -79,6 +87,7 @@ import id.eelmoo.app.ui.settings.SettingsRoute
 import id.eelmoo.app.ui.theme.EelmooSize
 import id.eelmoo.app.ui.theme.LocalEelmooDesign
 import id.eelmoo.app.ui.theme.MotionTokens
+import id.eelmoo.app.ui.theme.eelmooHardShadow
 import id.eelmoo.app.ui.theme.rememberReducedMotion
 import java.net.URLDecoder
 import java.net.URLEncoder
@@ -95,8 +104,12 @@ object EelmooRoutes {
     const val ARCHIVE = "akademik/arsip"
     const val ACADEMIC_HISTORY = "akademik/riwayat"
     const val SEMESTER_WIZARD = "semester-baru?target={target}"
+    const val TASK_WEBVIEW = "tugas/buka?url={url}&title={title}"
 
     fun scheduleEditor(courseId: Long?): String = "jadwal/edit/${courseId ?: 0L}"
+
+    fun taskWebView(url: String, title: String): String =
+        "tugas/buka?url=${URLEncoder.encode(url, "UTF-8")}&title=${URLEncoder.encode(title, "UTF-8")}"
     fun portalRequest(request: PortalRequest): String = "portal/request/${request.name}"
 
     fun semesterWizard(target: RolloverTarget?): String =
@@ -151,6 +164,7 @@ fun EelmooRoot(
     val colors = design.colors
     val navController = rememberNavController()
     val initial = rememberSaveable { normalizeDestination(startDestination) }
+    var schedulePage by rememberSaveable { mutableStateOf(SchedulePage.KULIAH) }
     LaunchedEffect(startDestination) {
         val target = normalizeDestination(startDestination)
         if (navController.currentDestination != null && navController.currentDestination?.route != target) {
@@ -207,10 +221,20 @@ fun EelmooRoot(
                 BottomBar(
                     currentRoute = activeTopLevelRoute,
                     onSelect = { route ->
-                        if (currentRoute == EelmooRoutes.PORTAL_REQUEST) {
-                            navController.popBackStack()
+                        if (route == EelmooDestinations.JADWAL &&
+                            activeTopLevelRoute == EelmooDestinations.JADWAL
+                        ) {
+                            schedulePage = if (schedulePage == SchedulePage.KULIAH) {
+                                SchedulePage.TUGAS
+                            } else {
+                                SchedulePage.KULIAH
+                            }
+                        } else {
+                            if (currentRoute == EelmooRoutes.PORTAL_REQUEST) {
+                                navController.popBackStack()
+                            }
+                            navController.navigateTopLevel(route)
                         }
-                        navController.navigateTopLevel(route)
                     },
                 )
             }
@@ -307,7 +331,17 @@ fun EelmooRoot(
                     BerandaRoute(
                         container = container,
                         onOpenSettings = { navController.navigate(EelmooRoutes.SETTINGS) },
-                        onOpenJadwal = { navController.navigateTopLevel(EelmooDestinations.JADWAL) },
+                        onOpenJadwal = {
+                            schedulePage = SchedulePage.KULIAH
+                            navController.navigateTopLevel(EelmooDestinations.JADWAL)
+                        },
+                        onOpenTasks = {
+                            schedulePage = SchedulePage.TUGAS
+                            navController.navigateTopLevel(EelmooDestinations.JADWAL)
+                        },
+                        onOpenTaskUrl = { url, title ->
+                            navController.navigate(EelmooRoutes.taskWebView(url, title))
+                        },
                         onOpenAkademik = { navController.navigateTopLevel(EelmooDestinations.AKADEMIK) },
                         onOpenAnnouncement = onOpenAnnouncementDetail,
                         onOpenProfile = { navController.navigate(EelmooRoutes.PROFILE) },
@@ -316,6 +350,8 @@ fun EelmooRoot(
                 composable(EelmooDestinations.JADWAL) {
                     ScheduleRoute(
                         container = container,
+                        page = schedulePage,
+                        onPageChange = { schedulePage = it },
                         onOpenEditor = { courseId ->
                             navController.navigate(EelmooRoutes.scheduleEditor(courseId))
                         },
@@ -323,6 +359,14 @@ fun EelmooRoot(
                             navController.navigate(EelmooRoutes.portalRequest(PortalRequest.KRS))
                         },
                         onOpenProfile = { navController.navigate(EelmooRoutes.PROFILE) },
+                        onOpenTask = { url, title ->
+                            navController.navigate(
+                                EelmooRoutes.taskWebView(
+                                    url ?: "https://ilmu2.upnjatim.ac.id/my/courses.php",
+                                    title,
+                                ),
+                            )
+                        },
                     )
                 }
                 composable(EelmooDestinations.PORTAL) {
@@ -451,6 +495,31 @@ fun EelmooRoot(
                         },
                     )
                 }
+                composable(
+                    route = EelmooRoutes.TASK_WEBVIEW,
+                    arguments = listOf(
+                        navArgument("url") {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
+                        navArgument("title") {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
+                    ),
+                ) { entry ->
+                    val rawUrl = entry.arguments?.getString("url").orEmpty()
+                    val url = runCatching { URLDecoder.decode(rawUrl, "UTF-8") }.getOrDefault(rawUrl)
+                    val rawTitle = entry.arguments?.getString("title").orEmpty()
+                    val title = runCatching { URLDecoder.decode(rawTitle, "UTF-8") }.getOrDefault(rawTitle)
+                    TaskWebViewScreen(
+                        url = url.ifBlank { "https://ilmu2.upnjatim.ac.id/my/courses.php" },
+                        title = title.ifBlank { "Ilmu 2" },
+                        onBack = { navController.popBackStack() },
+                    )
+                }
                 composable(EelmooRoutes.SCHEDULE_EDITOR) { entry ->
                     val courseId = entry.arguments?.getString("courseId")?.toLongOrNull()?.takeIf { it > 0 }
                     ScheduleEditorRoute(
@@ -504,29 +573,49 @@ private fun BottomBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .height(EelmooSize.bottomBar),
+                .then(
+                    if (design.isNeo) {
+                        Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                    } else {
+                        Modifier.height(EelmooSize.bottomBar)
+                    },
+                ),
+            horizontalArrangement = Arrangement.spacedBy(if (design.isNeo) 8.dp else 0.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             tabs.forEach { tab ->
                 val selected = currentRoute == tab.route
                 val label = stringResource(tab.labelRes)
+                val shape = RoundedCornerShape(design.radius.segment)
                 val tint = when {
                     selected && design.isNeo -> colors.onAccent
                     selected -> colors.accentText
-                    else -> colors.muted
+                    else -> if (design.isNeo) colors.ink else colors.muted
                 }
+                val itemModifier = Modifier
+                    .weight(1f)
+                    .then(
+                        if (selected && design.isNeo) {
+                            Modifier
+                                .eelmooHardShadow(design, shape = shape)
+                                .clip(shape)
+                                .background(colors.segmentActive, shape)
+                                .border(design.border.width, design.border.color, shape)
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .then(
+                        if (design.isNeo) Modifier.height(56.dp) else Modifier.fillMaxHeight(),
+                    )
+                    .selectable(
+                        selected = selected,
+                        role = Role.Tab,
+                        onClick = { onSelect(tab.route) },
+                    )
+                    .semantics { contentDescription = label }
                 Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxSize()
-                        .background(
-                            if (selected && design.isNeo) colors.segmentActive else Color.Transparent,
-                        )
-                        .selectable(
-                            selected = selected,
-                            role = Role.Tab,
-                            onClick = { onSelect(tab.route) },
-                        )
-                        .semantics { contentDescription = label },
+                    modifier = itemModifier,
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
@@ -536,7 +625,7 @@ private fun BottomBar(
                         selected = selected,
                     )
                     Text(
-                        text = label,
+                        text = if (design.isNeo) label.uppercase(java.util.Locale.ROOT) else label,
                         style = design.type.micro,
                         color = tint,
                         modifier = Modifier.padding(top = design.spacing.micro / 2),
