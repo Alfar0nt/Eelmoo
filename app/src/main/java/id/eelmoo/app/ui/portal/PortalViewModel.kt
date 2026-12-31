@@ -131,6 +131,8 @@ class PortalViewModel(
                 startUrl = PortalUrls.ILMU2_HOME,
                 urlToken = it.urlToken + 1,
                 error = null,
+                isSyncing = true,
+                ilmu2EmptyDismissed = false,
             )
         }
     }
@@ -189,7 +191,7 @@ class PortalViewModel(
     }
 
     fun dismissZeroIlmu2Hint() {
-        _uiState.update { it.copy(zeroIlmu2Hint = false) }
+        _uiState.update { it.copy(zeroIlmu2Hint = false, ilmu2EmptyDismissed = true) }
     }
 
     fun confirmSyncKrs() {
@@ -351,6 +353,7 @@ class PortalViewModel(
                 it.copy(
                     ilmu2State = if (mapped.isEmpty()) Ilmu2SyncState.EMPTY else Ilmu2SyncState.SYNCED,
                     zeroIlmu2Hint = false,
+                    ilmu2EmptyDismissed = false,
                     lastSyncLabel = "Sinkron terakhir ${clock(nowProvider())}",
                     error = null,
                 )
@@ -368,6 +371,8 @@ class PortalViewModel(
                 it.copy(
                     ilmu2State = Ilmu2SyncState.EMPTY,
                     zeroIlmu2Hint = false,
+                    ilmu2EmptyDismissed = false,
+                    isSyncing = false,
                     lastSyncLabel = "Sinkron terakhir ${clock(nowProvider())}",
                     error = null,
                 )
@@ -381,6 +386,7 @@ class PortalViewModel(
             it.copy(
                 ilmu2State = Ilmu2SyncState.AUTH_REQUIRED,
                 zeroIlmu2Hint = false,
+                isSyncing = false,
             )
         }
     }
@@ -391,6 +397,8 @@ class PortalViewModel(
             val semester = semesterRepository.getActive()
                 ?: semesterRepository.ensureInitial(nowProvider())
             DebugLog.record("ILMU2", "deadlines synced count=${deadlines.size}")
+            Feedback.bus.success("Sinkronisasi Ilmu2 berhasil")
+            _uiState.update { it.copy(isSyncing = false) }
             ilmu2SyncRepository.applyDeadlines(
                 semester.id,
                 deadlines.map {

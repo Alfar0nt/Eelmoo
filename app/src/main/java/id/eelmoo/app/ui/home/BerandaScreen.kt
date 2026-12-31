@@ -205,7 +205,9 @@ fun BerandaScreen(
             }
             item(key = "deadline", contentType = "deadline") {
                 val deadline = state.nearestDeadline
-                EelmooCard {
+                val deadlineInk = if (deadline != null) colors.onStatus else colors.ink
+                val deadlineMuted = if (deadline != null) colors.onStatus.copy(alpha = 0.78f) else colors.muted
+                EelmooCard(background = if (deadline != null) colors.error else null) {
                     if (deadline != null) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -215,20 +217,20 @@ fun BerandaScreen(
                             Text(
                                 text = deadline.title,
                                 style = design.type.headline,
-                                color = colors.ink,
+                                color = deadlineInk,
                                 modifier = Modifier.weight(1f),
                             )
                             if (deadline.overdue) {
                                 StatusPill(
                                     text = stringResource(R.string.beranda_overdue),
-                                    tone = StatusTone.ERROR,
+                                    tone = StatusTone.NEUTRAL,
                                 )
                             }
                         }
                         Text(
                             text = deadline.dueLabel,
                             style = design.type.subhead,
-                            color = if (deadline.overdue) colors.errorInk else colors.muted,
+                            color = deadlineMuted,
                             modifier = Modifier.padding(top = design.spacing.micro),
                         )
                         Spacer(Modifier.height(design.spacing.row))

@@ -66,28 +66,82 @@
     return error;
   }
 
-  async function loadCourses() {
-    var doc = document;
-    if (location.pathname !== '/my/courses.php') {
-      var response = await fetch('/my/courses.php', { credentials: 'include', redirect: 'follow' });
-      if (!response.ok) throw new Error('HTTP ' + response.status);
-      var html = await response.text();
-      doc = parseDocument(html);
-      if (isLoginDocument(doc, response.url || '/my/courses.php')) throw authError();
-    } else if (isLoginDocument(document, location.href)) {
-      throw authError();
-    }
+  function coursesFromDocument(doc) {
     var byId = new Map();
+    if (!doc || !doc.querySelectorAll) return [];
     doc.querySelectorAll('a[href*="/course/view.php?id="]').forEach(function (link) {
       var href = link.getAttribute('href') || '';
       var match = href.match(/[?&]id=(\d+)/);
       if (!match) return;
       var id = Number(match[1]);
-      var title = (link.textContent || '').trim();
-      if (!id || !title) return;
-      if (!byId.has(id)) byId.set(id, { id: id, title: title });
+      var title = (link.textContent || '').toLowerCase().trim();
+      if (!id || !title || title === 'course' || title === 'detail') return;
+      var original = (link.getAttribute('data-course-name') || link.textContent || '').trim();
+      if (!byId.has(id)) byId.set(id, { id: id, title: original });
     });
     return Array.from(byId.values());
+  }
+
+  function sleep(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+  }
+
+  async function waitForRenderedCourses(timeoutMs) {
+    var deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      var courses = coursesFromDocument(document);
+      if (courses.length) return courses;
+      if (isLoginDocument(document, location.href)) throw authError();
+      await sleep(250);
+    }
+    return [];
+  }
+
+  async function loadCoursesFromAjax() {
+    var sesskey = window.M && window.M.cfg && window.M.cfg.sesskey;
+    if (!sesskey) return [];
+    var response = await fetch('/lib/ajax/service.php?sesskey=' + encodeURIComponent(sesskey) +
+      '&info=core_course_get_enrolled_courses_by_timeline_classification', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify([{
+        index: 0,
+        methodname: 'core_course_get_enrolled_courses_by_timeline_classification',
+        args: { classification: 'all', limit: 0, offset: 0, sort: 'fullname' },
+      }]),
+    });
+    if (!response.ok) return [];
+    var payload = await response.json();
+    if (!Array.isArray(payload) || !payload.length) return [];
+    var data = payload[0] && payload[0].data;
+    var courses = (data && data.courses) ||
+      (payload[0] && payload[0].courses) || [];
+    if (!Array.isArray(courses)) return [];
+    return courses.map(function (course) {
+      return {
+        id: Number(course.id),
+        title: String(course.fullname || course.shortname || course.displayname || course.name || '').trim(),
+      };
+    }).filter(function (course) { return course.id && course.title; });
+  }
+
+  async function loadCourses() {
+    var onCoursesPage = location.pathname === '/my/courses.php';
+    if (!onCoursesPage) {
+      var response = await fetch('/my/courses.php', { credentials: 'include', redirect: 'follow' });
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      var html = await response.text();
+      var fetchedDoc = parseDocument(html);
+      if (isLoginDocument(fetchedDoc, response.url || '/my/courses.php')) throw authError();
+      var fetched = coursesFromDocument(fetchedDoc);
+      if (fetched.length) return fetched;
+    } else {
+      if (isLoginDocument(document, location.href)) throw authError();
+      var rendered = await waitForRenderedCourses(10000);
+      if (rendered.length) return rendered;
+    }
+    return await loadCoursesFromAjax();
   }
 
   function monthStarts() {

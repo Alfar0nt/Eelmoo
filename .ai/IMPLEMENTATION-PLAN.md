@@ -1437,3 +1437,30 @@ Worker 1 and Worker 2 reviewed the draft; no code was changed. Apply these decis
 - Merge both branches, resolve conflicts, run `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug`; `node --check` portal JS; full grep gate `EelmooType\.|EelmooSpacing\.|EelmooRadius\.` outside compatibility files/tests.
 - Device `TOGQ9PRWPVGMDIL7`: onboarding once/skipped persists; profile repeated-sync no popup; Portal compact selector + dark selected readability; Neo light time/portal/button readability; schedule 5-day selector + Figma cards + unscheduled reachable; nav bar/content animation sync; 4 style×mode default screens; crash buffer clean; restore display/theme/data.
 - Update README, design spec, STATUS, checkboxes; remove worktrees/branches. **Do not push.**
+
+---
+
+## Phase 7 — Manual Review Bugfixes and About/Onboarding Polish
+
+**Decision record (2026-12-31):** Keep welcome wording **“Mahasigma”**; replace em dash with plain punctuation; creator line `Dhiar Harianto · SIFO 25`; Instagram `https://instagram.com/dhiarharianto`; GitHub `https://github.com/Alfar0nt/Eelmoo`; Saweria placeholder link; About screen at bottom of Settings with MIT license (`LICENSE`); support copy “Aplikasi ini hanya dibuat oleh 1 orang, jadi support dari kalian akan sangat membantu.”; highlight only the currently ongoing class; optionally emphasis the next nearest class with a distinct secondary highlight. Prioritize bugfixes.
+
+**Merge order:** create `worker/7-core` (Worker 1) and `worker/7-ui` (Worker 2) from `main`; Worker 1 owns portal assets/screens/tests; Worker 2 owns theme/onboarding/settings/home/schedule/app/nav/strings/LICENSE; Planner reviews, runs integrated tests/lint/device smoke, merges, updates docs, cleans worktrees. No push.
+
+### Task 33 — Portal/Ilmu2 bugfixes (Worker 1)
+
+**Files (exclusive):** `app/src/main/java/id/eelmoo/app/ui/portal/*`, `app/src/main/assets/portal/*`, portal tests, `app/src/test/.../portal/*`, new `res/values/strings_portal.xml` only.
+- **#5/#10 Ilmu2 extraction:** Moodle `/my/courses.php` loads courses asynchronously; extractor sees empty placeholder and emits `ILMU2_EMPTY` even when authenticated. Poll/wait for rendered course links (up to ~10s) and/or use Moodle AJAX `core_course_get_enrolled_courses_by_timeline_classification` with `sesskey` fallback; emit `ILMU2_EMPTY` only after authenticated page and exhausted wait. Sync button must set visible `isSyncing` state and show success/error feedback; no blink-only no-op.
+- **#5 empty dialog:** dismissible close button; hides card until next sync; no persistence.
+- **#7 Ilmu2 white box:** WebView background follows active theme `background`; CSS html/body/overscroll background; update on style/mode change; no white flash.
+- **#6/#11:** remove “WebView aman…” notice and `STRICT ORIGIN GUARD` eyebrow.
+- **#8 Portal selected tab:** selected text uses `if (design.isNeo) colors.onAccent else colors.ink` so Apple light selected tab is readable; audit all four combos.
+- Verify: `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug`, `node --check` portal JS, device smoke with authenticated Ilmu2/SIAMIK if available. Report in pane; no commit/push.
+
+### Task 34 — Theme, onboarding, About, Settings, Schedule/Home polish (Worker 2)
+
+**Files (exclusive):** `ui/theme/*`, `ui/onboarding/*`, `ui/settings/*`, `ui/home/*`, `ui/schedule/*`, `ui/app/*`, `res/values/strings.xml`, new About screen/route, `LICENSE`, theme/onboarding/settings/schedule/home tests. Do not edit portal files or `strings_portal.xml`.
+- **#1/#2 onboarding copy:** exact “Selamat datang di Eelmoo: Aplikasi Penunjang Akademik Mahasigma UPNVJT yang seharusnya disediakan oleh kampus.”; guide copy without em dash: “Eelmoo menyatukan Ilmu2 dan SIAMIK dalam satu aplikasi. Layanan kampus lain belum tersedia, tapi akan terus dikembangkan. Stay tuned.”
+- **#3/#6 support/About:** creator `Dhiar Harianto · SIFO 25`; footer support text “Aplikasi ini hanya dibuat oleh 1 orang, jadi support dari kalian akan sangat membantu.”; Saweria placeholder link; GitHub/Instagram icon links; About/Tentang Eelmoo entry at bottom of Settings with background story, creator, links, MIT license; add root `LICENSE`.
+- **#4 Settings order:** “Aktifkan notifikasi” before “Pengingat kelas”; when notifications off, class-reminder slider is muted/disabled and non-interactive.
+- **#8/#9 theme & Figma parity:** selected Schedule day and Apple light segments use readable ink; Neo dark shadow `#0A0B0D`, light shadow `#0D0D0D`, dark onAccent `#12140A`; Beranda deadline card uses orange error fill (`#FF5A1F` light / `#D97757` dark) with readable ink; ongoing schedule card uses accent highlight; next nearest class gets distinct secondary highlight; audit owned normal screens for Neo light/dark color/layout parity with Figma.
+- Verify: test/build/lint; report in pane; no commit/push; no device collision (Worker 1 owns device).

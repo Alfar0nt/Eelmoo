@@ -61,6 +61,7 @@ fun SettingsRoute(
     container: AppContainer,
     onBack: () -> Unit,
     onOpenDebugLog: () -> Unit = {},
+    onOpenAbout: () -> Unit = {},
     viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.factory(container)),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -70,6 +71,7 @@ fun SettingsRoute(
         onStyleChange = viewModel::setVisualStyle,
         onDeveloperModeChange = viewModel::setDeveloperMode,
         onOpenDebugLog = onOpenDebugLog,
+        onOpenAbout = onOpenAbout,
         onClearDebugLog = viewModel::clearDebugLog,
         onThemeChange = viewModel::setThemeMode,
         onDynamicColorChange = viewModel::setDynamicColor,
@@ -88,6 +90,7 @@ fun SettingsScreen(
     onStyleChange: (VisualStyle) -> Unit,
     onDeveloperModeChange: (Boolean) -> Unit,
     onOpenDebugLog: () -> Unit,
+    onOpenAbout: () -> Unit = {},
     onClearDebugLog: () -> Unit,
     onThemeChange: (ThemeMode) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
@@ -132,6 +135,7 @@ fun SettingsScreen(
         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
         PackageManager.PERMISSION_GRANTED
     val hasNotificationPermission = !permissionRequired
+    val notificationsOn = state.notificationsEnabled && hasNotificationPermission
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -277,48 +281,10 @@ fun SettingsScreen(
             Column(verticalArrangement = Arrangement.spacedBy(design.spacing.tight)) {
                 SectionHeader(title = stringResource(R.string.settings_section_reminders))
                 EelmooCard {
-                    Text(
-                        text = stringResource(R.string.settings_class_reminder),
-                        style = design.type.bodyMedium,
-                        color = colors.ink,
-                    )
-                    Text(
-                        text = stringResource(
-                            R.string.settings_class_reminder_value,
-                            state.reminderOffsetDraft,
-                        ),
-                        style = design.type.subhead,
-                        color = colors.muted,
-                    )
-                    Slider(
-                        value = state.reminderOffsetDraft.toFloat(),
-                        onValueChange = { onOffsetDraftChange(it.roundToInt()) },
-                        valueRange = 5f..60f,
-                        steps = 10,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .semantics {
-                                contentDescription = offsetDescription
-                            },
-                        colors = SliderDefaults.colors(
-                            thumbColor = colors.accentFill,
-                            activeTrackColor = colors.accentFill,
-                            inactiveTrackColor = colors.toggleOff,
-                            activeTickColor = colors.onAccent,
-                            inactiveTickColor = colors.muted,
-                        ),
-                    )
-                    EelmooPrimaryButton(
-                        text = stringResource(R.string.common_save),
-                        onClick = onSaveOffset,
-                        enabled = state.reminderOffsetDraft != state.classReminderOffset,
-                    )
-                }
-                EelmooCard {
                     EelmooSwitchRow(
                         title = stringResource(R.string.settings_notifications),
                         hint = stringResource(R.string.settings_notifications_hint),
-                        checked = state.notificationsEnabled && hasNotificationPermission,
+                        checked = notificationsOn,
                         onCheckedChange = { enabled ->
                             if (enabled && permissionRequired) {
                                 permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -359,6 +325,50 @@ fun SettingsScreen(
                         }
                     }
                 }
+                EelmooCard {
+                    Text(
+                        text = stringResource(R.string.settings_class_reminder),
+                        style = design.type.bodyMedium,
+                        color = if (notificationsOn) colors.ink else colors.muted,
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.settings_class_reminder_value,
+                            state.reminderOffsetDraft,
+                        ),
+                        style = design.type.subhead,
+                        color = if (notificationsOn) colors.muted else colors.muted.copy(alpha = 0.65f),
+                    )
+                    Slider(
+                        value = state.reminderOffsetDraft.toFloat(),
+                        onValueChange = { onOffsetDraftChange(it.roundToInt()) },
+                        valueRange = 5f..60f,
+                        steps = 10,
+                        enabled = notificationsOn,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics {
+                                contentDescription = offsetDescription
+                            },
+                        colors = SliderDefaults.colors(
+                            thumbColor = colors.accentFill,
+                            activeTrackColor = colors.accentFill,
+                            inactiveTrackColor = colors.toggleOff,
+                            activeTickColor = colors.onAccent,
+                            inactiveTickColor = colors.muted,
+                            disabledThumbColor = colors.muted.copy(alpha = 0.5f),
+                            disabledActiveTrackColor = colors.toggleOff,
+                            disabledInactiveTrackColor = colors.toggleOff,
+                            disabledActiveTickColor = colors.muted.copy(alpha = 0.5f),
+                            disabledInactiveTickColor = colors.muted.copy(alpha = 0.5f),
+                        ),
+                    )
+                    EelmooPrimaryButton(
+                        text = stringResource(R.string.common_save),
+                        onClick = onSaveOffset,
+                        enabled = notificationsOn && state.reminderOffsetDraft != state.classReminderOffset,
+                    )
+                }
             }
         }
 
@@ -395,6 +405,25 @@ fun SettingsScreen(
                         text = stringResource(R.string.settings_siamik_pull_hint),
                         style = design.type.subhead,
                         color = colors.muted,
+                    )
+                }
+            }
+        }
+
+        item(key = "about", contentType = "section") {
+            Column(verticalArrangement = Arrangement.spacedBy(design.spacing.tight)) {
+                SectionHeader(title = stringResource(R.string.settings_section_about))
+                EelmooCard {
+                    Text(
+                        text = stringResource(R.string.settings_about_hint),
+                        style = design.type.callout,
+                        color = colors.muted,
+                    )
+                    Spacer(Modifier.height(design.spacing.tight))
+                    EelmooSecondaryButton(
+                        text = stringResource(R.string.settings_about_button),
+                        onClick = onOpenAbout,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }

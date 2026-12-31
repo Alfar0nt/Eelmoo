@@ -181,7 +181,6 @@ fun PortalScreen(
         ) {
             EelmooLargeTitle(
                 title = stringResource(R.string.portal_title),
-                eyebrow = "STRICT ORIGIN GUARD",
                 modifier = Modifier.weight(1f),
                 trailing = {
                     EelmooIconButton(
@@ -249,8 +248,11 @@ fun PortalScreen(
             PortalTabs(selected = state.tab, onSelect = onSelectTab)
             if (state.tab == PortalTab.ILMU2) {
                 EelmooPrimaryButton(
-                    text = stringResource(R.string.portal_sync_ilmu2),
+                    text = stringResource(
+                        if (state.isSyncing) R.string.portal_syncing_ilmu2 else R.string.portal_sync_ilmu2,
+                    ),
                     onClick = onSyncIlmu2,
+                    enabled = !state.isSyncing,
                     modifier = Modifier.fillMaxWidth(),
                 )
             } else {
@@ -307,13 +309,30 @@ fun PortalScreen(
                     }
                 }
             }
-            if (state.tab == PortalTab.ILMU2 && state.ilmu2State == Ilmu2SyncState.EMPTY) {
+            if (state.tab == PortalTab.ILMU2 &&
+                state.ilmu2State == Ilmu2SyncState.EMPTY &&
+                !state.ilmu2EmptyDismissed
+            ) {
                 EelmooCard {
-                    Text(
-                        text = stringResource(R.string.portal_ilmu2_empty),
-                        style = design.type.calloutMedium,
-                        color = colors.ink,
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(design.spacing.tight),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.portal_ilmu2_empty),
+                            style = design.type.calloutMedium,
+                            color = colors.ink,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = onDismissHint, shape = MaterialTheme.shapes.small) {
+                            Text(
+                                text = stringResource(R.string.common_close),
+                                style = design.type.subheadMedium,
+                                color = colors.muted,
+                            )
+                        }
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.End,
@@ -338,20 +357,6 @@ fun PortalScreen(
             state.lastSyncLabel?.let { label ->
                 Text(text = label, style = design.type.subhead, color = colors.muted)
             }
-        }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = design.spacing.screen, vertical = design.spacing.micro)
-                .background(colors.segmentBg, MaterialTheme.shapes.small)
-                .padding(horizontal = design.spacing.tight, vertical = design.spacing.micro),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.portal_webview_safe),
-                style = design.type.micro,
-                color = colors.muted,
-            )
         }
         Spacer(Modifier.height(design.spacing.tight))
         PortalWebView(
@@ -425,7 +430,11 @@ private fun PortalTabs(
                         stringResource(R.string.portal_tab_siamik)
                     },
                     style = design.type.micro,
-                    color = if (active) colors.onAccent else colors.muted,
+                    color = if (active) {
+                        if (design.isNeo) colors.onAccent else colors.ink
+                    } else {
+                        colors.muted
+                    },
                 )
             }
         }

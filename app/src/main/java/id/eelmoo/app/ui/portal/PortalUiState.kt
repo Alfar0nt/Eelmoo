@@ -38,6 +38,7 @@ data class PortalUiState(
     val lastSyncLabel: String? = null,
     val zeroIlmu2Hint: Boolean = false,
     val ilmu2State: Ilmu2SyncState = Ilmu2SyncState.IDLE,
+    val ilmu2EmptyDismissed: Boolean = false,
     val isSyncing: Boolean = false,
     val syncResult: SiamikSyncResultUi? = null,
     val error: String? = null,

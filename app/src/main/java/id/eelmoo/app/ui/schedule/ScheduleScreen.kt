@@ -104,6 +104,14 @@ fun ScheduleScreen(
     val selectedDay = state.days.firstOrNull { it.dayOfWeek == state.selectedDayOfWeek }
     val selectedLabel = selectedDay?.label ?: weekdayNames[state.selectedDayOfWeek] ?: "Senin"
     val selectedSks = selectedDay?.entries?.sumOf { it.sks ?: 0 } ?: 0
+    val nextSlotId = if (selectedDay?.isToday == true) {
+        selectedDay.entries
+            .filter { it.startMinutes > nowMinutes }
+            .minByOrNull { it.startMinutes }
+            ?.slotId
+    } else {
+        null
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -211,7 +219,11 @@ fun ScheduleScreen(
                         Text(
                             text = label,
                             style = design.type.micro,
-                            color = if (active) colors.onAccent else colors.ink,
+                            color = if (active) {
+                                if (design.isNeo) colors.onAccent else colors.ink
+                            } else {
+                                colors.ink
+                            },
                         )
                     }
                 }
@@ -255,7 +267,12 @@ fun ScheduleScreen(
                     nowMinutes >= entry.startMinutes &&
                     nowMinutes < entry.endMinutes
                 val highlighted = isNow && design.isNeo
-                val cardBg = if (highlighted) colors.segmentActive else colors.surface
+                val isNext = !isNow && design.isNeo && entry.slotId == nextSlotId
+                val cardBg = when {
+                    highlighted -> colors.segmentActive
+                    isNext -> colors.segmentBg
+                    else -> colors.surface
+                }
                 val cardInk = if (highlighted) colors.onAccent else colors.ink
                 val cardMuted = if (highlighted) colors.onAccent else colors.muted
                 Column(
@@ -265,6 +282,7 @@ fun ScheduleScreen(
                             design = design,
                             background = cardBg,
                             shape = RoundedCornerShape(design.radius.card),
+                            border = if (isNext) design.border.copy(color = colors.accent) else design.border,
                         )
                         .padding(design.spacing.cardPadding),
                     verticalArrangement = Arrangement.spacedBy(design.spacing.tight),
@@ -292,6 +310,7 @@ fun ScheduleScreen(
                         }
                         val status = when {
                             isNow -> "BERLANGSUNG"
+                            isNext -> "BERIKUTNYA"
                             entry.startMinutes < 12 * 60 -> "SESI PAGI"
                             else -> "SESI SIANG"
                         }

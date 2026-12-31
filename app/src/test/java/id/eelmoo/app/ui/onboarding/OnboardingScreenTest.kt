@@ -61,7 +61,7 @@ class OnboardingScreenTest {
         composeRule.onNodeWithText("Semua kuliah dalam satu tempat").assertIsDisplayed()
 
         composeRule.onNodeWithText("Lanjut").performClick()
-        composeRule.onNodeWithText("Dibuat oleh Dhiar Harianto").assertIsDisplayed()
+        composeRule.onNodeWithText("Dibuat oleh Dhiar Harianto · SIFO 25").assertIsDisplayed()
         composeRule.onNodeWithText("Buka repositori GitHub").performClick()
         assertEquals(EELMOO_REPO_URL, openedUrl)
 

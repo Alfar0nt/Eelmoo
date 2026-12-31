@@ -33,6 +33,8 @@ import id.eelmoo.app.ui.components.EelmooTextButton
 import id.eelmoo.app.ui.theme.LocalEelmooDesign
 
 const val EELMOO_REPO_URL = "https://github.com/Alfar0nt/Eelmoo"
+const val EELMOO_INSTAGRAM_URL = "https://instagram.com/dhiarharianto"
+const val EELMOO_SAWERIA_URL = "https://saweria.co/"
 const val ONBOARDING_PAGE_COUNT = 4
 
 /**
@@ -47,7 +49,9 @@ fun OnboardingScreen(
     val design = LocalEelmooDesign.current
     val colors = design.colors
     val uriHandler = LocalUriHandler.current
-    val openRepo = onOpenRepo ?: { url -> uriHandler.openUri(url) }
+    val openUrl = { url: String ->
+        if (onOpenRepo != null) onOpenRepo(url) else uriHandler.openUri(url)
+    }
     var page by rememberSaveable { mutableIntStateOf(0) }
     val repoDescription = stringResource(R.string.onboarding_repo_desc)
 
@@ -114,13 +118,45 @@ fun OnboardingScreen(
                 )
                 if (page == 2) {
                     Spacer(Modifier.height(design.spacing.contentGap))
-                    EelmooSecondaryButton(
-                        text = stringResource(R.string.onboarding_repo),
-                        onClick = { openRepo(EELMOO_REPO_URL) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .semantics { contentDescription = repoDescription },
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(design.spacing.tight)) {
+                        EelmooSecondaryButton(
+                            text = stringResource(R.string.onboarding_repo),
+                            onClick = { openUrl(EELMOO_REPO_URL) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics { contentDescription = repoDescription },
+                        )
+                        EelmooSecondaryButton(
+                            text = stringResource(R.string.onboarding_instagram),
+                            onClick = { openUrl(EELMOO_INSTAGRAM_URL) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        EelmooSecondaryButton(
+                            text = stringResource(R.string.onboarding_saweria),
+                            onClick = { openUrl(EELMOO_SAWERIA_URL) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+                if (page == 3) {
+                    Spacer(Modifier.height(design.spacing.contentGap))
+                    Column(verticalArrangement = Arrangement.spacedBy(design.spacing.tight)) {
+                        EelmooSecondaryButton(
+                            text = stringResource(R.string.onboarding_repo),
+                            onClick = { openUrl(EELMOO_REPO_URL) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        EelmooSecondaryButton(
+                            text = stringResource(R.string.onboarding_instagram),
+                            onClick = { openUrl(EELMOO_INSTAGRAM_URL) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        EelmooSecondaryButton(
+                            text = stringResource(R.string.onboarding_saweria),
+                            onClick = { openUrl(EELMOO_SAWERIA_URL) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
             }
         }

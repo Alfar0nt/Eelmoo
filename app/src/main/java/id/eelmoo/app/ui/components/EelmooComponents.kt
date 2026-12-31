@@ -41,6 +41,7 @@ import id.eelmoo.app.ui.theme.eelmooSurface
 fun EelmooCard(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues? = null,
+    background: Color? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val design = LocalEelmooDesign.current
@@ -48,7 +49,7 @@ fun EelmooCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .eelmooSurface(design, design.colors.surface, shape)
+            .eelmooSurface(design, background ?: design.colors.surface, shape)
             .padding(contentPadding ?: PaddingValues(design.spacing.cardPadding)),
         content = content,
     )

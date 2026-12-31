@@ -43,7 +43,7 @@ val NeoDarkEelmooColors = EelmooColors(
     accent = Color(0xFFB8CC52),
     accentText = Color(0xFFD9E88A),
     accentFill = Color(0xFFB8CC52),
-    onAccent = Color(0xFF16171A),
+    onAccent = Color(0xFF12140A),
     accentSurface = Color(0xFF2F3418),
     accentInk = Color(0xFFD9E88A),
     success = Color(0xFF4EAD7B),
@@ -156,7 +156,7 @@ val NeoRadiusTokens = EelmooRadiusTokens(
 )
 
 val NeoBorder = EelmooBorder(2.dp, NeoLightEelmooColors.separator)
-val NeoShadow = EelmooShadow(4.dp, 4.dp, NeoLightEelmooColors.separator)
+val NeoShadow = EelmooShadow(4.dp, 4.dp, Color(0xFF0D0D0D))
 
 val AppleDarkDesign = EelmooDesignTokens(
     style = VisualStyle.APPLE_LIKE,
@@ -195,7 +195,7 @@ val NeoDarkDesign = EelmooDesignTokens(
     spacing = NeoSpacingTokens,
     radius = NeoRadiusTokens,
     border = EelmooBorder(2.dp, NeoDarkEelmooColors.separator),
-    shadow = EelmooShadow(4.dp, 4.dp, NeoDarkEelmooColors.separator),
+    shadow = EelmooShadow(4.dp, 4.dp, Color(0xFF0A0B0D)),
 )
 
 object EelmooDesigns {
