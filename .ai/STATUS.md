@@ -259,3 +259,11 @@ No page-error/HTTP-error events occurred during login; no credentials or cookies
 - Task 20: Ilmu2 distinguishes `AUTH_REQUIRED`, `EMPTY`, `SYNCED`; Portal no longer offers `Mulai semester baru` on empty courses; login/reload actions shown.
 - Task 21: `Riwayat Akademik` read-only screen (KHS/Transkrip/Presensi) + Akademik summary cards (IPK, total SKS, average attendance).
 - Verification: `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug` → `BUILD SUCCESSFUL`; 141 unit tests, 0 failures/errors; lint 0 errors. Device `TOGQ9PRWPVGMDIL7`: Ilmu2 empty state without rollover CTA; SIAMIK auth-required path; seeded Room history showed IPK 3,59 / 8 SKS / 96,2% and KHS/Transkrip/Presensi; seeded rows removed after smoke; crash buffer 0 `id.eelmoo` entries. Live authenticated SIAMIK extraction was not re-run after WebView cookies were cleared; parser/page shapes verified via Playwright and unit fixtures. No push.
+
+**Phase 5 implementation complete (2026-12-31, local only, no push):**
+- Task 23A/23B: dual-style design system and all screens migrated; 4 style×mode combinations; fonts bundled.
+- Task 24: SIAMIK/Ilmu2 Neo-Brutalism CSS assets driven by `PortalThemeTokens`, root style/mode/login classes, live re-injection on theme change without reload/logout; safe-origin notice above WebView; origin guard/autofill/CAPTCHA/multi-tab guard preserved.
+- Task 25: skeleton foundation + Beranda/Settings/KRS loading + Portal WebView loading overlay; skeleton hidden on cached/offline content where applicable.
+- Task 26: developer mode + in-app DebugLog; instrumentation for portal page/injection/autofill/sync/Ilmu2/remote fetch/settings changes; secret redaction in place.
+- Verification: `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug` → `BUILD SUCCESSFUL`; **165 tests, 0 failures/errors**; lint 0 errors; `node --check` both portal extract JS assets OK; APK installed and launched on `TOGQ9PRWPVGMDIL7` (MainActivity resumed, no fatal crash). Live authenticated WebView styling after cookie clear was not re-smoked; requires manual login.
+- Commit: `76f2dd6` (portal/theme/skeleton/debug integration). No push.

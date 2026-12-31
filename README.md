@@ -65,3 +65,5 @@ CAPTCHA automation remains intentionally **not implemented** (NPM/password autof
 ## Design reference
 
 Visual references live in `design/eelmoo-ui-b/` (dark default + Terang). They are design-only; app code is Jetpack Compose/Material 3.
+
+**Phase 5 additions (2026-12-31):** dual visual style (Neo-Brutalism default + Apple-like) × dark/light, bundled Space Grotesk/Space Mono fonts; Neo-Brutalism WebView skins for SIAMIK and Ilmu2 with variable-driven theme switching and native safe-origin notice; WebView loading skeleton overlay; global feedback already in place; developer mode with in-app debug log instrumentation for portal, SIAMIK sync, Ilmu2 sync, remote refresh, and settings changes.
