@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -104,32 +106,44 @@ fun ProfileScreen(
                 value = state.nama,
                 onValueChange = onNamaChange,
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.profile_nama)) },
+                label = { Text(stringResource(R.string.profile_nama), style = EelmooType.subhead, color = colors.muted) },
                 singleLine = true,
+                textStyle = EelmooType.body,
+                shape = MaterialTheme.shapes.small,
+                colors = profileFieldColors(colors),
             )
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(
                 value = state.npm,
                 onValueChange = onNpmChange,
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.profile_npm)) },
+                label = { Text(stringResource(R.string.profile_npm), style = EelmooType.subhead, color = colors.muted) },
                 singleLine = true,
+                textStyle = EelmooType.body,
+                shape = MaterialTheme.shapes.small,
+                colors = profileFieldColors(colors),
             )
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(
                 value = state.prodi,
                 onValueChange = onProdiChange,
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.profile_prodi)) },
+                label = { Text(stringResource(R.string.profile_prodi), style = EelmooType.subhead, color = colors.muted) },
                 singleLine = true,
+                textStyle = EelmooType.body,
+                shape = MaterialTheme.shapes.small,
+                colors = profileFieldColors(colors),
             )
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(
                 value = state.semesterInput,
                 onValueChange = onSemesterChange,
                 modifier = Modifier.fillMaxWidth(),
-                label = { Text(stringResource(R.string.profile_semester)) },
+                label = { Text(stringResource(R.string.profile_semester), style = EelmooType.subhead, color = colors.muted) },
                 singleLine = true,
+                textStyle = EelmooType.body,
+                shape = MaterialTheme.shapes.small,
+                colors = profileFieldColors(colors),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             )
             if (!state.hasActiveSemester) {
@@ -177,6 +191,7 @@ fun ProfileScreen(
         val draft = state.draftPreview
         AlertDialog(
             onDismissRequest = onDismissDraft,
+            shape = MaterialTheme.shapes.extraLarge,
             containerColor = colors.surface,
             titleContentColor = colors.ink,
             textContentColor = colors.muted,
@@ -190,15 +205,35 @@ fun ProfileScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = onAcceptDraft) {
-                    Text(stringResource(R.string.profile_draft_apply), color = colors.accent)
+                TextButton(onClick = onAcceptDraft, shape = MaterialTheme.shapes.small) {
+                    Text(
+                        text = stringResource(R.string.profile_draft_apply),
+                        style = EelmooType.calloutMedium,
+                        color = colors.accent,
+                    )
                 }
             },
             dismissButton = {
-                TextButton(onClick = onDismissDraft) {
-                    Text(stringResource(R.string.profile_draft_dismiss), color = colors.muted)
+                TextButton(onClick = onDismissDraft, shape = MaterialTheme.shapes.small) {
+                    Text(
+                        text = stringResource(R.string.profile_draft_dismiss),
+                        style = EelmooType.calloutMedium,
+                        color = colors.muted,
+                    )
                 }
             },
         )
     }
 }
+
+@Composable
+private fun profileFieldColors(colors: id.eelmoo.app.ui.theme.EelmooColors) =
+    OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = colors.accent,
+        unfocusedBorderColor = colors.separator,
+        focusedLabelColor = colors.accent,
+        unfocusedLabelColor = colors.muted,
+        cursorColor = colors.accent,
+        focusedTextColor = colors.ink,
+        unfocusedTextColor = colors.ink,
+    )

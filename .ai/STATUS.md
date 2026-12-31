@@ -68,6 +68,38 @@ Planner writes task ordering and integration notes. Workers edit only their own 
 - Device `TOGQ9PRWPVGMDIL7`: APK installed and launched without crash; WorkManager SystemJobService jobs present in `dumpsys jobscheduler`. Phone has no active network (`Wifi is not connected`), so live remote fetch remains unverified; parser/client rejection tests pass offline.
 - Risk: `RemoteDataClient.remoteFetch` is tested for rejecting HTTP; HTTPS success path not tested against a real/TLS MockWebServer. `roadmapCount` counts prodi entries.
 
+**Task 12 design-token audit (read-only; no product edits).** Base: `main` merged at `4086eb1`.
+
+**Inventory / findings**
+- **P1 — no spacing/radius token source.** All screens hard-code `20dp` edge, `8/28dp` vertical content padding, `14dp` card gap, `18–20dp` card padding, `20dp` card radius, `14dp` button radius, `28dp` modal radius. Files: `ui/home/BerandaScreen.kt`, `ui/academic/AcademicScreen.kt`, `ui/krs/KrsImportScreen.kt`, `ui/schedule/ScheduleScreen.kt`, `ui/schedule/ScheduleEditorScreen.kt`, `ui/settings/SettingsScreen.kt`, `ui/semester/ArchiveScreen.kt`, `ui/semester/SemesterWizardScreen.kt`, `ui/roadmap/RoadmapScreen.kt`, `ui/portal/PortalScreen.kt`, `ui/profile/ProfileScreen.kt`, `ui/components/EelmooComponents.kt`. Task 12 requires eliminating these where a token exists.
+- **P1 — generic Material surfaces/typography remain.** `AlertDialog` defaults in `AnnouncementDialog.kt`, `KrsPairingDialog.kt`, `ConsentDialog.kt`, `PortalScreen.kt`, `ProfileScreen.kt`, `ScheduleEditorScreen.kt`, `SettingsScreen.kt`, `UpdateDialog.kt`; only Settings consent sets `shape=28dp`. `OutlinedTextField` defaults in `KrsImportScreen.kt`, `PortalScreen.kt`, `ProfileScreen.kt`, `ScheduleEditorScreen.kt`, `SemesterWizardScreen.kt`. `OutlinedButton`/`DropdownMenu` defaults in `ScheduleScreen.kt`, `ScheduleEditorScreen.kt`, `ArchiveScreen.kt`, `PortalScreen.kt`. These bypass B radii, fills, and type scale.
+- **P2 — light-theme foreground mismatch.** `Theme.kt` maps `onPrimary/onSecondary/onTertiary = Color.White`, while `tokens.md` requires `onAccent #1C1C1E`. Any Material component using `primary` instead of `LocalEelmooColors` gets the wrong contrast. `errorContainer`, `inverse*`, and `surfaceContainer*` are hard-coded outside the token palette.
+- **P2 — list rhythm uses 14dp, not `sectionGap 24–32`.** Every main `LazyColumn` (`Beranda`, `Academic`, `KRS`, `Schedule`, `ScheduleEditor`, `Settings`, `Archive`, `SemesterWizard`, `Roadmap`) uses `spacedBy(14.dp)`, compressing grouped sections versus the design skeleton.
+- **P3 — inconsistent local variants.** Portal segment radius `9dp` vs `radiusSegment 12dp` (Settings uses 12). Settings notification-denied card uses 12dp radius/12dp padding instead of `radiusCard 20`/`cardPadding 18–20`. `StatusPill` uses `success/error` at 16% alpha; no token exists for those fills (intentional gap to document). `Color.Transparent` occurrences are semantic, not brand colors.
+- **P3 — default typography remnants.** `ArchiveScreen` dropdown items and `ProfileScreen` dialog buttons omit `EelmooType`; `OutlinedTextField` labels in the five files above use Material label typography. No raw `sp`/`fontSize` outside `ui/theme/Type.kt`, and no raw brand colors outside `ui/theme/Color.kt`; those are clean.
+- **Good:** primary/secondary buttons, cards, large titles, bottom nav, switch, status pills, empty state, and offline banner are token-driven; 48dp targets are used for nav/segments/buttons.
+
+**Verification checklist (390dp, dark + Terang)**
+1. `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug` exit 0.
+2. Device `TOGQ9PRWPVGMDIL7`: confirm ~390dp width (`wm size`/`wm density`), screenshot Beranda, Jadwal, Portal, Akademik, Settings in dark and Terang; also KRS, Profile, Wizard, Archive, Roadmap and each dialog.
+3. Check 20dp content edges, 24–32dp section gaps, 20dp card radii, 14dp button radii, 28dp dialogs, no clipped large titles or wrapped tab labels.
+4. Font scale 1.3 and 2.0: no clipping/overlap; dialogs/forms scroll; keyboard does not hide primary actions.
+5. Touch targets ≥48dp; accessibility labels present; status never conveyed by color alone.
+6. Theme switch dark↔Terang updates status/nav bar icons and all surfaces; dynamic-color fallback stays readable.
+7. Record intentional token gaps (success/error pill fills, muted overlay) in Task 12 status.
+
+**Task 12 Worker 1 subset implemented (no commit/push).** Base: `main` merged at `4086eb1`.
+
+- Modified owned screens only: `ui/schedule/{ScheduleScreen,ScheduleEditorScreen}.kt`, `ui/krs/{KrsImportScreen,KrsPairingDialog}.kt`, `ui/portal/{PortalScreen,ConsentDialog}.kt`, `ui/profile/ProfileScreen.kt`, `ui/semester/{ArchiveScreen,SemesterWizardScreen}.kt`, `ui/updates/UpdateDialog.kt`, `ui/announcements/AnnouncementDialog.kt`. `ui/academic/AcademicScreen.kt` and `ui/roadmap/RoadmapScreen.kt` already used B tokens; left unchanged.
+- Dialogs now use `MaterialTheme.shapes.extraLarge` (28), surface/ink/muted colors, and 12dp action shape. Outlined fields use 12dp shape, B colors, `EelmooType.body` values/labels. Outlined buttons and menus use B shapes, separator borders, elevated menu surface. Checkboxes use accentFill/onAccent/check. Portal segment uses 12dp track/thumb radius.
+- Preserved product flows and string resources; no product logic changed. No edits to `ui/theme`, `ui/components`, `ui/app`, `ui/home`, or `ui/settings`.
+- Local checks: `./gradlew :app:compileDebugKotlin` → `BUILD SUCCESSFUL` (log `/tmp/eelmoo-task12-compile2.log`); `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug` → `BUILD SUCCESSFUL`, 105 tests / 0 failures / 0 errors, lint report `app/build/reports/lint-results-debug.html` (log `/tmp/eelmoo-task12-full.log`).
+- Device smoke completed on `TOGQ9PRWPVGMDIL7` at 390dp (`wm size 1025x2216`, density 420) then physical. Captured dark and Terang: Beranda, settings, Jadwal, KRS, Portal, Akademik, Profile, Roadmap, Semester Baru, Arsip, and schedule editor (`/tmp/w1-dark-*.png`, `/tmp/w1-light-*.png`). Dark primary backgrounds `#000000`; light `#F2F2F7`/`#FFFFFF`. Captured dark delete-course confirmation (`/tmp/w1-dark-delete-dialog.png`).
+- Font scale 1.3 (`/tmp/w1-font13-krs.png`) and 2.0 (`/tmp/w1-font20-editor.png`): no text outside screen bounds; at 2.0 the editor scrolls and both `Tambah jadwal` and `Simpan` remain reachable (`/tmp/w1-font20-scroll.xml`).
+- Dialog coverage: delete-course confirmation verified; `AnnouncementDialog`, `UpdateDialog`, `KrsPairingDialog`, and `ConsentDialog` are not reachable without remote/import state and were verified by build/lint plus shared token code only.
+- Device restored: `wm size reset` (1080x2400/420), `font_scale 1.0`, dark theme, no crash-buffer entries. Temporary `ZZUjiToken` course/slot used for dialog smoke was deleted and DB count is 0.
+- Shared gaps for Planner/Worker 2: no spacing token object exists in `ui/theme` (`20/8/28/14/18` remain local literals); repeated OutlinedTextField color setup now duplicated privately in 4 owned files. Shared `EelmooCard`/buttons still hard-code token values and should expose spacing/shape tokens.
+
 ## Worker 2
 
 - [x] Task 0 — FigCraft UI prototype (design gate, no wiring)
