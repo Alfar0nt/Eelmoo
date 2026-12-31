@@ -2,8 +2,6 @@ package id.eelmoo.app.ui.academic
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,9 +22,8 @@ import id.eelmoo.app.ui.components.EelmooCard
 import id.eelmoo.app.ui.components.EelmooLargeTitle
 import id.eelmoo.app.ui.components.EelmooPrimaryButton
 import id.eelmoo.app.ui.components.EelmooSecondaryButton
+import id.eelmoo.app.ui.components.ProfileAvatarButton
 import id.eelmoo.app.ui.components.SectionHeader
-import id.eelmoo.app.ui.components.StatusPill
-import id.eelmoo.app.ui.components.StatusTone
 import id.eelmoo.app.ui.theme.EelmooSpacing
 import id.eelmoo.app.ui.theme.EelmooType
 import id.eelmoo.app.ui.theme.LocalEelmooColors
@@ -72,62 +69,15 @@ fun AcademicScreen(
         verticalArrangement = Arrangement.spacedBy(EelmooSpacing.contentGap),
     ) {
         item(key = "header") {
-            EelmooLargeTitle(title = stringResource(R.string.akademik_title))
-        }
-        item(key = "profile") {
-            EelmooCard {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.akademik_profile_title),
-                            style = EelmooType.micro,
-                            color = colors.muted,
-                        )
-                        if (state.profile != null) {
-                            Text(
-                                text = state.profile.nama,
-                                style = EelmooType.headline,
-                                color = colors.ink,
-                                modifier = Modifier.padding(top = EelmooSpacing.micro),
-                            )
-                            Text(
-                                text = state.profile.npm,
-                                style = EelmooType.subhead,
-                                color = colors.muted,
-                            )
-                            Text(
-                                text = state.profile.prodi,
-                                style = EelmooType.subhead,
-                                color = colors.muted,
-                            )
-                        } else {
-                            Text(
-                                text = stringResource(R.string.akademik_profile_incomplete),
-                                style = EelmooType.headline,
-                                color = colors.ink,
-                                modifier = Modifier.padding(top = EelmooSpacing.micro),
-                            )
-                        }
-                    }
-                    val semesterNumber = state.profileSemesterNumber
-                    if (semesterNumber != null) {
-                        StatusPill(
-                            text = stringResource(R.string.akademik_semester_number, semesterNumber),
-                        )
-                    }
-                }
-                Spacer(Modifier.height(EelmooSpacing.buttonVertical))
-                EelmooSecondaryButton(
-                    text = stringResource(
-                        if (state.profile == null) R.string.akademik_profile_complete else R.string.akademik_profile_edit,
-                    ),
-                    onClick = onOpenProfile,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
+            EelmooLargeTitle(
+                title = stringResource(R.string.akademik_title),
+                trailing = {
+                    ProfileAvatarButton(
+                        name = state.profile?.nama.orEmpty(),
+                        onClick = onOpenProfile,
+                    )
+                },
+            )
         }
         item(key = "roadmap") {
             EelmooCard {

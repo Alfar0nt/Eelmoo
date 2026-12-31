@@ -186,6 +186,7 @@ fun EelmooRoot(
                         onOpenJadwal = { navController.navigateTopLevel(EelmooDestinations.JADWAL) },
                         onOpenAkademik = { navController.navigateTopLevel(EelmooDestinations.AKADEMIK) },
                         onOpenAnnouncement = onOpenAnnouncementDetail,
+                        onOpenProfile = { navController.navigate(EelmooRoutes.PROFILE) },
                     )
                 }
                 composable(EelmooDestinations.JADWAL) {
@@ -197,6 +198,7 @@ fun EelmooRoot(
                         onImportKrs = {
                             navController.navigate(EelmooRoutes.portalRequest(PortalRequest.KRS))
                         },
+                        onOpenProfile = { navController.navigate(EelmooRoutes.PROFILE) },
                     )
                 }
                 composable(EelmooDestinations.PORTAL) {
@@ -205,6 +207,7 @@ fun EelmooRoot(
                         initialRequest = PortalRequest.NONE,
                         onOpenSettings = { navController.navigate(EelmooRoutes.SETTINGS) },
                         onOpenWizard = { navController.navigateTopLevel(EelmooDestinations.AKADEMIK) },
+                        onOpenProfile = { navController.navigate(EelmooRoutes.PROFILE) },
                         onKrsReady = { navController.navigate(EelmooRoutes.KRS_IMPORT) },
                         onProfileReady = {},
                     )
@@ -218,6 +221,7 @@ fun EelmooRoot(
                         initialRequest = request,
                         onOpenSettings = { navController.navigate(EelmooRoutes.SETTINGS) },
                         onOpenWizard = { navController.navigateTopLevel(EelmooDestinations.AKADEMIK) },
+                        onOpenProfile = { navController.navigate(EelmooRoutes.PROFILE) },
                         onKrsReady = { navController.navigate(EelmooRoutes.KRS_IMPORT) },
                         onProfileReady = { navController.popBackStack() },
                     )

@@ -11,6 +11,7 @@ import id.eelmoo.app.data.repository.CourseRepository
 import id.eelmoo.app.data.repository.Ilmu2SyncRepository
 import id.eelmoo.app.data.repository.KrsDraftStore
 import id.eelmoo.app.data.repository.ProfileDraftStore
+import id.eelmoo.app.data.repository.ProfileRepository
 import id.eelmoo.app.data.repository.SemesterRepository
 import id.eelmoo.app.domain.model.Ilmu2CoursePayload
 import id.eelmoo.app.domain.model.Ilmu2DeadlinePayload
@@ -51,6 +52,7 @@ class PortalViewModel(
     private val ilmu2SyncRepository: Ilmu2SyncRepository,
     private val krsDraftStore: KrsDraftStore,
     private val profileDraftStore: ProfileDraftStore,
+    private val profileRepository: ProfileRepository,
     initialRequest: PortalRequest = PortalRequest.NONE,
     private val siamikCookieHeader: () -> String? = { null },
     private val nowProvider: () -> Long = { System.currentTimeMillis() },
@@ -81,6 +83,11 @@ class PortalViewModel(
         viewModelScope.launch {
             credentialStore.hasCredentials.collect { has ->
                 _uiState.update { it.copy(hasCredentials = has) }
+            }
+        }
+        viewModelScope.launch {
+            profileRepository.observeProfile().collect { profile ->
+                _uiState.update { it.copy(profileName = profile?.nama.orEmpty()) }
             }
         }
         if (initialRequest != PortalRequest.NONE) selectRequest(initialRequest)
@@ -373,6 +380,7 @@ class PortalViewModel(
                 ilmu2SyncRepository = container.ilmu2SyncRepository,
                 krsDraftStore = container.krsDraftStore,
                 profileDraftStore = container.profileDraftStore,
+                profileRepository = container.profileRepository,
                 initialRequest = initialRequest,
                 siamikCookieHeader = {
                     runCatching {

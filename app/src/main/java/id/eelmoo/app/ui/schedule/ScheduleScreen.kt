@@ -3,7 +3,6 @@ package id.eelmoo.app.ui.schedule
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,7 +15,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,6 +36,7 @@ import id.eelmoo.app.ui.components.EelmooLargeTitle
 import id.eelmoo.app.ui.components.EelmooPrimaryButton
 import id.eelmoo.app.ui.components.EelmooSecondaryButton
 import id.eelmoo.app.ui.components.EmptyState
+import id.eelmoo.app.ui.components.ProfileAvatarButton
 import id.eelmoo.app.ui.components.SectionHeader
 import id.eelmoo.app.ui.components.StatusPill
 import id.eelmoo.app.ui.components.StatusTone
@@ -53,6 +52,7 @@ fun ScheduleRoute(
     container: AppContainer,
     onOpenEditor: (Long?) -> Unit,
     onImportKrs: () -> Unit,
+    onOpenProfile: () -> Unit = {},
     viewModel: ScheduleViewModel = viewModel(factory = ScheduleViewModel.factory(container)),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -61,6 +61,7 @@ fun ScheduleRoute(
         onSelectSemester = viewModel::selectSemester,
         onOpenEditor = onOpenEditor,
         onImportKrs = onImportKrs,
+        onOpenProfile = onOpenProfile,
     )
 }
 
@@ -70,6 +71,7 @@ fun ScheduleScreen(
     onSelectSemester: (Long) -> Unit,
     onOpenEditor: (Long?) -> Unit,
     onImportKrs: () -> Unit,
+    onOpenProfile: () -> Unit = {},
 ) {
     val colors = LocalEelmooColors.current
     LazyColumn(
@@ -78,7 +80,15 @@ fun ScheduleScreen(
         verticalArrangement = Arrangement.spacedBy(EelmooSpacing.contentGap),
     ) {
         item(key = "header", contentType = "header") {
-            EelmooLargeTitle(title = stringResource(R.string.jadwal_title))
+            EelmooLargeTitle(
+                title = stringResource(R.string.jadwal_title),
+                trailing = {
+                    ProfileAvatarButton(
+                        name = state.profileName,
+                        onClick = onOpenProfile,
+                    )
+                },
+            )
         }
         item(key = "semester", contentType = "semester") {
             SemesterPicker(state = state, onSelectSemester = onSelectSemester)

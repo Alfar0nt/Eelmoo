@@ -30,4 +30,5 @@ data class PortalUiState(
     val error: String? = null,
     val krsReady: Boolean = false,
     val profileReady: Boolean = false,
+    val profileName: String = "",
 )
