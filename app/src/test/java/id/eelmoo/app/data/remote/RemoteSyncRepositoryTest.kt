@@ -58,6 +58,7 @@ class RemoteSyncRepositoryTest {
 
     private class FakeSettings : SettingsRepository {
         val style = MutableStateFlow(VisualStyle.NEO_BRUTALISM)
+        val developer = MutableStateFlow(false)
         val theme = MutableStateFlow(ThemeMode.DARK)
         val dynamic = MutableStateFlow(true)
         val offset = MutableStateFlow(15)
@@ -67,6 +68,7 @@ class RemoteSyncRepositoryTest {
         val lastAnnouncement = MutableStateFlow<Long?>(null)
         val lastUpdate = MutableStateFlow<Long?>(null)
         override val visualStyle: Flow<VisualStyle> = style
+        override val developerMode: Flow<Boolean> = developer
         override val themeMode: Flow<ThemeMode> = theme
         override val dynamicColor: Flow<Boolean> = dynamic
         override val classReminderOffsetMinutes: Flow<Int> = offset
@@ -76,6 +78,7 @@ class RemoteSyncRepositoryTest {
         override val lastAnnouncementCheckAt: Flow<Long?> = lastAnnouncement
         override val lastUpdateCheckAt: Flow<Long?> = lastUpdate
         override suspend fun setVisualStyle(style: VisualStyle) { this.style.value = style }
+        override suspend fun setDeveloperMode(enabled: Boolean) { developer.value = enabled }
         override suspend fun setThemeMode(mode: ThemeMode) { theme.value = mode }
         override suspend fun setDynamicColor(enabled: Boolean) { dynamic.value = enabled }
         override suspend fun setClassReminderOffsetMinutes(minutes: Int) { offset.value = minutes.coerceIn(5, 60) }

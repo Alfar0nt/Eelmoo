@@ -4,22 +4,26 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import id.eelmoo.app.AppContainer
+import id.eelmoo.app.core.debug.DebugLog
 import id.eelmoo.app.core.feedback.Feedback
 import id.eelmoo.app.core.feedback.FeedbackBus
 import id.eelmoo.app.data.prefs.SecureCredentialStore
 import id.eelmoo.app.data.prefs.SettingsRepository
 import id.eelmoo.app.domain.model.ThemeMode
 import id.eelmoo.app.domain.model.VisualStyle
+import id.eelmoo.app.ui.components.LoadingState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 data class SettingsUiState(
     val visualStyle: VisualStyle = VisualStyle.NEO_BRUTALISM,
+    val developerMode: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.DARK,
     val dynamicColor: Boolean = true,
     val notificationsEnabled: Boolean = true,
@@ -28,6 +32,7 @@ data class SettingsUiState(
     val siamikAutofillEnabled: Boolean = false,
     val hasCredentials: Boolean = false,
     val consentNeverShowAgain: Boolean = false,
+    val loading: LoadingState = LoadingState(),
 )
 
 class SettingsViewModel(
@@ -36,6 +41,7 @@ class SettingsViewModel(
     private val feedback: FeedbackBus = Feedback.bus,
 ) : ViewModel() {
     private val draft = MutableStateFlow<Int?>(null)
+    private val loaded = MutableStateFlow(false)
 
     private val settingsState: Flow<BaseSettings> = combine(
         settingsRepository.visualStyle,
@@ -49,19 +55,22 @@ class SettingsViewModel(
 
     private val metaState: Flow<MetaState> = combine(
         settingsRepository.consentNeverShowAgain,
+        settingsRepository.developerMode,
         credentialStore.hasCredentials,
         draft,
-    ) { consent, hasCredentials, draftOffset ->
-        MetaState(consent, hasCredentials, draftOffset)
+    ) { consent, developerMode, hasCredentials, draftOffset ->
+        MetaState(consent, developerMode, hasCredentials, draftOffset)
     }
 
     val uiState: StateFlow<SettingsUiState> = combine(
         settingsState,
         settingsRepository.siamikAutofillEnabled,
         metaState,
-    ) { base, autofill, meta ->
+        loaded,
+    ) { base, autofill, meta, isLoaded ->
         SettingsUiState(
             visualStyle = base.visualStyle,
+            developerMode = meta.developerMode,
             themeMode = base.themeMode,
             dynamicColor = base.dynamicColor,
             notificationsEnabled = base.notificationsEnabled,
@@ -70,15 +79,22 @@ class SettingsViewModel(
             siamikAutofillEnabled = autofill,
             hasCredentials = meta.hasCredentials,
             consentNeverShowAgain = meta.consentNeverShowAgain,
+            loading = LoadingState(isInitialLoading = !isLoaded),
         )
+    }.onEach {
+        loaded.value = true
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
-        initialValue = SettingsUiState(),
+        initialValue = SettingsUiState(loading = LoadingState(isInitialLoading = true)),
     )
 
     fun setVisualStyle(style: VisualStyle) {
         viewModelScope.launch { settingsRepository.setVisualStyle(style) }
+    }
+
+    fun setDeveloperMode(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setDeveloperMode(enabled) }
     }
 
     fun setThemeMode(mode: ThemeMode) {
@@ -126,6 +142,11 @@ class SettingsViewModel(
         viewModelScope.launch { settingsRepository.setConsentNeverShowAgain(never) }
     }
 
+    fun clearDebugLog() {
+        DebugLog.clear()
+        feedback.info("Log debug dibersihkan")
+    }
+
     fun saveCredentials(npm: String, password: String, consentAccepted: Boolean) {
         if (!consentAccepted || npm.isBlank() || password.isBlank()) return
         viewModelScope.launch {
@@ -145,6 +166,7 @@ class SettingsViewModel(
 
     private data class MetaState(
         val consentNeverShowAgain: Boolean,
+        val developerMode: Boolean,
         val hasCredentials: Boolean,
         val draftOffset: Int?,
     )

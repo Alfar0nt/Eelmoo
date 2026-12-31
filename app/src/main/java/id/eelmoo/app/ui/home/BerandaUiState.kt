@@ -1,5 +1,7 @@
 package id.eelmoo.app.ui.home
 
+import id.eelmoo.app.ui.components.LoadingState
+
 data class NextClassUi(
     val courseName: String,
     val timeLabel: String,
@@ -29,6 +31,7 @@ data class BerandaUiState(
     val profileName: String = "",
     val profilePrompt: Boolean = true,
     val isRefreshing: Boolean = false,
+    val loading: LoadingState = LoadingState(),
     val nextClassEmptyMessage: String = "Tidak ada kelas lagi hari ini",
     val deadlineEmptyMessage: String = "Belum ada tenggat",
     val announcementEmptyMessage: String = "Belum ada pengumuman",

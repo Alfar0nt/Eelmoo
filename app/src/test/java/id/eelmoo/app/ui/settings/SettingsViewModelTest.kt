@@ -1,5 +1,6 @@
 package id.eelmoo.app.ui.settings
 
+import id.eelmoo.app.core.debug.DebugLog
 import id.eelmoo.app.data.prefs.SecureCredentialStore
 import id.eelmoo.app.data.prefs.SettingsRepository
 import id.eelmoo.app.domain.model.ThemeMode
@@ -60,6 +61,31 @@ class SettingsViewModelTest {
 
         assertFalse(settings.dynamicColor.value)
         assertFalse(vm.uiState.value.dynamicColor)
+    }
+
+    @Test
+    fun developerModePersistsAndExposesState() = runTest(mainDispatcher.testDispatcher) {
+        val settings = FakeSettingsRepository()
+        val vm = SettingsViewModel(settings, FakeCredentialStore())
+        advanceUntilIdle()
+
+        vm.setDeveloperMode(true)
+        advanceUntilIdle()
+
+        assertTrue(settings.developerMode.value)
+        assertTrue(vm.uiState.value.developerMode)
+    }
+
+    @Test
+    fun clearDebugLogEmptiesDebugRing() = runTest(mainDispatcher.testDispatcher) {
+        DebugLog.clear()
+        DebugLog.record("TEST", "entry")
+        val vm = SettingsViewModel(FakeSettingsRepository(), FakeCredentialStore())
+        advanceUntilIdle()
+
+        vm.clearDebugLog()
+
+        assertTrue(DebugLog.entries.value.isEmpty())
     }
 
     @Test
@@ -138,6 +164,7 @@ class SettingsViewModelTest {
 
 private class FakeSettingsRepository : SettingsRepository {
     override val visualStyle = MutableStateFlow(VisualStyle.NEO_BRUTALISM)
+    override val developerMode = MutableStateFlow(false)
     override val themeMode = MutableStateFlow(ThemeMode.DARK)
     override val dynamicColor = MutableStateFlow(true)
     override val classReminderOffsetMinutes = MutableStateFlow(15)
@@ -150,6 +177,10 @@ private class FakeSettingsRepository : SettingsRepository {
 
     override suspend fun setVisualStyle(style: VisualStyle) {
         visualStyle.value = style
+    }
+
+    override suspend fun setDeveloperMode(enabled: Boolean) {
+        developerMode.value = enabled
     }
 
     override suspend fun setThemeMode(mode: ThemeMode) {

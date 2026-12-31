@@ -17,6 +17,7 @@ import id.eelmoo.app.data.repository.DeadlineRepository
 import id.eelmoo.app.data.repository.ProfileRepository
 import id.eelmoo.app.data.repository.SemesterRepository
 import id.eelmoo.app.domain.model.ScheduleItem
+import id.eelmoo.app.ui.components.LoadingState
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -47,6 +49,7 @@ class BerandaViewModel(
 ) : ViewModel() {
     private val now = nowProvider()
     private val refreshing = MutableStateFlow(false)
+    private val loaded = MutableStateFlow(false)
 
     private val content: Flow<Content> = semesterRepository.observeActive().flatMapLatest { semester ->
         val announcements = announcementRepository.observeVisible(now)
@@ -69,7 +72,12 @@ class BerandaViewModel(
         content,
         connectivityObserver.isOnline,
         refreshing,
-    ) { base, online, refreshingNow ->
+        loaded,
+    ) { base, online, refreshingNow, isLoaded ->
+        val hasContent = base.nextClass != null ||
+            base.deadline != null ||
+            base.announcements.isNotEmpty() ||
+            base.profile != null
         BerandaUiState(
             nextClass = base.nextClass,
             nearestDeadline = base.deadline,
@@ -80,11 +88,18 @@ class BerandaViewModel(
             profileName = base.profile?.nama.orEmpty(),
             profilePrompt = base.profile == null,
             isRefreshing = refreshingNow,
+            loading = LoadingState(
+                isInitialLoading = !isLoaded,
+                isRefreshing = refreshingNow,
+                hasCachedContent = hasContent,
+            ),
         )
+    }.onEach {
+        loaded.value = true
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
-        initialValue = BerandaUiState(),
+        initialValue = BerandaUiState(loading = LoadingState(isInitialLoading = true)),
     )
 
     fun setDeadlineDone(deadlineId: Long, done: Boolean) {

@@ -32,11 +32,14 @@ import id.eelmoo.app.ui.components.EelmooIconButton
 import id.eelmoo.app.ui.components.EelmooLargeTitle
 import id.eelmoo.app.ui.components.EelmooPrimaryButton
 import id.eelmoo.app.ui.components.EelmooSecondaryButton
+import id.eelmoo.app.ui.components.EelmooSkeleton
+import id.eelmoo.app.ui.components.EelmooSkeletonList
 import id.eelmoo.app.ui.components.EmptyState
 import id.eelmoo.app.ui.components.ProfileAvatarButton
 import id.eelmoo.app.ui.components.SectionHeader
 import id.eelmoo.app.ui.components.StatusPill
 import id.eelmoo.app.ui.components.StatusTone
+import id.eelmoo.app.ui.components.rememberSkeletonVisible
 import id.eelmoo.app.ui.theme.LocalEelmooDesign
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -79,6 +82,7 @@ fun BerandaScreen(
 ) {
     val design = LocalEelmooDesign.current
     val colors = design.colors
+    val showSkeleton = rememberSkeletonVisible(state.loading)
     val dateLabel = remember {
         DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.forLanguageTag("id-ID"))
             .format(LocalDate.now())
@@ -88,6 +92,25 @@ fun BerandaScreen(
         onRefresh = onRefresh,
         modifier = Modifier.fillMaxSize(),
     ) {
+        if (showSkeleton) {
+            EelmooSkeletonList(
+                modifier = Modifier.fillMaxSize().padding(design.screenPadding()),
+                label = stringResource(R.string.loading_skeleton),
+                itemCount = 4,
+            ) { index ->
+                EelmooSkeleton(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(
+                            when (index) {
+                                0 -> 56.dp
+                                1 -> 112.dp
+                                else -> 72.dp
+                            },
+                        ),
+                )
+            }
+        } else {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = design.screenPadding(),
@@ -248,6 +271,7 @@ fun BerandaScreen(
                     }
                 }
             }
+        }
         }
     }
 }

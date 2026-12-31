@@ -63,6 +63,7 @@ import id.eelmoo.app.ui.schedule.ScheduleEditorRoute
 import id.eelmoo.app.ui.schedule.ScheduleRoute
 import id.eelmoo.app.ui.semester.ArchiveRoute
 import id.eelmoo.app.ui.semester.SemesterWizardRoute
+import id.eelmoo.app.ui.settings.DeveloperLogScreen
 import id.eelmoo.app.ui.settings.SettingsRoute
 import id.eelmoo.app.ui.theme.EelmooSize
 import id.eelmoo.app.ui.theme.LocalEelmooDesign
@@ -71,6 +72,7 @@ import java.net.URLEncoder
 
 object EelmooRoutes {
     const val SETTINGS = "pengaturan"
+    const val DEVELOPER_LOG = "pengaturan/log-debug"
     const val KRS_IMPORT = "krs-import"
     const val SCHEDULE_EDITOR = "jadwal/edit/{courseId}"
     const val PORTAL_REQUEST = "portal/request/{request}"
@@ -305,7 +307,14 @@ fun EelmooRoot(
                     )
                 }
                 composable(EelmooRoutes.SETTINGS) {
-                    SettingsRoute(container = container, onBack = { navController.popBackStack() })
+                    SettingsRoute(
+                        container = container,
+                        onBack = { navController.popBackStack() },
+                        onOpenDebugLog = { navController.navigate(EelmooRoutes.DEVELOPER_LOG) },
+                    )
+                }
+                composable(EelmooRoutes.DEVELOPER_LOG) {
+                    DeveloperLogScreen(onBack = { navController.popBackStack() })
                 }
                 composable(EelmooRoutes.KRS_IMPORT) {
                     KrsImportRoute(
