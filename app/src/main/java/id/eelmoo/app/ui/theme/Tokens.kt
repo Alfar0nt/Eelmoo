@@ -32,6 +32,7 @@ object EelmooSize {
     val touch: Dp = 48.dp
     val icon: Dp = 24.dp
     val offlineDot: Dp = 6.dp
+    val avatar: Dp = 36.dp
     val bottomBar: Dp = 64.dp
 }
 

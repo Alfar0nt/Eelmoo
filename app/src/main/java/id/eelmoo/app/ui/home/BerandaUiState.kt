@@ -26,6 +26,7 @@ data class BerandaUiState(
     val nearestDeadline: DeadlineUi? = null,
     val announcements: List<AnnouncementUi> = emptyList(),
     val offline: Boolean = false,
+    val profileName: String = "",
     val profilePrompt: Boolean = true,
     val isRefreshing: Boolean = false,
     val nextClassEmptyMessage: String = "Tidak ada kelas lagi hari ini",

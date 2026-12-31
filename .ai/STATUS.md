@@ -140,6 +140,14 @@ Exact authenticated URL: `https://ilmu2.upnjatim.ac.id/my/courses.php`; page tit
 ```
 No page-error/HTTP-error events occurred during login; no credentials or cookies logged. Final authenticated URL/title confirm WebView session viability; selected path: **WebView with default Android UA (Experiment 1 path)**, so CAS fallback, Chrome-like UA override, and Custom Tabs fallback were not needed. Intermediate SSO redirect URLs were not retained in the small logcat buffer; evidence above is the retained authenticated landing. Confirmed by Planner and merged; Task 8 complete.
 
+**Task 15 (Worker 2 partial) complete** (no commit/push; merged main `48d3ebf` into `worker/2-ui`; ownership-limited to `ui/components`, `ui/home`, `ui/theme/Tokens.kt`, strings, tests).
+
+- Added `ProfileAvatarButton` (initials-only via `profileInitials`, circular `EelmooSize.avatar` 36dp inside 48dp touch target, `colors.elevated` fill + `colors.accent` initials, Indonesian content description `"Buka profil <nama>"` / `"Buka profil"`), strings `profile_avatar_desc` / `profile_avatar_desc_named`, and `EelmooSize.avatar`.
+- Exposed `BerandaUiState.profileName` from profile flow and integrated avatar top-right beside Settings in Beranda header with `onOpenProfile` callback (default no-op until `EelmooNav` integration after Worker 1 merge). Did not edit `ui/app/EelmooNav.kt`, schedule, portal, academic, profile, or plan/docs.
+- TDD: new tests failed on unresolved `profileInitials` / `ProfileAvatarButton` / `profileName` / `onOpenProfile` (`/tmp/eelmoo-task15-red.log`); scoped `ProfileAvatarButtonTest` 3 + `BerandaAvatarTest` 1 + `BerandaViewModelTest` 5 passed (`/tmp/eelmoo-task15-green.log`).
+- Full verification: `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug` → `BUILD SUCCESSFUL`; 110 unit tests, 0 failures/errors; lint 67 warnings, 0 errors (`/tmp/eelmoo-task15-full.log`).
+- No device smoke per Planner (Worker 1 has exclusive device). Final Task 15 integration across all tabs/nav awaits Worker 1 merge.
+
 **Task 12 (Worker 2 subset) complete** (no commit/push; merged main `dfebb90` into `worker/2-ui`; ownership-limited to `ui/theme`, `ui/components`, `ui/app`, `ui/home`, `ui/settings`).
 
 - Scope: added `EelmooSpacing`/`EelmooRadius`/`EelmooSize`/`eelmooScreenPadding` tokens and `EelmooUIKit` (`EelmooPushedHeader`, `EelmooTextButton`, `EelmooSelectButton`, `EelmooTextField`, `EelmooDialog`, `EelmooSegmentedControl`). Tokenized cards, titles, buttons, switches, icon buttons, empty states, status pills, offline banner, section headers, Beranda spacing, Settings spacing/surfaces/segmented theme control/slider colors, and root bottom nav (custom 64dp content + nav inset, accessible tab labels, 48dp+ targets). Removed duplicate Settings consent dialog by reusing existing `portal.ConsentDialog`; replaced `Theme.kt` surface/scheme copy colors with B color tokens where roles exist. No product flows changed.

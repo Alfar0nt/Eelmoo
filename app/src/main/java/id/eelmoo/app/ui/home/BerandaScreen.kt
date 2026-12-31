@@ -33,6 +33,7 @@ import id.eelmoo.app.ui.components.EelmooLargeTitle
 import id.eelmoo.app.ui.components.EelmooPrimaryButton
 import id.eelmoo.app.ui.components.EelmooSecondaryButton
 import id.eelmoo.app.ui.components.EmptyState
+import id.eelmoo.app.ui.components.ProfileAvatarButton
 import id.eelmoo.app.ui.components.SectionHeader
 import id.eelmoo.app.ui.components.StatusPill
 import id.eelmoo.app.ui.components.StatusTone
@@ -51,6 +52,7 @@ fun BerandaRoute(
     onOpenJadwal: () -> Unit,
     onOpenAkademik: () -> Unit,
     onOpenAnnouncement: (String) -> Unit = {},
+    onOpenProfile: () -> Unit = {},
     viewModel: BerandaViewModel = viewModel(factory = BerandaViewModel.factory(container)),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -62,6 +64,7 @@ fun BerandaRoute(
         onOpenJadwal = onOpenJadwal,
         onOpenAkademik = onOpenAkademik,
         onOpenAnnouncement = onOpenAnnouncement,
+        onOpenProfile = onOpenProfile,
     )
 }
 
@@ -75,6 +78,7 @@ fun BerandaScreen(
     onOpenJadwal: () -> Unit,
     onOpenAkademik: () -> Unit,
     onOpenAnnouncement: (String) -> Unit = {},
+    onOpenProfile: () -> Unit = {},
 ) {
     val colors = LocalEelmooColors.current
     val dateLabel = remember {
@@ -96,12 +100,21 @@ fun BerandaScreen(
                     title = stringResource(R.string.beranda_title),
                     subtitle = dateLabel,
                     trailing = {
-                        EelmooIconButton(
-                            icon = EelmooIcon.SETTINGS,
-                            contentDescription = stringResource(R.string.beranda_settings_desc),
-                            tint = colors.accent,
-                            onClick = onOpenSettings,
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(EelmooSpacing.micro),
+                        ) {
+                            EelmooIconButton(
+                                icon = EelmooIcon.SETTINGS,
+                                contentDescription = stringResource(R.string.beranda_settings_desc),
+                                tint = colors.accent,
+                                onClick = onOpenSettings,
+                            )
+                            ProfileAvatarButton(
+                                name = state.profileName,
+                                onClick = onOpenProfile,
+                            )
+                        }
                     },
                 )
             }
