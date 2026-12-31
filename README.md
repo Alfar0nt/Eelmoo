@@ -2,7 +2,7 @@
 
 Pendamping akademik offline-first untuk mahasiswa UPNVJT (Ilmu2 & SIAMIK).
 
-**Status:** V1 + Phase 2 review fixes complete locally (Android native, Kotlin + Jetpack Compose + Material 3, `minSdk = 26`). GitHub remote: `https://github.com/Alfar0nt/Eelmoo`. Not pushed pending manual review.
+**Status:** V1 + Phase 2–8 review fixes complete (Android native, Kotlin + Jetpack Compose + Material 3, `minSdk = 26`). Repo: `https://github.com/Alfar0nt/Eelmoo`. Belum ada APK release; masih pengembangan aktif.
 
 ## Build & install
 
@@ -19,19 +19,24 @@ Run checks:
 ./gradlew :app:testDebugUnitTest :app:lintDebug
 ```
 
-## Features (V1)
+## Features
 
-- Offline-first Room-backed schedule, deadlines, announcements, profile, and semester archive.
-- Beranda, Jadwal, Portal, and Akademik tabs with approved B design tokens (Gelap default + Terang/System), initials avatar top-right on all four tabs, and dynamic color.
-- KRS import priority: SIAMIK sync primary (`Tarik KRS dari SIAMIK` → Portal SIAMIK → editable confirmation), PDF/image OCR secondary, manual edit last.
-- Portal WebViews for Ilmu2 and SIAMIK with strict origin guard, consent dialog, NPM/password autofill (human-entered CAPTCHA), and read-only bridge extraction.
-- SIAMIK opens `login2023.asp` by default when no SIAMIK cookie exists; existing session opens `main2.asp`; login form is visible/legible in both themes.
-- Semester wizard/archive, announcement-triggered rollover action, update dialog, and roadmap view.
-- Local notifications/WorkManager reminders and Glance home-screen widget.
+- **Offline-first** Room-backed schedule, courses, deadlines/tasks, announcements, profile, KRS, presensi, transkrip, and semester archive.
+- **Tabs:** Beranda, Jadwal, Portal, Akademik; initials avatar top-right on all four tabs.
+  - Beranda: `Jadwal Hari Ini` (maks. 2 kelas: sedang berlangsung + berikutnya, `Lihat semua` bila lebih), `Tenggat Terdekat`, `Pengumuman`.
+  - Jadwal: `Jadwal Kuliah` | `Tugas` segmented; bottom-nav label `Jadwal` berubah jadi `< Tugas >` saat tab Jadwal aktif; selector 5 hari kerja (Sen–Jum); validasi bentrok jadwal (dialog konfirmasi tetap tambah / ubah) dan toast error di atas layar.
+  - Portal: landing dua kartu SIAMIK & Ilmu 2 (`Buka`, `Sinkronkan`, plus `Sinkronkan keduanya`) → WebView per situs; sinkron berjalan di latar dengan progress bar; bila sesi belum ada/kedaluwarsa muncul dialog `Perlu login` lalu lanjut otomatis setelah login.
+  - Akademik: ringkasan IPK/SKS/kehadiran, Riwayat Akademik (KHS/Transkrip/Presensi), roadmap Magang/PKL/KKN, arsip semester read-only, wizard semester.
+- **Design system:** dua gaya (Neo-Brutalism default + Apple-like) × Gelap/Terang; font Space Grotesk/Space Mono; dynamic color hanya pada Apple-like.
+- **Tema WebView:** CSS/JS injeksi Neo-Brutalism (dark/light) untuk SIAMIK dan Ilmu 2, termasuk halaman login SIAMIK custom, skeleton loading native, dan ganti style/tema tanpa reload.
+- **Sinkronisasi SIAMIK:** profil, KRS, presensi, transkrip (KHS/IPS/IPK diturunkan); KRS & profil selalu lewat layar konfirmasi; sesi memakai cookie `ASPSESSIONID` yang tersimpan di WebView.
+- **Ilmu 2:** sync mata kuliah + tugas (status selesai dari `Edit/Remove submission` vs `Add submission`), membuka tugas langsung ke halaman Moodle-nya, multi-tab prompt Moodle dijawab otomatis dengan "Cancel".
+- **Impor KRS:** SIAMIK utama; upload PDF/foto (OCR ML Kit) sekunder; edit manual terakhir.
+- **Lain-lain:** onboarding 4 halaman sekali-tampil, Tentang Eelmoo (creator, GitHub, Instagram, Saweria placeholder, lisensi MIT), developer mode + log debug in-app (tanpa credential/cookie), notifikasi/WorkManager, widget Glance, remote JSON static (updates/announcements/peta akademik), feedback toast global.
 
 ## Static JSON data
 
-The app polls static files from the `data/` directory on the repository `Alfar0nt/Eelmoo`:
+The app polls static files from `data/` on `Alfar0nt/Eelmoo`:
 
 - `data/updates.json` — app version, changelog, APK link
 - `data/announcements.json` — announcements and optional `start_new_semester` action
@@ -39,33 +44,20 @@ The app polls static files from the `data/` directory on the repository `Alfar0n
 
 Remote config: `https://raw.githubusercontent.com/Alfar0nt/Eelmoo/main/data`.
 
-## Phase 2 review fixes (completed locally, 2026-12-31)
-
-See `docs/superpowers/specs/2026-12-30-eelmoo-design.md` §12 and `.ai/IMPLEMENTATION-PLAN.md` Phase 2:
-
-1. Design tokens applied consistently across every screen (dark + Terang).
-2. SIAMIK opens login page by default when no session exists; black login rendering fixed.
-3. SIAMIK KRS sync is the primary import path; PDF/image secondary; manual edit last.
-4. Profile entry is an initials avatar in the top-right of all four main tabs; large Akademik profile card removed.
-5. Integrated build/test/lint and device smoke completed locally; no push pending manual review.
-
-**Phase 4 additions (2026-12-31):** global snackbar feedback; one `Sinkronkan SIAMIK` action (profile, KRS, presensi, transkrip; KHS/IPS/IPK derived); read-only `Riwayat Akademik` with Akademik summary cards; Ilmu2 auth-required vs empty states without start-new-semester suggestion. KRS/profile still require confirmation; CAPTCHA automation remains not implemented.
-
-**Remaining verification / deferred:** live authenticated Ilmu2/SIAMIK extraction and Moodle multi-tab prompt require a real logged-in session; remote GitHub JSON fixtures are still placeholders. In-app help/guide is deferred as Task 17 (planning only).
-
-CAPTCHA automation remains intentionally **not implemented** (NPM/password autofill only; human types CAPTCHA; no auto-submit).
-
 ## Security
 
 - No backend stores credentials, cookies, or academic data.
 - SIAMIK credentials are encrypted locally with Tink/Android Keystore and excluded from backup.
 - CSS/JS injection and bridge payloads are limited to the exact allowlisted Ilmu2/SIAMIK HTTPS origins and paths.
-- CAPTCHA is never solved automatically; autofill only fills NPM/password and focuses CAPTCHA.
+- CAPTCHA is never solved automatically; autofill only fills NPM/password, focuses CAPTCHA, no auto-submit.
 
 ## Design reference
 
-Visual references live in `design/eelmoo-ui-b/` (dark default + Terang). They are design-only; app code is Jetpack Compose/Material 3.
+Visual references live in `design/eelmoo-ui-b/` (dark default + Terang) and `design/eelmoo-ui-prototype/`; app code is Jetpack Compose/Material 3.
 
-**Phase 5 additions (2026-12-31):** dual visual style (Neo-Brutalism default + Apple-like) × dark/light, bundled Space Grotesk/Space Mono fonts; Neo-Brutalism WebView skins for SIAMIK and Ilmu2 with variable-driven theme switching and native safe-origin notice; WebView loading skeleton overlay; global feedback already in place; developer mode with in-app debug log instrumentation for portal, SIAMIK sync, Ilmu2 sync, remote refresh, and settings changes.
+## Docs
 
-**Phase 6 additions (2026-12-31):** all screens migrated to `LocalEelmooDesign` tokens with Neo-Brutalism headers/cards; accessible `accentText` role fixes light-mode schedule/portal readability and dark selected Portal tab; compact-left Portal SIAMIK/Ilmu2 selector; Jadwal now uses the Figma 5-day selector (Sen–Jum) and card layout; once-only 4-page onboarding credits **Dhiar Harianto** and links `https://github.com/Alfar0nt/Eelmoo`; profile draft comparison ignores case/extra whitespace and clears after save; bottom bar/nav transitions coordinated through `MotionTokens`.
+- `docs/superpowers/specs/2026-12-30-eelmoo-design.md` — design spec + review notes
+- `docs/spike-0-ilmu2-sso.md` — Spike 0 (Ilmu2 Google SSO di WebView)
+- `.ai/IMPLEMENTATION-PLAN.md`, `.ai/STATUS.md` — rencana & catatan progres
+- `LICENSE` — MIT

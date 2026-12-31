@@ -288,3 +288,11 @@ No page-error/HTTP-error events occurred during login; no credentials or cookies
 - Onboarding/About: exact **Mahasigma** welcome copy, no em dash, creator `Dhiar Harianto · SIFO 25`, support copy, GitHub/Instagram/Saweria links, Settings “Tentang Eelmoo” screen, MIT `LICENSE`.
 - Settings: notifications card before class reminder; slider disabled/muted when notifications off.
 - Verification: `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug` → BUILD SUCCESSFUL; 174 tests, 0 failures/errors; lint 0 errors; `node --check app/src/main/assets/portal/ilmu2_extract.js` OK; APK installed and MainActivity resumed on `TOGQ9PRWPVGMDIL7`; crash buffer empty. Live authenticated Ilmu2 re-sync not repeated because WebView session was already active; extraction logic unit/syntax checked.
+
+**Phase 8 implementation complete (2027-01-01, local):**
+- Jadwal: toast error di atas layar; validasi bentrok jadwal (dialog Tetap tambah / Ubah jadwal); hari editor Sen–Jum; teks ruang 2 baris + ellipsis; `ScheduleValidationTest`.
+- Portal: landing dua kartu (SIAMIK & Ilmu 2) dengan `Buka`/`Sinkronkan`/`Sinkronkan keduanya`; sync di latar tanpa membuka WebView; progress bar global + aksi `Buka` via toast bila pindah tab; dialog `Perlu login` lalu lanjut sync otomatis; `PortalViewModel` dipindah ke root.
+- WebView: halaman login SIAMIK custom; skeleton native saat loading (WebView `INVISIBLE` selagi skeleton tampil); background mengikuti tema; sinyal selesai tugas Ilmu2 dari `Edit/Remove submission` vs `Add submission`.
+- Home/copy/nav: `Jadwal Hari Ini` maks. 2 kelas + `Lihat semua`; `Lihat semua (n)` tugas di bawah list; label `Tugas`/`Login SIAMIK` (tanpa underscore); `< >` hanya pada item Jadwal di bottom nav saat aktif; `Arsip Semester` / `Hanya baca`; onboarding/about final (Mahasigma, MIT, creator Dhiar Harianto).
+- Verification: `./gradlew :app:testDebugUnitTest :app:assembleDebug` → BUILD SUCCESSFUL, 182 tests, 0 failures; `lintDebug` 0 errors; device `TOGQ9PRWPVGMDIL7` smoke (Beranda Jadwal Hari Ini, bottom nav arrows, Portal landing + Perlu login dialog, WebView skeleton, sync progress bar, crash buffer kosong).
+- Commits: `5446c36`, `8aaa973`, `1ee5535` (plus earlier Phase 6–7 commits). Pushed to `origin/main` after README/STATUS update; no release APK yet.
