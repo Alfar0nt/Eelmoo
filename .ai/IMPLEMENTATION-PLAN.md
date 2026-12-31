@@ -1283,3 +1283,110 @@ User confirmed the following decisions after reviewing the installed Phase 2 bui
 | Ilmu2 auth/empty | JS/ViewModel tests + device logged-out/empty states |
 | Academic history | Mapping tests + seeded/device UI smoke |
 | Regression | Full `:app:testDebugUnitTest :app:assembleDebug :app:lintDebug` |
+
+---
+
+## Phase 5 — Neo-Brutalism Dual Style, WebView, Skeleton, Developer Mode (Draft for Worker Critique)
+
+User approved (2026-12-31): whole app follows the Neo-Brutalism Figma design; Settings offers **Tampilan** style (`Neo-Brutalism` default, `Apple-like` as the previous B style) and existing mode (`Gelap` / `Terang` / `Sistem`), producing four style×mode combinations. WebViews must feel native: native portal chrome + injected theme for SIAMIK and Ilmu2; use the Figma `Login SIAMIK` and `Tugas Ilmu2` frames as the visual target. Skeleton loading and Developer mode are in scope. Direct KRS-server submission is planning-only (Task 28), not implemented. Task 17 Help/Guide remains deferred.
+
+Figma reference: `7zyxvFMDCLMb0tXoaRz45O`; light frames `1:2`, `1:202`, `1:287`, `1:364`, `1:107`, `1:842`; dark frames `1:422`, `1:622`, `1:707`, `1:784`, `1:527`, `1:906`. Figma uses `#F4F4F0` background, `#0D0D0D` ink/border, `#D9FF00` acid accent, `#FF5A1F` orange, `#00D066` green, `#3D3D38` muted; 2px borders, hard 2px/4px shadows, 16px page padding, `Space Grotesk` bold headings and `Space Mono` bold uppercase labels. Dark reference from Figma: `#16171A`, `#1F2126`, `#4A4E58`, `#B8CC52`, `#D97757`, `#4EAD7B`.
+
+### Task 23A — Dual-Style Foundation (Worker 2; merge before 23B)
+
+**Owner:** Worker 2. **Do not touch Worker 1 screens.**
+
+**Files:** `domain/model/VisualStyle.kt`, `data/prefs/settings.proto`, `data/prefs/SettingsRepository.kt`, `ui/theme/{NeoBrutalismTokens,DesignTokens,Theme,Color,Type,Shape,Tokens}.kt`, `ui/components/*`, `ui/app/{AppViewModel,AppViewModelFactory,EelmooApp,EelmooNav}.kt`, `ui/home/*`, `ui/settings/*`, `res/font/*`, `res/values/strings.xml`, tests.
+
+**Required contract:**
+- `enum class VisualStyle { NEO_BRUTALISM, APPLE_LIKE }`; persisted as `SettingsProto.visual_style` (new field 9), default `NEO_BRUTALISM`.
+- `EelmooDesign(style, colors, type, radius, spacing, border, shadow)` exposed via `LocalEelmooDesign`; `EelmooTheme(style, mode, dynamicColor)` selects Neo or Apple tokens for the resolved light/dark mode. Apple tokens stay the existing `design/eelmoo-ui-b/tokens.md` values. Neo tokens use the Figma values above; cards/buttons/inputs use 0–2px radius, 2px borders, hard offset shadow; headings use bundled `Space Grotesk` and labels/uppercase metadata use bundled `Space Mono`.
+- Keep existing `EelmooType`/`EelmooRadius`/`EelmooSpacing`/`LocalEelmooColors` only as deprecated compatibility until Task 23B is merged; new UI must read `LocalEelmooDesign`.
+- Settings adds `Gaya tampilan` segmented control (`Neo-Brutalism`, `Apple-like`); `Tema` remains `Gelap`/`Terang`/`Sistem`. Dynamic color is ignored in Neo-Brutalism and remains available only for Apple-like. Persist both choices through SettingsRepository.
+- Root `EelmooApp`, navigation shell, Beranda, Settings and shared components render correctly in all four combinations; accessibility labels and 48dp targets remain.
+
+**Tests/verification:** `SettingsRepositoryTest` for default + persistence; `EelmooThemeTokensTest` for four style×mode color/radius/shadow selections; existing tests green; `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug`; device screenshots Beranda/Settings for all four combinations.
+
+### Task 23B — Migrate Worker 1 Screens to Dual-Style Design Tokens
+
+**Owner:** Worker 1; starts after Task 23A merges to `main`.
+
+**Files:** `ui/schedule/*`, `ui/krs/*`, `ui/portal/*`, `ui/academic/*`, `ui/profile/*`, `ui/semester/*`, `ui/roadmap/*`, `ui/updates/*`, `ui/announcements/*` and their tests. Do not edit `ui/theme`, `ui/components`, `ui/app`, `ui/home`, `ui/settings` without reporting a shared gap to Planner.
+
+**Required outcome:** every screen reads `LocalEelmooDesign`; no direct `EelmooType`, `EelmooRadius`, `EelmooSpacing`, or hard-coded brand colors remain in owned files. Dialogs/fields/buttons/cards visibly switch between Neo and Apple, dark/light. Preserve all flows, routes, feedback, autofill, origin guard, and tests.
+
+**Tests/verification:** scoped screen tests + full build/test/lint; grep gate; device screenshots Jadwal/KRS/Portal/Akademik/Profile in Neo dark/light and one Apple regression pair.
+
+### Task 24 — Neo-Brutalism WebView + Native Portal Chrome (Worker 1)
+
+**Owner:** Worker 1 (portal/data/JS/assets); starts after Task 23A/23B contract is available.
+
+**Files:** `app/src/main/assets/portal/{siamik_theme.css,ilmu2_theme.css,siamik_extract.js,ilmu2_extract.js}`, `portal/{PortalInjection,PortalOriginGuard,PortalWebView,PortalViewModel,PortalUiState}.kt`, `ui/portal/{PortalScreen,PortalWebView,PortalUiState}.kt` (actual filenames in repo are under `ui/portal`), `res/values/strings.xml`, tests.
+
+**Required outcome:**
+- Inject style/mode-aware CSS variables (generated from `LocalEelmooDesign`) into SIAMIK and Ilmu2 WebViews; style login card, forms, buttons, notices, headings, calendar/assignment/course lists to match Figma light/dark Neo-Brutalism. Do not hide the SIAMIK login form or CAPTCHA; preserve scroll; no login auto-submit and no CAPTCHA reading.
+- Add native portal chrome (header/status/notice/footer) using app components so the portal looks like part of Eelmoo, including `WEBVIEW AMAN`/origin-guard notice; keep origin guard, credential consent, autofill, extraction, multi-tab auto-Cancel, and exact URL rules intact.
+- WebView theme must update when Settings style or mode changes without losing session; loading/error/auth states use app components, not blank/black pages.
+- Ilmu2 custom skin covers login, course/dashboard, and assignment pages; SIAMIK covers login, dashboard, KRS/profile/presensi/transkrip pages visually. Keep extraction selectors and payload contract stable.
+
+**Tests/verification:** `PortalOriginGuardTest`, `PortalPayloadValidatorTest`, `SiamikAutofillScriptTest`, `PortalInjectionTest` for four style×mode CSS vars and root classes; `node --check` both JS assets; Playwright/Brave and device smoke for SIAMIK login, logged-in SIAMIK, Ilmu2 login/empty/logged-in/assignment, dark + light, no credentials/cookies logged; full build/test/lint.
+
+### Task 25 — Skeleton Loading Across Async Screens (Worker 2 foundation, both workers screens)
+
+**Owner:** Worker 2 owns `ui/components/EelmooSkeleton.kt`, shared loading components, and `ui/home/*`, `ui/settings/*`, `ui/app/*`; Worker 1 owns skeleton wiring in its screens and portal WebView loading overlay.
+
+**Required outcome:**
+- Reusable `EelmooSkeleton`/`EelmooSkeletonList`/`EelmooWebViewSkeleton` using design tokens, subtle shimmer that respects reduced-motion; accessible labels; no layout jump.
+- Expose explicit `isLoading`/initial-load state in UI states where data is async: Beranda (deadlines/courses/announcements), Jadwal, Akademik/Riwayat, Profile, KRS, Roadmap, remote refresh, SIAMIK sync, and Portal WebView page load. Replace blank/spinner-only waits; retain content during refresh where possible. Do not show skeleton over an already usable cached offline state.
+- Portal WebView reports loading start/finish/error to `PortalScreen`; skeleton disappears on finish/error and error state offers `Muat ulang`.
+
+**Tests/verification:** ViewModel loading-state tests for representative screens + `PortalUiState`; full build/test/lint; device smoke for cold load, refresh, and offline cached state in Neo dark/light.
+
+### Task 26 — Developer Mode and In-App Debug Log (Worker 2 + Worker 1 instrumentation)
+
+**Owner:** Worker 2 owns `core/debug/DebugLog.kt`, `SettingsProto` field 10, `SettingsRepository`, Settings UI, `DeveloperLogScreen`, route/nav; Worker 1 adds log calls in portal/data screens.
+
+**Required contract:**
+- Settings has `Mode pengembang` switch (off by default). When on, show `Lihat log debug`, build info (version, SDK, device, active style/mode), and `Bersihkan log`.
+- `DebugLog` is an in-memory ring buffer (max 200 entries) with timestamp/category/message; `entries: StateFlow<List<DebugLogEntry>>`, `record(category, message)`, `clear()`. Never log credentials, cookies, tokens, CAPTCHA text, or full HTML; truncate messages; redact URL query strings. Copy-clear actions use clipboard; no network upload.
+- Record at least: portal page start/finish/HTTP error (safe URL), WebView injection/autofill applied boolean, SIAMIK sync start/result/error, Ilmu2 auth/empty/synced, remote fetch start/result/error, settings/theme changes. Developer mode itself does not expose Android logcat or unrestricted filesystem.
+
+**Tests/verification:** `DebugLogTest` ring cap/order/clear/redaction; `SettingsRepositoryTest` developerMode persistence; UI/navigation test for toggle + log screen; grep/assert no secret fields; full build/test/lint; device smoke toggle on → log entries visible → copy/clear → toggle off hides section; crash buffer clean.
+
+### Task 27 — Integrated Verification, Documentation Sync, Cleanup (Planner)
+
+**Owner:** Planner.
+
+**Required outcome:**
+- Merge in order 23A → 23B → 24/25/26 integration; full `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug`.
+- Device `TOGQ9PRWPVGMDIL7`: verify 4 style×mode combinations on Beranda/Jadwal/Portal/Akademik/Settings; SIAMIK and Ilmu2 WebView login/authenticated states; skeleton loading/refresh/offline; developer log toggle/clear; existing V1/P4 flows regression; no credentials in logs/repo.
+- Update design doc, README, `.ai/STATUS.md`, plan checkboxes; remove worker worktrees/branches after verification; **do not push without explicit user instruction**.
+
+### Task 28 — Direct KRS Server Integration (Planning Only, Do Not Implement)
+
+**Owner:** Planner/notes.
+
+Record only: investigate SIAMIK KRS input endpoint, session/cookie behavior, CAPTCHA/validation constraints, read/write safety, consent and rollback. No code, no new dependencies, no CAPTCHA automation. Requires a separate approved design/plan before implementation.
+
+### Phase 5 verification matrix
+
+| Surface | Check |
+|---|---|
+| Dual style | Settings persistence + 4 style×mode token tests + device screenshots |
+| Screen migration | Scoped tests + grep gate + full build/lint |
+| WebView | Playwright + device login/authenticated checks, JS syntax, origin/security tests |
+| Skeleton | Loading-state tests + device cold/refresh/offline smoke |
+| Developer log | Ring/redaction tests + device toggle/copy/clear smoke |
+| KRS server note | Planning-only document review; no product code |
+
+### Phase 5 critique resolutions (2026-12-31)
+
+Worker 1 and Worker 2 reviewed the draft; no code was changed. Apply these decisions before implementation:
+- **Token contract:** define `EelmooDesignTokens(style, colors, type, spacing, radius, border: EelmooBorder(width: Dp, color: Color), shadow: EelmooShadow(x: Dp, y: Dp, color: Color))`; `LocalEelmooDesign`. `LocalEelmooColors` remains a compatibility alias to active `design.colors` until Task 23B. `EelmooTheme(style: VisualStyle = APPLE_LIKE, mode, dynamicColor)` keeps old test callsites compiling; `EelmooApp` explicitly passes persisted `VisualStyle` (default Neo). `EelmooType`/`EelmooRadius`/`EelmooSpacing` remain Apple compatibility until 23B.
+- **Neo palette:** add the full role table (light: bg `#F4F4F0`, surface `#FFFFFF`, ink/border `#0D0D0D`, muted `#3D3D38`, accent/fill `#D9FF00`, success `#00D066`, error/orange `#FF5A1F`, segment `#EAEAE2`; dark: bg `#16171A`, surface `#1F2126`, elevated `#1A1C20`, border `#4A4E58`, ink `#E4E6EB`, muted text `#9CA3AF` (not `#4A4E58`), accent `#B8CC52`, success `#4EAD7B`, orange `#D97757`). Add `onStatus`/`errorInk` roles; never use green/orange/acid as text on light background; 2px Figma border maps to **2.dp**; hard shadow is a `drawBehind` offset rect (not `Modifier.shadow` blur). Make MaterialTheme colors/shapes/typography style-aware; dynamic color applies only to Apple-like.
+- **Fonts:** bundle static `SpaceGrotesk-{Regular,Medium,Bold}.ttf` and `SpaceMono-{Regular,Bold}.ttf` plus OFL license; do not silently fall back in release. Uppercase metadata is a component concern, not mutation of user data.
+- **Settings:** `visual_style` field 9 (optional string, absent/unknown → `NEO_BRUTALISM`) and `developer_mode` field 10 (optional bool, default false). Add style selector before mode; in Neo disable dynamic-color switch with hint while preserving its stored value. Update all SettingsRepository fakes (`SettingsViewModelTest`, `PortalSyncViewModelTest`, `RemoteSyncRepositoryTest`).
+- **Portal bridge:** Task 23A exports pure `PortalThemeTokens.toCssVariables(design)`; Worker 1 consumes it instead of duplicating Neo values. Keep injection after committed allowed URL; revalidate generation/nonce on every page start/redirect; do not add WebKit dependency unless device measurement proves flicker. Style/mode changes re-inject CSS into the current page without reloading or logging out.
+- **Skeleton:** contract is `isInitialLoading` + `isRefreshing` + `hasCachedContent`; skeleton only when initial loading and no cached content (use ~150ms gate to avoid flash), never over offline/cached Room data; refresh/sync uses inline progress. `EelmooSkeletonList` takes per-item placeholder slots; reduced motion uses `ValueAnimator.areAnimatorsEnabled()`; container has one accessibility label.
+- **DebugLog:** thread-safe synchronized ring (max 200, immutable snapshots), always record when running, Developer mode only gates UI visibility; central redaction strips URL userinfo/query/fragment and credentials/tokens/captcha/HTML, truncates messages; no persistence, no logcat, no network. Settings exposes build info/style/mode and `DeveloperLogScreen` route; copy/clear actions.
+- **Merge order:** 23A → 25A/26A (Worker 2 shared foundation/API) → 23B (Worker 1 screens) → 24 + 25B + 26B (Worker 1 portal/screen wiring). Worker 2 owns shared string keys; Worker 1 adds only screen-specific keys and rebases before merge. Worker 1 may begin 23B after 23A but must not merge before Worker 2 foundation contracts land.
