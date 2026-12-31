@@ -36,7 +36,7 @@ import id.eelmoo.app.ui.components.EelmooSecondaryButton
 import id.eelmoo.app.ui.components.EmptyState
 import id.eelmoo.app.ui.theme.EelmooSpacing
 import id.eelmoo.app.ui.theme.EelmooType
-import id.eelmoo.app.ui.theme.LocalEelmooColors
+import id.eelmoo.app.ui.theme.LocalEelmooDesign
 
 @Composable
 fun ProfileRoute(
@@ -73,7 +73,8 @@ fun ProfileScreen(
     onAcceptDraft: () -> Unit,
     onDismissDraft: () -> Unit,
 ) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current
+    val colors = design.colors
     Column(
         modifier = Modifier
             .fillMaxSize()

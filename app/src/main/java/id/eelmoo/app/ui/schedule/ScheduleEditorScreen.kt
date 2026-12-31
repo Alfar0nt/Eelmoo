@@ -50,7 +50,7 @@ import id.eelmoo.app.ui.components.EelmooSecondaryButton
 import id.eelmoo.app.ui.components.SectionHeader
 import id.eelmoo.app.ui.theme.EelmooSpacing
 import id.eelmoo.app.ui.theme.EelmooType
-import id.eelmoo.app.ui.theme.LocalEelmooColors
+import id.eelmoo.app.ui.theme.LocalEelmooDesign
 import id.eelmoo.app.ui.theme.eelmooScreenPadding
 
 @Composable
@@ -87,7 +87,8 @@ fun ScheduleEditorScreen(
     onSave: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current
+    val colors = design.colors
     var confirmDelete by remember { mutableStateOf(false) }
     LaunchedEffect(state.saved, state.deleted) {
         if (state.saved || state.deleted) onBack()
@@ -273,7 +274,8 @@ private fun FormField(
     onValueChange: (String) -> Unit,
     keyboardType: KeyboardType = KeyboardType.Text,
 ) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current
+    val colors = design.colors
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
@@ -305,7 +307,7 @@ private fun SlotEditorCard(
     onUpdate: (ScheduleSlotEditUi) -> Unit,
     onRemove: () -> Unit,
 ) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current; val colors = design.colors
     EelmooCard {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -373,7 +375,7 @@ fun ScheduleDayPicker(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current; val colors = design.colors
     var expanded by remember { mutableStateOf(false) }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(EelmooSpacing.micro)) {
         Text(text = label, style = EelmooType.subhead, color = colors.muted)
@@ -418,7 +420,7 @@ fun ScheduleTimeButton(
     onPick: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current; val colors = design.colors
     val context = LocalContext.current
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(EelmooSpacing.micro)) {
         Text(text = label, style = EelmooType.subhead, color = colors.muted)

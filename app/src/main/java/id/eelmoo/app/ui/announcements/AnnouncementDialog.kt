@@ -20,7 +20,7 @@ import id.eelmoo.app.ui.components.EelmooCard
 import id.eelmoo.app.ui.components.EelmooPrimaryButton
 import id.eelmoo.app.ui.theme.EelmooSpacing
 import id.eelmoo.app.ui.theme.EelmooType
-import id.eelmoo.app.ui.theme.LocalEelmooColors
+import id.eelmoo.app.ui.theme.LocalEelmooDesign
 
 @Composable
 fun AnnouncementDialog(
@@ -28,7 +28,7 @@ fun AnnouncementDialog(
     onStartNewSemester: () -> Unit,
     onLater: () -> Unit,
 ) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current; val colors = design.colors
     AlertDialog(
         onDismissRequest = onLater,
         shape = MaterialTheme.shapes.extraLarge,
@@ -67,7 +67,7 @@ fun AnnouncementDetailDialog(
     announcement: AnnouncementEntity,
     onDismiss: () -> Unit,
 ) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current; val colors = design.colors
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = MaterialTheme.shapes.extraLarge,
@@ -98,7 +98,7 @@ fun AnnouncementBanner(
     onStartNewSemester: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current; val colors = design.colors
     EelmooCard(modifier = modifier) {
         Row(
             modifier = Modifier.fillMaxWidth(),

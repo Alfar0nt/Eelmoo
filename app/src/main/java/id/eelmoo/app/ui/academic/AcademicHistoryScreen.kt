@@ -32,7 +32,7 @@ import id.eelmoo.app.ui.components.StatusPill
 import id.eelmoo.app.ui.components.StatusTone
 import id.eelmoo.app.ui.theme.EelmooSpacing
 import id.eelmoo.app.ui.theme.EelmooType
-import id.eelmoo.app.ui.theme.LocalEelmooColors
+import id.eelmoo.app.ui.theme.LocalEelmooDesign
 import id.eelmoo.app.ui.theme.eelmooScreenPadding
 
 private enum class AcademicHistorySection { KHS, TRANSKRIP, PRESENSI }
@@ -55,7 +55,7 @@ fun AcademicHistoryScreen(
     onSyncSiamik: () -> Unit,
 ) {
     var section by rememberSaveable { mutableStateOf(AcademicHistorySection.KHS) }
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current; val colors = design.colors
     val sections = listOf(
         AcademicHistorySection.KHS to stringResource(R.string.akademik_history_tab_khs),
         AcademicHistorySection.TRANSKRIP to stringResource(R.string.akademik_history_tab_transkrip),
@@ -154,7 +154,7 @@ internal fun AcademicSummaryCards(
     summary: AcademicSummaryUi,
     modifier: Modifier = Modifier,
 ) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current; val colors = design.colors
     EelmooCard(modifier = modifier) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -191,7 +191,7 @@ private fun SummaryMetric(
     value: String?,
     modifier: Modifier = Modifier,
 ) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current; val colors = design.colors
     Column(modifier = modifier) {
         Text(
             text = label,
@@ -220,7 +220,7 @@ private fun HistoryEmptyCard(titleRes: Int, onSyncSiamik: () -> Unit) {
 
 @Composable
 private fun KhsCard(semester: KhsSemesterUi) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current; val colors = design.colors
     EelmooCard {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -283,7 +283,7 @@ private fun KhsCard(semester: KhsSemesterUi) {
 
 @Composable
 private fun TranscriptCard(row: TranscriptRowUi) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current; val colors = design.colors
     EelmooCard {
         Text(text = row.courseName, style = EelmooType.headline, color = colors.ink)
         Text(
@@ -329,7 +329,7 @@ private fun TranscriptCard(row: TranscriptRowUi) {
 
 @Composable
 private fun PresensiCard(row: PresensiRowUi) {
-    val colors = LocalEelmooColors.current
+    val design = LocalEelmooDesign.current; val colors = design.colors
     EelmooCard {
         Text(text = row.courseName, style = EelmooType.headline, color = colors.ink)
         Text(
