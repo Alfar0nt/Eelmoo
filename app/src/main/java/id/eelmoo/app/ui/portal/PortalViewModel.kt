@@ -134,10 +134,10 @@ class PortalViewModel(
             PortalRequest.NONE -> PortalUrls.SIAMIK_HOME
             PortalRequest.SYNC -> PortalUrls.ILMU2_HOME
         }
-        val url = if (request == PortalRequest.SYNC) {
-            requestedUrl
-        } else {
-            SiamikSession.startUrl(siamikCookieHeader(), requestedUrl)
+        val url = when (request) {
+            PortalRequest.SYNC -> requestedUrl
+            PortalRequest.KRS -> PortalUrls.SIAMIK_KRS
+            else -> SiamikSession.startUrl(siamikCookieHeader(), requestedUrl)
         }
         val needsConsent = request == PortalRequest.KRS || request == PortalRequest.PROFILE
         _uiState.update {

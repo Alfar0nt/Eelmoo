@@ -182,6 +182,10 @@ fun PortalWebView(
                     !PortalOriginGuard.isSiamikLogin(currentUrl) &&
                     !PortalOriginGuard.isSiamikPath(currentUrl, PortalOriginGuard.SIAMIK_KRS_PATH)
                 ) {
+                    if (PortalOriginGuard.isSiamikPath(currentUrl, PortalOriginGuard.SIAMIK_INDEX_PATH)) {
+                        page.loadUrl(PortalUrls.SIAMIK_LOGIN)
+                        return
+                    }
                     val token = currentRequestToken.value
                     if (handledRequestToken.getAndSet(token) != token) {
                         page.loadUrl(PortalUrls.SIAMIK_KRS)

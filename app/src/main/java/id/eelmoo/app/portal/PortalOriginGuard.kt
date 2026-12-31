@@ -20,6 +20,7 @@ object PortalOriginGuard {
     private const val SIAMIK_LOGIN_PATH = "/html/siamik/login2023.asp"
     const val SIAMIK_KRS_PATH = "/html/siamik/cetakKRS.asp"
     const val SIAMIK_PROFILE_PATH = "/html/siamik/main2.asp"
+    const val SIAMIK_INDEX_PATH = "/html/siamik/index.asp"
 
     fun isAllowed(url: String?): Boolean {
         val uri = parse(url) ?: return false
