@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,6 +41,10 @@ fun KrsPairingDialog(
     var selected by remember(suggestions) { mutableStateOf(suggestions.map { it.courseId }.toSet()) }
     AlertDialog(
         onDismissRequest = onSkip,
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = colors.surface,
+        titleContentColor = colors.ink,
+        textContentColor = colors.muted,
         title = {
             Text(text = stringResource(R.string.krs_pairing_title), style = EelmooType.title)
         },
@@ -71,7 +77,15 @@ fun KrsPairingDialog(
                         verticalAlignment = Alignment.Top,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Checkbox(checked = checked, onCheckedChange = null)
+                        Checkbox(
+                            checked = checked,
+                            onCheckedChange = null,
+                            colors = CheckboxDefaults.colors(
+                                checkedColor = colors.accentFill,
+                                checkmarkColor = colors.onAccent,
+                                uncheckedColor = colors.check,
+                            ),
+                        )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = stringResource(R.string.krs_pairing_local, suggestion.courseName),
@@ -97,7 +111,11 @@ fun KrsPairingDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(selected) }, enabled = selected.isNotEmpty()) {
+            TextButton(
+                onClick = { onConfirm(selected) },
+                enabled = selected.isNotEmpty(),
+                shape = MaterialTheme.shapes.small,
+            ) {
                 Text(
                     text = stringResource(R.string.krs_pairing_confirm),
                     style = EelmooType.calloutMedium,
@@ -106,7 +124,7 @@ fun KrsPairingDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onSkip) {
+            TextButton(onClick = onSkip, shape = MaterialTheme.shapes.small) {
                 Text(
                     text = stringResource(R.string.krs_pairing_skip),
                     style = EelmooType.calloutMedium,

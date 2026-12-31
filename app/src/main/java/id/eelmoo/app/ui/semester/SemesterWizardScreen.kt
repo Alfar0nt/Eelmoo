@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -98,8 +100,11 @@ fun SemesterWizardScreen(
                         value = state.academicYear,
                         onValueChange = onAcademicYearChange,
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.wizard_year)) },
+                        label = { Text(stringResource(R.string.wizard_year), style = EelmooType.subhead, color = colors.muted) },
                         singleLine = true,
+                        textStyle = EelmooType.body,
+                        shape = MaterialTheme.shapes.small,
+                        colors = wizardFieldColors(colors),
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
@@ -134,8 +139,11 @@ fun SemesterWizardScreen(
                         value = state.number,
                         onValueChange = onNumberChange,
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.wizard_number)) },
+                        label = { Text(stringResource(R.string.wizard_number), style = EelmooType.subhead, color = colors.muted) },
                         singleLine = true,
+                        textStyle = EelmooType.body,
+                        shape = MaterialTheme.shapes.small,
+                        colors = wizardFieldColors(colors),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     )
                 }
@@ -215,3 +223,15 @@ fun SemesterWizardScreen(
         }
     }
 }
+
+@Composable
+private fun wizardFieldColors(colors: id.eelmoo.app.ui.theme.EelmooColors) =
+    OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = colors.accent,
+        unfocusedBorderColor = colors.separator,
+        focusedLabelColor = colors.accent,
+        unfocusedLabelColor = colors.muted,
+        cursorColor = colors.accent,
+        focusedTextColor = colors.ink,
+        unfocusedTextColor = colors.ink,
+    )

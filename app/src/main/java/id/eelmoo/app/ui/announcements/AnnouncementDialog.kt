@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,6 +30,7 @@ fun AnnouncementDialog(
     val colors = LocalEelmooColors.current
     AlertDialog(
         onDismissRequest = onLater,
+        shape = MaterialTheme.shapes.extraLarge,
         containerColor = colors.surface,
         titleContentColor = colors.ink,
         textContentColor = colors.muted,
@@ -39,7 +41,7 @@ fun AnnouncementDialog(
             Text(text = announcement.body, style = EelmooType.callout, color = colors.muted)
         },
         confirmButton = {
-            TextButton(onClick = onStartNewSemester) {
+            TextButton(onClick = onStartNewSemester, shape = MaterialTheme.shapes.small) {
                 Text(
                     text = stringResource(R.string.announcement_start_semester),
                     style = EelmooType.calloutMedium,
@@ -48,7 +50,7 @@ fun AnnouncementDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onLater) {
+            TextButton(onClick = onLater, shape = MaterialTheme.shapes.small) {
                 Text(
                     text = stringResource(R.string.announcement_later),
                     style = EelmooType.calloutMedium,
@@ -67,6 +69,7 @@ fun AnnouncementDetailDialog(
     val colors = LocalEelmooColors.current
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = MaterialTheme.shapes.extraLarge,
         containerColor = colors.surface,
         titleContentColor = colors.ink,
         textContentColor = colors.muted,
@@ -77,7 +80,7 @@ fun AnnouncementDetailDialog(
             Text(text = announcement.body, style = EelmooType.callout, color = colors.muted)
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
                 Text(
                     text = stringResource(R.string.common_close),
                     style = EelmooType.calloutMedium,

@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,6 +30,10 @@ fun ConsentDialog(
     val colors = LocalEelmooColors.current
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = colors.surface,
+        titleContentColor = colors.ink,
+        textContentColor = colors.muted,
         title = {
             Text(text = stringResource(R.string.settings_consent_title), style = EelmooType.title)
         },
@@ -48,7 +54,15 @@ fun ConsentDialog(
                         .padding(top = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Checkbox(checked = neverAgain, onCheckedChange = null)
+                    Checkbox(
+                        checked = neverAgain,
+                        onCheckedChange = null,
+                        colors = CheckboxDefaults.colors(
+                            checkedColor = colors.accentFill,
+                            checkmarkColor = colors.onAccent,
+                            uncheckedColor = colors.check,
+                        ),
+                    )
                     Text(
                         text = stringResource(R.string.settings_consent_never_again),
                         style = EelmooType.callout,
@@ -59,7 +73,7 @@ fun ConsentDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onAccept) {
+            TextButton(onClick = onAccept, shape = MaterialTheme.shapes.small) {
                 Text(
                     text = stringResource(R.string.settings_consent_accept),
                     style = EelmooType.calloutMedium,
@@ -68,7 +82,7 @@ fun ConsentDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
                 Text(
                     text = stringResource(R.string.common_cancel),
                     style = EelmooType.calloutMedium,

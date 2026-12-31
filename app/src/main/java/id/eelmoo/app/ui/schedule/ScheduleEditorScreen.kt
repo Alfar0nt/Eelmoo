@@ -13,12 +13,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -89,10 +93,14 @@ fun ScheduleEditorScreen(
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
+            shape = MaterialTheme.shapes.extraLarge,
+            containerColor = colors.surface,
+            titleContentColor = colors.ink,
+            textContentColor = colors.muted,
             title = { Text(stringResource(R.string.schedule_delete_title), style = EelmooType.title) },
             text = { Text(stringResource(R.string.schedule_delete_body), style = EelmooType.body) },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(shape = MaterialTheme.shapes.small, onClick = {
                     confirmDelete = false
                     onDelete()
                 }) {
@@ -104,7 +112,7 @@ fun ScheduleEditorScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirmDelete = false }) {
+                TextButton(onClick = { confirmDelete = false }, shape = MaterialTheme.shapes.small) {
                     Text(
                         text = stringResource(R.string.common_cancel),
                         style = EelmooType.calloutMedium,
@@ -238,6 +246,7 @@ fun ScheduleEditorScreen(
                         onClick = { confirmDelete = true },
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !state.isSaving,
+                        shape = MaterialTheme.shapes.small,
                     ) {
                         Text(
                             text = stringResource(R.string.schedule_delete),
@@ -258,15 +267,31 @@ private fun FormField(
     onValueChange: (String) -> Unit,
     keyboardType: KeyboardType = KeyboardType.Text,
 ) {
+    val colors = LocalEelmooColors.current
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        label = { Text(label) },
+        label = { Text(label, style = EelmooType.subhead, color = colors.muted) },
         singleLine = true,
+        textStyle = EelmooType.body,
+        shape = MaterialTheme.shapes.small,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        colors = fieldColors(colors),
         modifier = Modifier.fillMaxWidth(),
     )
 }
+
+@Composable
+private fun fieldColors(colors: id.eelmoo.app.ui.theme.EelmooColors) =
+    OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = colors.accent,
+        unfocusedBorderColor = colors.separator,
+        focusedLabelColor = colors.accent,
+        unfocusedLabelColor = colors.muted,
+        cursorColor = colors.accent,
+        focusedTextColor = colors.ink,
+        unfocusedTextColor = colors.ink,
+    )
 
 @Composable
 private fun SlotEditorCard(
@@ -286,7 +311,7 @@ private fun SlotEditorCard(
                 style = EelmooType.headline,
                 color = colors.ink,
             )
-            TextButton(onClick = onRemove) {
+            TextButton(onClick = onRemove, shape = MaterialTheme.shapes.small) {
                 Text(
                     text = stringResource(R.string.schedule_remove_slot),
                     style = EelmooType.subheadMedium,
@@ -319,8 +344,17 @@ private fun SlotEditorCard(
         OutlinedTextField(
             value = slot.room,
             onValueChange = { onUpdate(slot.copy(room = it)) },
-            label = { Text(stringResource(R.string.schedule_field_ruang)) },
+            label = {
+                Text(
+                    text = stringResource(R.string.schedule_field_ruang),
+                    style = EelmooType.subhead,
+                    color = colors.muted,
+                )
+            },
             singleLine = true,
+            textStyle = EelmooType.body,
+            shape = MaterialTheme.shapes.small,
+            colors = fieldColors(colors),
             modifier = Modifier.fillMaxWidth(),
         )
     }
@@ -341,6 +375,9 @@ fun ScheduleDayPicker(
             OutlinedButton(
                 onClick = { expanded = true },
                 modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.medium,
+                border = BorderStroke(1.dp, colors.separator),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.ink),
             ) {
                 Text(
                     text = day?.let(::dayLabel) ?: stringResource(R.string.schedule_day_empty),
@@ -348,7 +385,12 @@ fun ScheduleDayPicker(
                     color = colors.ink,
                 )
             }
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                shape = MaterialTheme.shapes.small,
+                containerColor = colors.elevated,
+            ) {
                 (1..7).forEach { value ->
                     DropdownMenuItem(
                         text = { Text(dayLabel(value), style = EelmooType.callout, color = colors.ink) },
@@ -385,6 +427,9 @@ fun ScheduleTimeButton(
                 ).show()
             },
             modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.medium,
+            border = BorderStroke(1.dp, colors.separator),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.ink),
         ) {
             Text(
                 text = minutes?.let(::formatMinutes) ?: "--.--",

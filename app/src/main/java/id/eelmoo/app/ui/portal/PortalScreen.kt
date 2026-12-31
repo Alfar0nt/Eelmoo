@@ -13,11 +13,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -170,6 +171,8 @@ fun PortalScreen(
                         DropdownMenu(
                             expanded = menuExpanded,
                             onDismissRequest = { menuExpanded = false },
+                            shape = MaterialTheme.shapes.small,
+                            containerColor = colors.elevated,
                         ) {
                             DropdownMenuItem(
                                 text = {
@@ -244,7 +247,7 @@ fun PortalScreen(
                             color = colors.error,
                             modifier = Modifier.weight(1f),
                         )
-                        TextButton(onClick = onDismissError) {
+                        TextButton(onClick = onDismissError, shape = MaterialTheme.shapes.small) {
                             Text(
                                 text = stringResource(R.string.common_close),
                                 style = EelmooType.subheadMedium,
@@ -265,17 +268,20 @@ fun PortalScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.End,
                     ) {
-                        TextButton(onClick = onDismissHint) {
+                        TextButton(onClick = onDismissHint, shape = MaterialTheme.shapes.small) {
                             Text(
                                 text = stringResource(R.string.common_close),
                                 style = EelmooType.subheadMedium,
                                 color = colors.muted,
                             )
                         }
-                        TextButton(onClick = {
-                            onDismissHint()
-                            onOpenWizard()
-                        }) {
+                        TextButton(
+                            onClick = {
+                                onDismissHint()
+                                onOpenWizard()
+                            },
+                            shape = MaterialTheme.shapes.small,
+                        ) {
                             Text(
                                 text = stringResource(R.string.portal_start_semester),
                                 style = EelmooType.subheadMedium,
@@ -313,7 +319,7 @@ private fun PortalTabs(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(colors.segmentBg, RoundedCornerShape(12.dp))
+            .background(colors.segmentBg, MaterialTheme.shapes.small)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -323,7 +329,7 @@ private fun PortalTabs(
                 modifier = Modifier
                     .weight(1f)
                     .height(48.dp)
-                    .clip(RoundedCornerShape(9.dp))
+                    .clip(MaterialTheme.shapes.small)
                     .background(if (active) colors.segmentActive else Color.Transparent)
                     .selectable(
                         selected = active,
@@ -356,6 +362,10 @@ private fun CredentialDialog(
     var password by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = MaterialTheme.shapes.extraLarge,
+        containerColor = colors.surface,
+        titleContentColor = colors.ink,
+        textContentColor = colors.muted,
         title = {
             Text(text = stringResource(R.string.portal_remember_title), style = EelmooType.title)
         },
@@ -364,15 +374,33 @@ private fun CredentialDialog(
                 OutlinedTextField(
                     value = npm,
                     onValueChange = { npm = it.filter(Char::isDigit) },
-                    label = { Text(stringResource(R.string.portal_npm)) },
+                    label = {
+                        Text(
+                            text = stringResource(R.string.portal_npm),
+                            style = EelmooType.subhead,
+                            color = colors.muted,
+                        )
+                    },
                     singleLine = true,
+                    textStyle = EelmooType.body,
+                    shape = MaterialTheme.shapes.small,
+                    colors = credentialFieldColors(colors),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
-                    label = { Text(stringResource(R.string.portal_password)) },
+                    label = {
+                        Text(
+                            text = stringResource(R.string.portal_password),
+                            style = EelmooType.subhead,
+                            color = colors.muted,
+                        )
+                    },
                     singleLine = true,
+                    textStyle = EelmooType.body,
+                    shape = MaterialTheme.shapes.small,
+                    colors = credentialFieldColors(colors),
                     visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -385,6 +413,7 @@ private fun CredentialDialog(
                     password = ""
                 },
                 enabled = npm.isNotBlank() && password.isNotBlank(),
+                shape = MaterialTheme.shapes.small,
             ) {
                 Text(
                     text = stringResource(R.string.portal_save_credentials),
@@ -394,7 +423,7 @@ private fun CredentialDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, shape = MaterialTheme.shapes.small) {
                 Text(
                     text = stringResource(R.string.common_cancel),
                     style = EelmooType.calloutMedium,
@@ -404,3 +433,15 @@ private fun CredentialDialog(
         },
     )
 }
+
+@Composable
+private fun credentialFieldColors(colors: id.eelmoo.app.ui.theme.EelmooColors) =
+    OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = colors.accent,
+        unfocusedBorderColor = colors.separator,
+        focusedLabelColor = colors.accent,
+        unfocusedLabelColor = colors.muted,
+        cursorColor = colors.accent,
+        focusedTextColor = colors.ink,
+        unfocusedTextColor = colors.ink,
+    )

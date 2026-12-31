@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -144,7 +146,7 @@ fun KrsImportScreen(
             item(key = "error", contentType = "error") {
                 EelmooCard {
                     Text(text = error, style = EelmooType.calloutMedium, color = colors.error)
-                    TextButton(onClick = onClearError) {
+                    TextButton(onClick = onClearError, shape = MaterialTheme.shapes.small) {
                         Text(
                             text = stringResource(R.string.common_cancel),
                             style = EelmooType.subheadMedium,
@@ -296,7 +298,7 @@ private fun KrsRowCard(
                 style = EelmooType.headline,
                 color = colors.ink,
             )
-            TextButton(onClick = onRemove) {
+            TextButton(onClick = onRemove, shape = MaterialTheme.shapes.small) {
                 Text(
                     text = stringResource(R.string.krs_remove_row),
                     style = EelmooType.subheadMedium,
@@ -361,7 +363,7 @@ private fun KrsRowCard(
             )
         }
         if (row.dayOfWeek != null || row.startMinutes != null || row.endMinutes != null) {
-            TextButton(onClick = {
+            TextButton(shape = MaterialTheme.shapes.small, onClick = {
                 onChange(row.copy(dayOfWeek = null, startMinutes = null, endMinutes = null))
             }) {
                 Text(
@@ -389,12 +391,24 @@ private fun KrsField(
     onChange: (String) -> Unit,
     keyboardType: KeyboardType = KeyboardType.Text,
 ) {
+    val colors = LocalEelmooColors.current
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
-        label = { Text(label) },
+        label = { Text(label, style = EelmooType.subhead, color = colors.muted) },
         singleLine = true,
+        textStyle = EelmooType.body,
+        shape = MaterialTheme.shapes.small,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = colors.accent,
+            unfocusedBorderColor = colors.separator,
+            focusedLabelColor = colors.accent,
+            unfocusedLabelColor = colors.muted,
+            cursorColor = colors.accent,
+            focusedTextColor = colors.ink,
+            unfocusedTextColor = colors.ink,
+        ),
         modifier = Modifier.fillMaxWidth(),
     )
 }

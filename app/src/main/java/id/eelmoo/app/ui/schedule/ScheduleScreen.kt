@@ -12,8 +12,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -168,7 +171,10 @@ fun ScheduleScreen(
                                 }
                             }
                             if (!state.isReadOnly) {
-                                TextButton(onClick = { onOpenEditor(entry.courseId) }) {
+                                TextButton(
+                                    onClick = { onOpenEditor(entry.courseId) },
+                                    shape = MaterialTheme.shapes.small,
+                                ) {
                                     Text(
                                         text = stringResource(R.string.schedule_edit),
                                         style = EelmooType.calloutMedium,
@@ -224,6 +230,9 @@ private fun SemesterPicker(
                 onClick = { expanded = true },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = state.semesterOptions.isNotEmpty(),
+                shape = MaterialTheme.shapes.medium,
+                border = BorderStroke(1.dp, colors.separator),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.ink),
             ) {
                 Text(
                     text = state.selectedSemesterLabel,
@@ -231,7 +240,12 @@ private fun SemesterPicker(
                     color = colors.ink,
                 )
             }
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                shape = MaterialTheme.shapes.small,
+                containerColor = colors.elevated,
+            ) {
                 state.semesterOptions.forEach { option ->
                     DropdownMenuItem(
                         text = {
