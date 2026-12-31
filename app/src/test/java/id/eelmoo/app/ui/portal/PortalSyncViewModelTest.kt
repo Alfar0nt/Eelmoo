@@ -33,6 +33,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -150,6 +151,64 @@ class PortalSyncViewModelTest {
     }
 
     @Test
+    fun authenticatedSiamikPagesDoNotShowLoginRequiredError() = runTest(mainDispatcher.testDispatcher) {
+        val vm = viewModel(initialRequest = PortalRequest.KRS)
+
+        vm.onPageVisited(PortalUrls.SIAMIK_LOGIN)
+        assertEquals(PortalViewModel.SIAMIK_AUTH_MESSAGE, vm.uiState.value.error)
+
+        vm.onPageVisited(mainUrl)
+        assertNull(vm.uiState.value.error)
+
+        vm.onPageVisited("https://siamik.upnjatim.ac.id/html/siamik/cetakKRS.asp")
+        assertNull(vm.uiState.value.error)
+    }
+
+    @Test
+    fun matchingSavedProfileDoesNotCreateRepeatedDraftPrompt() = runTest(mainDispatcher.testDispatcher) {
+        val saved = ProfileEntity(
+            nama = "Mahasiswa Contoh",
+            npm = "21083010001",
+            prodi = "Informatika",
+            updatedAt = 1L,
+        )
+        val profileRepo = FakeProfileRepository(saved)
+        val vm = viewModel(initialRequest = PortalRequest.SYNC_SIAMIK, profileRepo = profileRepo)
+
+        vm.onPayload(payload("SIAMIK_SYNC", fullPayloadJson, mainUrl))
+        advanceUntilIdle()
+
+        assertNull(profileRepo.draftStore.profileDraft.draft.value)
+        assertEquals(0, profileRepo.saves)
+        assertTrue(vm.uiState.value.syncResult != null)
+    }
+
+    @Test
+    fun profileShortcutClearsStaleMatchingDraftButStillRoutes() = runTest(mainDispatcher.testDispatcher) {
+        val saved = ProfileEntity(
+            nama = "Mahasiswa Contoh",
+            npm = "21083010001",
+            prodi = "Informatika",
+            updatedAt = 1L,
+        )
+        val profileRepo = FakeProfileRepository(saved)
+        profileRepo.draftStore.profileDraft.set(
+            id.eelmoo.app.domain.model.SiamikProfilePayload(
+                nama = "Mahasiswa Contoh",
+                npm = "21083010001",
+                prodi = "Informatika",
+            ),
+        )
+        val vm = viewModel(initialRequest = PortalRequest.PROFILE, profileRepo = profileRepo)
+
+        vm.onPayload(payload("SIAMIK_SYNC", fullPayloadJson, mainUrl))
+        advanceUntilIdle()
+
+        assertNull(profileRepo.draftStore.profileDraft.draft.value)
+        assertTrue(vm.uiState.value.profileReady)
+    }
+
+    @Test
     fun ilmu2StatesAreDistinguishedAndNoRolloverSuggestionRemains() = runTest(mainDispatcher.testDispatcher) {
         val vm = viewModel()
 
@@ -195,11 +254,13 @@ class PortalSyncViewModelTest {
     )
 }
 
-private class FakeProfileRepository : ProfileRepository {
+private class FakeProfileRepository(
+    private val stored: ProfileEntity? = null,
+) : ProfileRepository {
     var saves = 0
     val academic = FakeSiamikAcademicRepository()
     val draftStore = DraftStoresBundle()
-    override fun observeProfile(): Flow<ProfileEntity?> = flowOf(null)
+    override fun observeProfile(): Flow<ProfileEntity?> = flowOf(stored)
     override suspend fun saveProfile(profile: ProfileEntity) {
         saves++
     }

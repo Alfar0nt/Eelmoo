@@ -357,7 +357,6 @@ fun PortalScreen(
             reloadSignal = state.reloadSignal,
             tab = state.tab,
             request = state.request,
-            requestToken = state.urlToken,
             onPayload = onPayload,
             onPageVisited = onPageVisited,
             onWebError = onWebError,

@@ -55,7 +55,6 @@ fun PortalWebView(
     reloadSignal: Int,
     tab: PortalTab,
     request: PortalRequest,
-    requestToken: Int,
     onPayload: (PortalPayload) -> Unit,
     onPageVisited: (String?) -> Unit,
     onWebError: (String) -> Unit,
@@ -69,7 +68,6 @@ fun PortalWebView(
     var pageLoading by remember { mutableStateOf(true) }
     val currentTab = rememberUpdatedState(tab)
     val currentRequest = rememberUpdatedState(request)
-    val currentRequestToken = rememberUpdatedState(requestToken)
     val currentOnPayload = rememberUpdatedState(onPayload)
     val currentOnPageVisited = rememberUpdatedState(onPageVisited)
     val currentOnWebError = rememberUpdatedState(onWebError)
@@ -83,7 +81,6 @@ fun PortalWebView(
     val webView = remember(context) { WebView(context) }
     val generation = remember { AtomicInteger(0) }
     val failedGeneration = remember { AtomicInteger(-1) }
-    val handledRequestToken = remember { AtomicInteger(-1) }
     val bridge = remember(webView) {
         PortalBridge(
             webViewProvider = { webView },
@@ -193,22 +190,9 @@ fun PortalWebView(
                 DebugLog.record("PORTAL", "page-finish url=${currentUrl.orEmpty()}")
                 if (gen <= 0 || failedGeneration.get() == gen) return
                 if (!PortalOriginGuard.isAllowed(currentUrl)) return
-                if (
-                    currentTab.value == PortalTab.SIAMIK &&
-                    currentRequest.value == PortalRequest.KRS &&
-                    PortalOriginGuard.isSiamik(currentUrl) &&
-                    !PortalOriginGuard.isSiamikLogin(currentUrl) &&
-                    !PortalOriginGuard.isSiamikPath(currentUrl, PortalOriginGuard.SIAMIK_KRS_PATH)
-                ) {
-                    if (PortalOriginGuard.isSiamikPath(currentUrl, PortalOriginGuard.SIAMIK_INDEX_PATH)) {
-                        page.loadUrl(PortalUrls.SIAMIK_LOGIN)
-                        return
-                    }
-                    val token = currentRequestToken.value
-                    if (handledRequestToken.getAndSet(token) != token) {
-                        page.loadUrl(PortalUrls.SIAMIK_KRS)
-                        return
-                    }
+                if (PortalOriginGuard.isSiamikPath(currentUrl, PortalOriginGuard.SIAMIK_INDEX_PATH)) {
+                    page.loadUrl(PortalUrls.SIAMIK_LOGIN)
+                    return
                 }
                 bridge.prepareInjection(gen)
                 val isIlmu2 = PortalOriginGuard.isIlmu2(currentUrl)

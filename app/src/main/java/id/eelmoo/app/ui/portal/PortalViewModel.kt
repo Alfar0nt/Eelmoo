@@ -289,10 +289,8 @@ class PortalViewModel(
             }
             return
         }
-        if (PortalOriginGuard.isSiamikPath(url, PortalOriginGuard.SIAMIK_PROFILE_PATH)) {
+        if (PortalOriginGuard.isSiamik(url)) {
             _uiState.update { it.copy(error = null) }
-        } else if (PortalOriginGuard.isSiamik(url)) {
-            _uiState.update { it.copy(error = SIAMIK_AUTH_MESSAGE, isSyncing = false) }
         }
     }
 
@@ -439,7 +437,7 @@ class PortalViewModel(
     private suspend fun handleProfile(payload: PortalPayload) {
         val profile = json.decodeFromString<SiamikProfilePayloadDto>(payload.json)
         DebugLog.record("SIAMIK", "profile synced")
-        profileDraftStore.set(
+        offerProfileDraft(
             SiamikProfilePayload(
                 nama = profile.nama,
                 npm = profile.npm,
@@ -454,6 +452,28 @@ class PortalViewModel(
         }
     }
 
+    private suspend fun offerProfileDraft(profile: SiamikProfilePayload): Boolean {
+        val normalized = profile.copy(
+            nama = profile.nama.trim(),
+            npm = profile.npm.trim(),
+            prodi = profile.prodi.trim(),
+        )
+        if (normalized.nama.isBlank() || normalized.npm.isBlank() || normalized.prodi.isBlank()) {
+            return false
+        }
+        val saved = profileRepository.observeProfile().first()
+        val same = saved != null &&
+            saved.nama.trim() == normalized.nama &&
+            saved.npm.trim() == normalized.npm &&
+            saved.prodi.trim() == normalized.prodi
+        if (same) {
+            profileDraftStore.clear()
+        } else {
+            profileDraftStore.set(normalized)
+        }
+        return true
+    }
+
     private suspend fun handleSiamikSync(payload: PortalPayload) {
         DebugLog.record("SIAMIK", "sync start")
         Feedback.bus.success("Sinkronisasi SIAMIK berhasil")
@@ -461,12 +481,12 @@ class PortalViewModel(
             val sync = json.decodeFromString<SiamikSyncPayload>(payload.json)
             val now = nowProvider()
             val profile = sync.profile
-            if (profile != null && profile.nama.isNotBlank() && profile.npm.isNotBlank() && profile.prodi.isNotBlank()) {
-                profileDraftStore.set(
+            if (profile != null) {
+                offerProfileDraft(
                     SiamikProfilePayload(
-                        nama = profile.nama.trim(),
-                        npm = profile.npm.trim(),
-                        prodi = profile.prodi.trim(),
+                        nama = profile.nama,
+                        npm = profile.npm,
+                        prodi = profile.prodi,
                     ),
                 )
             }
@@ -520,7 +540,9 @@ class PortalViewModel(
                 )
             }
 
-            val hasProfile = profileDraftStore.draft.value != null
+            val hasProfile = sync.profile != null ||
+                profileDraftStore.draft.value != null ||
+                profileRepository.observeProfile().first() != null
             val krsCount = if (sync.krs != null) sync.krs.size else krsDraftStore.draft.value?.rows?.size ?: 0
             val presensiCount = siamikAcademicRepository.observePresensi().first().size
             val transcriptCount = siamikAcademicRepository.observeTranscript().first().size

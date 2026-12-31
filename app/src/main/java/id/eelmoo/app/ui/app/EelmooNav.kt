@@ -145,7 +145,11 @@ fun EelmooRoot(
     }
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
-    val isTopLevel = tabs.any { it.route == currentRoute }
+    val activeTopLevelRoute = when (currentRoute) {
+        EelmooRoutes.PORTAL_REQUEST -> EelmooDestinations.PORTAL
+        else -> currentRoute
+    }
+    val isTopLevel = tabs.any { it.route == activeTopLevelRoute }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -160,8 +164,13 @@ fun EelmooRoot(
         bottomBar = {
             if (isTopLevel) {
                 BottomBar(
-                    currentRoute = currentRoute,
-                    onSelect = { route -> navController.navigateTopLevel(route) },
+                    currentRoute = activeTopLevelRoute,
+                    onSelect = { route ->
+                        if (currentRoute == EelmooRoutes.PORTAL_REQUEST) {
+                            navController.popBackStack()
+                        }
+                        navController.navigateTopLevel(route)
+                    },
                 )
             }
         },
@@ -236,8 +245,20 @@ fun EelmooRoot(
                         onOpenSettings = { navController.navigate(EelmooRoutes.SETTINGS) },
                         onOpenWizard = { navController.navigateTopLevel(EelmooDestinations.AKADEMIK) },
                         onOpenProfile = { navController.navigate(EelmooRoutes.PROFILE) },
-                        onKrsReady = { navController.navigate(EelmooRoutes.KRS_IMPORT) },
-                        onProfileReady = { navController.popBackStack() },
+                        onKrsReady = {
+                            navController.navigate(EelmooRoutes.KRS_IMPORT) {
+                                popUpTo(entry.destination.id) { inclusive = true }
+                            }
+                        },
+                        onProfileReady = {
+                            if (request == PortalRequest.PROFILE) {
+                                navController.popBackStack()
+                            } else {
+                                navController.navigate(EelmooRoutes.PROFILE) {
+                                    popUpTo(entry.destination.id) { inclusive = true }
+                                }
+                            }
+                        },
                     )
                 }
                 composable(EelmooDestinations.AKADEMIK) {
