@@ -9,6 +9,7 @@ interface SettingsRepository {
     val visualStyle: Flow<VisualStyle>
     val developerMode: Flow<Boolean>
     val onboardingSeen: Flow<Boolean>
+    val legalAccepted: Flow<Boolean>
     val themeMode: Flow<ThemeMode>
     val dynamicColor: Flow<Boolean>
     val classReminderOffsetMinutes: Flow<Int>
@@ -21,6 +22,7 @@ interface SettingsRepository {
     suspend fun setVisualStyle(style: VisualStyle)
     suspend fun setDeveloperMode(enabled: Boolean)
     suspend fun setOnboardingSeen(seen: Boolean)
+    suspend fun setLegalAccepted(accepted: Boolean)
     suspend fun setThemeMode(mode: ThemeMode)
     suspend fun setDynamicColor(enabled: Boolean)
     suspend fun setClassReminderOffsetMinutes(minutes: Int)
@@ -49,6 +51,10 @@ class SettingsRepositoryImpl(private val store: SettingsStore) : SettingsReposit
 
     override val onboardingSeen: Flow<Boolean> = data.map { proto ->
         if (proto.hasOnboardingSeen()) proto.onboardingSeen else false
+    }
+
+    override val legalAccepted: Flow<Boolean> = data.map { proto ->
+        if (proto.hasLegalAccepted()) proto.legalAccepted else false
     }
 
     override val themeMode: Flow<ThemeMode> = data.map { proto ->
@@ -97,6 +103,10 @@ class SettingsRepositoryImpl(private val store: SettingsStore) : SettingsReposit
 
     override suspend fun setOnboardingSeen(seen: Boolean) {
         store.update { it.toBuilder().setOnboardingSeen(seen).build() }
+    }
+
+    override suspend fun setLegalAccepted(accepted: Boolean) {
+        store.update { it.toBuilder().setLegalAccepted(accepted).build() }
     }
 
     override suspend fun setThemeMode(mode: ThemeMode) {

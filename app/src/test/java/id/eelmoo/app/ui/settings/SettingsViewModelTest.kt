@@ -1,12 +1,15 @@
 package id.eelmoo.app.ui.settings
 
 import id.eelmoo.app.core.debug.DebugLog
+import id.eelmoo.app.core.feedback.FeedbackBus
 import id.eelmoo.app.data.prefs.SecureCredentialStore
 import id.eelmoo.app.data.prefs.SettingsRepository
 import id.eelmoo.app.domain.model.ThemeMode
 import id.eelmoo.app.domain.model.VisualStyle
 import id.eelmoo.app.ui.MainDispatcherRule
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -160,12 +163,60 @@ class SettingsViewModelTest {
         assertTrue(settings.siamikAutofillEnabled.value)
         assertTrue(vm.uiState.value.siamikAutofillEnabled)
     }
+
+    @Test
+    fun confirmWipeRequiresBothPhrases() = runTest(mainDispatcher.testDispatcher) {
+        val settings = FakeSettingsRepository().apply {
+            onboardingSeen.value = true
+            legalAccepted.value = true
+        }
+        val feedback = FeedbackBus()
+        val messages = mutableListOf<String>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            feedback.messages.collect { messages += it.text }
+        }
+        var wipeCalls = 0
+        val vm = SettingsViewModel(
+            settingsRepository = settings,
+            credentialStore = FakeCredentialStore(),
+            feedback = feedback,
+            wipeAllData = { wipeCalls++ },
+        )
+        advanceUntilIdle()
+
+        vm.startWipe()
+        advanceUntilIdle()
+        assertEquals(1, vm.uiState.value.wipeStep)
+
+        vm.setWipeInput("yakin")
+        vm.confirmWipePhrase()
+        advanceUntilIdle()
+        assertEquals(2, vm.uiState.value.wipeStep)
+        assertEquals(0, wipeCalls)
+        assertTrue(messages.isEmpty())
+
+        vm.setWipeInput("yakin")
+        vm.confirmWipePhrase()
+        advanceUntilIdle()
+        assertEquals(0, wipeCalls)
+
+        vm.setWipeInput("yakin banget")
+        vm.confirmWipePhrase()
+        advanceUntilIdle()
+        assertEquals(1, wipeCalls)
+        assertEquals(0, vm.uiState.value.wipeStep)
+        assertEquals("", vm.uiState.value.wipeInput)
+        assertFalse(settings.onboardingSeen.value)
+        assertFalse(settings.legalAccepted.value)
+        assertEquals(listOf("Data aplikasi dihapus"), messages)
+    }
 }
 
 private class FakeSettingsRepository : SettingsRepository {
     override val visualStyle = MutableStateFlow(VisualStyle.NEO_BRUTALISM)
     override val developerMode = MutableStateFlow(false)
     override val onboardingSeen = MutableStateFlow(false)
+    override val legalAccepted = MutableStateFlow(false)
     override val themeMode = MutableStateFlow(ThemeMode.DARK)
     override val dynamicColor = MutableStateFlow(true)
     override val classReminderOffsetMinutes = MutableStateFlow(15)
@@ -186,6 +237,10 @@ private class FakeSettingsRepository : SettingsRepository {
 
     override suspend fun setOnboardingSeen(seen: Boolean) {
         onboardingSeen.value = seen
+    }
+
+    override suspend fun setLegalAccepted(accepted: Boolean) {
+        legalAccepted.value = accepted
     }
 
     override suspend fun setThemeMode(mode: ThemeMode) {

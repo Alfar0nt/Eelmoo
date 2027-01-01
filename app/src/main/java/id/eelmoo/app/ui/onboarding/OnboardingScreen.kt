@@ -1,6 +1,7 @@
 package id.eelmoo.app.ui.onboarding
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,19 +13,25 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDecoration
 import id.eelmoo.app.R
+import id.eelmoo.app.ui.legal.LegalDocument
 import id.eelmoo.app.ui.components.EelmooCard
 import id.eelmoo.app.ui.components.EelmooLargeTitle
 import id.eelmoo.app.ui.components.EelmooPrimaryButton
@@ -35,16 +42,20 @@ import id.eelmoo.app.ui.theme.LocalEelmooDesign
 const val EELMOO_REPO_URL = "https://github.com/Alfar0nt/Eelmoo"
 const val EELMOO_INSTAGRAM_URL = "https://instagram.com/dhiarharianto"
 const val EELMOO_SAWERIA_URL = "https://saweria.co/"
-const val ONBOARDING_PAGE_COUNT = 4
+const val ONBOARDING_PAGE_COUNT = 5
 
 /**
- * Four-page first-run welcome. `onError`/persistence live in AppViewModel; this
- * screen only advances pages and reports finish/skip to the caller.
+ * Five-page first-run welcome ending with the legal consent page. Persistence
+ * lives in AppViewModel; this screen only advances pages and reports finish.
+ * `startAtLegal` opens the last page directly for existing users who never
+ * accepted the legal documents.
  */
 @Composable
 fun OnboardingScreen(
     onFinish: () -> Unit,
     onOpenRepo: ((String) -> Unit)? = null,
+    onOpenLegal: (LegalDocument) -> Unit = {},
+    startAtLegal: Boolean = false,
 ) {
     val design = LocalEelmooDesign.current
     val colors = design.colors
@@ -52,8 +63,13 @@ fun OnboardingScreen(
     val openUrl = { url: String ->
         if (onOpenRepo != null) onOpenRepo(url) else uriHandler.openUri(url)
     }
-    var page by rememberSaveable { mutableIntStateOf(0) }
+    var page by rememberSaveable {
+        mutableIntStateOf(if (startAtLegal) ONBOARDING_PAGE_COUNT - 1 else 0)
+    }
+    var privacyAccepted by rememberSaveable { mutableStateOf(false) }
+    var termsAccepted by rememberSaveable { mutableStateOf(false) }
     val repoDescription = stringResource(R.string.onboarding_repo_desc)
+    val legalPage = page == ONBOARDING_PAGE_COUNT - 1
 
     Column(
         modifier = Modifier
@@ -91,7 +107,8 @@ fun OnboardingScreen(
                     0 -> R.string.onboarding_title_welcome
                     1 -> R.string.onboarding_title_features
                     2 -> R.string.onboarding_title_creator
-                    else -> R.string.onboarding_title_disclaimer
+                    3 -> R.string.onboarding_title_disclaimer
+                    else -> R.string.onboarding_title_legal
                 },
             ),
             eyebrow = stringResource(R.string.onboarding_eyebrow),
@@ -110,12 +127,28 @@ fun OnboardingScreen(
                             0 -> R.string.onboarding_body_welcome
                             1 -> R.string.onboarding_body_features
                             2 -> R.string.onboarding_body_creator
-                            else -> R.string.onboarding_body_disclaimer
+                            3 -> R.string.onboarding_body_disclaimer
+                            else -> R.string.onboarding_body_legal
                         },
                     ),
                     style = design.type.body,
                     color = colors.ink,
                 )
+                if (legalPage) {
+                    Spacer(Modifier.height(design.spacing.contentGap))
+                    LegalConsentRow(
+                        checked = privacyAccepted,
+                        onCheckedChange = { privacyAccepted = it },
+                        title = stringResource(R.string.legal_privacy_title),
+                        onOpenLegal = { onOpenLegal(LegalDocument.PRIVACY_POLICY) },
+                    )
+                    LegalConsentRow(
+                        checked = termsAccepted,
+                        onCheckedChange = { termsAccepted = it },
+                        title = stringResource(R.string.legal_terms_title),
+                        onOpenLegal = { onOpenLegal(LegalDocument.TERMS_OF_SERVICE) },
+                    )
+                }
                 if (page == 2) {
                     Spacer(Modifier.height(design.spacing.contentGap))
                     Column(verticalArrangement = Arrangement.spacedBy(design.spacing.tight)) {
@@ -165,10 +198,10 @@ fun OnboardingScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(design.spacing.tight),
         ) {
-            if (page < ONBOARDING_PAGE_COUNT - 1) {
+            if (!legalPage) {
                 EelmooTextButton(
                     text = stringResource(R.string.onboarding_skip),
-                    onClick = onFinish,
+                    onClick = { page = ONBOARDING_PAGE_COUNT - 1 },
                     modifier = Modifier.weight(1f),
                 )
                 EelmooPrimaryButton(
@@ -180,9 +213,56 @@ fun OnboardingScreen(
                 EelmooPrimaryButton(
                     text = stringResource(R.string.onboarding_start),
                     onClick = onFinish,
+                    enabled = privacyAccepted && termsAccepted,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun LegalConsentRow(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    title: String,
+    onOpenLegal: () -> Unit,
+) {
+    val design = LocalEelmooDesign.current
+    val colors = design.colors
+    val prefix = stringResource(R.string.onboarding_legal_prefix)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = design.spacing.tight),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(design.spacing.tight),
+    ) {
+        Checkbox(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            modifier = Modifier.semantics {
+                contentDescription = "$prefix $title"
+            },
+            colors = CheckboxDefaults.colors(
+                checkedColor = colors.accentFill,
+                checkmarkColor = colors.onAccent,
+                uncheckedColor = colors.check,
+            ),
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = prefix,
+                style = design.type.callout,
+                color = colors.ink,
+            )
+            Text(
+                text = title,
+                style = design.type.calloutMedium,
+                color = colors.accentText,
+                textDecoration = TextDecoration.Underline,
+                modifier = Modifier.clickable(role = Role.Button, onClick = onOpenLegal),
+            )
         }
     }
 }

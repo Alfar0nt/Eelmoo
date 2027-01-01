@@ -75,6 +75,9 @@ import id.eelmoo.app.ui.components.FeedbackHost
 import id.eelmoo.app.ui.components.OfflineBanner
 import id.eelmoo.app.ui.home.BerandaRoute
 import id.eelmoo.app.ui.krs.KrsImportRoute
+import id.eelmoo.app.ui.legal.LegalDocument
+import id.eelmoo.app.ui.legal.LegalScreen
+import id.eelmoo.app.ui.legal.legalDocumentFromRoute
 import id.eelmoo.app.ui.portal.PortalRequest
 import id.eelmoo.app.ui.portal.PortalRoute
 import id.eelmoo.app.ui.portal.PortalViewModel
@@ -117,6 +120,8 @@ object EelmooRoutes {
     fun taskWebView(url: String, title: String): String =
         "tugas/buka?url=${URLEncoder.encode(url, "UTF-8")}&title=${URLEncoder.encode(title, "UTF-8")}"
     fun portalRequest(request: PortalRequest): String = "portal/request/${request.name}"
+
+    fun legal(doc: LegalDocument): String = "legal/${doc.route}"
 
     fun semesterWizard(target: RolloverTarget?): String =
         "semester-baru?target=${encodeTarget(target)}"
@@ -530,6 +535,14 @@ fun EelmooRoot(
                 }
                 composable(EelmooRoutes.DEVELOPER_LOG) {
                     DeveloperLogScreen(onBack = { navController.popBackStack() })
+                }
+                composable(EelmooDestinations.LEGAL) { entry ->
+                    val document = legalDocumentFromRoute(entry.arguments?.getString("doc"))
+                        ?: LegalDocument.PRIVACY_POLICY
+                    LegalScreen(
+                        document = document,
+                        onBack = { navController.popBackStack() },
+                    )
                 }
                 composable(EelmooRoutes.KRS_IMPORT) {
                     KrsImportRoute(

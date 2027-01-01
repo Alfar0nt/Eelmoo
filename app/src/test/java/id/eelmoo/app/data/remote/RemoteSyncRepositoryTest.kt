@@ -71,6 +71,7 @@ class RemoteSyncRepositoryTest {
         override val visualStyle: Flow<VisualStyle> = style
         override val developerMode: Flow<Boolean> = developer
         override val onboardingSeen: Flow<Boolean> = onboarding
+        override val legalAccepted: Flow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(false)
         override val themeMode: Flow<ThemeMode> = theme
         override val dynamicColor: Flow<Boolean> = dynamic
         override val classReminderOffsetMinutes: Flow<Int> = offset
@@ -82,6 +83,7 @@ class RemoteSyncRepositoryTest {
         override suspend fun setVisualStyle(style: VisualStyle) { this.style.value = style }
         override suspend fun setDeveloperMode(enabled: Boolean) { developer.value = enabled }
         override suspend fun setOnboardingSeen(seen: Boolean) { onboarding.value = seen }
+        override suspend fun setLegalAccepted(accepted: Boolean) = Unit
         override suspend fun setThemeMode(mode: ThemeMode) { theme.value = mode }
         override suspend fun setDynamicColor(enabled: Boolean) { dynamic.value = enabled }
         override suspend fun setClassReminderOffsetMinutes(minutes: Int) { offset.value = minutes.coerceIn(5, 60) }
