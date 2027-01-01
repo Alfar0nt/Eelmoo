@@ -53,7 +53,6 @@
     <string name="beranda_view_schedule">Lihat jadwal</string>
     <string name="beranda_nearest_deadline">Tenggat terdekat</string>
     <string name="beranda_no_deadline">Belum ada tenggat</string>
-    <string name="beranda_mark_done">Tandai selesai</string>
     <string name="beranda_overdue">Terlambat</string>
     <string name="beranda_announcements">Pengumuman</string>
     <string name="beranda_no_announcements">Belum ada pengumuman</string>

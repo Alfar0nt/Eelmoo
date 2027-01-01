@@ -119,8 +119,28 @@ Planner writes task ordering and integration notes. Workers edit only their own 
 - [x] Task 9 — Jadwal, weekly schedule editing, KRS import confirmation, pairing UI
 - [x] Task 10 — Portal WebView, origin guard, bridge, injection, autofill, extraction
 - [x] Task 11 — Akademik: profile, semester wizard/archive, announcements, updates, roadmap
+- [x] Task 36 — Beranda compact (remove `Tandai selesai`) + README `## Statistik` snippet
 
 **Notes:** Task 0 complete; user rejected the first prototype and selected direction **B — Malam** with a complete light mode. Final reference: `design/eelmoo-ui-b/eelmoo-ui-b.figcraft` (pages `B — Malam` + `B — Terang`, 9 frames each, 390×844), `design/eelmoo-ui-b/screens/*.png` (18 exports), `design/eelmoo-ui-b/tokens.md`, `design/eelmoo-ui-b/README.md`. Screens: Beranda, Jadwal, Portal, Akademik, Profil, Impor KRS, Semester Wizard, Pengumuman popup, Pengaturan & Izin. Uses Android system font Roboto, dark true-black + amber accent, light system-gray + darker amber accent, grouped surfaces, sentence-case section labels, no UI wiring. Earlier `design/eelmoo-ui-prototype/` and `design/eelmoo-ui-options/` remain historical only. No Compose/code files changed. Remaining risk: visual reference only; motion/translucency notes in tokens are implementation guidance, not wired.
+
+**Task 36 complete (2027-01-01, `worker/9-ui`, no commit/push, no device access).**
+
+- `BerandaScreen`: removed the `Tandai selesai` `TextButton` from the deadline card; card keeps deadline/time badge, title, course, `Terlambat` marker, arrow, and the `Lihat semua (n)` affordance. Dropped the `onMarkDone` parameter from both `BerandaRoute`/`BerandaScreen`.
+- Deleted now-dead wiring: `BerandaViewModel.setDeadlineDone`, its unused `reminderScheduler` constructor dependency and factory arg (`DeadlineRepository.setDone` API untouched, still used by Jadwal), `R.string.beranda_mark_done`, and `BerandaViewModelTest.tandaiSelesaiCallsSetDoneAndCancelsDeadlineReminder` + `FakeReminderScheduler`. `grep -rn "beranda_mark_done|onMarkDone|setDeadlineDone" app/` → none.
+- New `app/src/test/java/id/eelmoo/app/ui/home/BerandaScreenTest.kt` (`@Config(sdk = [34], qualifiers = "w390dp-h844dp")`): `deadlineCardHasNoMarkDoneButton` (no `TANDAI SELESAI` node; title/course still rendered) and `announcementsHeaderVisibleWithoutScrollWithTwoDeadlines` (`Pengumuman` header `assertIsDisplayed()` with `openDeadlineCount = 2`). `BerandaAvatarTest` updated to the reduced `BerandaScreen` signature.
+- Verification: `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug` → `BUILD SUCCESSFUL`; **183 tests, 0 failures/errors/skipped**; lint 0 errors, 88 warnings, 1 hint. No device run (Worker 1 owns device).
+- README snippet for Planner (paste under the existing README sections; do not edit README from the worktree):
+
+```markdown
+## Statistik
+
+[![Unduhan rilis](https://img.shields.io/github/downloads/Alfar0nt/Eelmoo/total)](https://github.com/Alfar0nt/Eelmoo/releases)
+[![Bintang](https://img.shields.io/github/stars/Alfar0nt/Eelmoo)](https://github.com/Alfar0nt/Eelmoo/stargazers)
+
+[![Star History Chart](https://api.star-history.com/svg?repos=Alfar0nt/Eelmoo&type=Date)](https://star-history.com/#Alfar0nt/Eelmoo&Date)
+
+Eelmoo tidak mengumpulkan analytics pengguna: tidak ada server, tidak ada telemetri, dan tidak ada data yang dikirim ke pengembang. Angka di atas hanya berasal dari GitHub (unduhan rilis publik dan bintang repositori), bukan statistik pemakaian aplikasi.
+```
 
 **Historical Task 8 — Spike 0 (network-blocked run, 18:18):** Added debug-only `app/src/debug/java/id/eelmoo/app/Spike0Activity.kt` and `app/src/debug/AndroidManifest.xml`; `./gradlew :app:assembleDebug` succeeded; installed debug APK on `TOGQ9PRWPVGMDIL7` (`Success`); launched `id.eelmoo.app/.Spike0Activity`. Note: plan specified `exported=false`, but `adb shell am start` as uid 2000 fails with `SecurityException: ... not exported`; debug manifest uses `exported=true` (debug-only, no release impact) and launch succeeds. Device has no active network (`wlan0` DOWN / `Active default network: none`; ping `1.1.1.1`: `Network is unreachable`; Wi-Fi enabled but not connected). Logcat `EelmooSpike0` evidence captured:
 ```

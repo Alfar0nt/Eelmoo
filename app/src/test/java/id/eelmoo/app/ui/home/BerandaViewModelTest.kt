@@ -1,7 +1,6 @@
 package id.eelmoo.app.ui.home
 
 import id.eelmoo.app.core.network.ConnectivityObserver
-import id.eelmoo.app.core.notifications.ReminderScheduler
 import id.eelmoo.app.data.entity.AnnouncementEntity
 import id.eelmoo.app.data.entity.DeadlineEntity
 import id.eelmoo.app.data.entity.ProfileEntity
@@ -137,26 +136,10 @@ class BerandaViewModelTest {
         assertTrue(!state.profilePrompt)
     }
 
-    @Test
-    fun tandaiSelesaiCallsSetDoneAndCancelsDeadlineReminder() =
-        runTest(mainDispatcher.testDispatcher) {
-            val deadlines = FakeDeadlineRepository(mapOf(1L to listOf(deadline(42, "Tugas", now + 60_000))))
-            val scheduler = FakeReminderScheduler()
-            val vm = viewModel(deadlines = deadlines, scheduler = scheduler)
-            advanceUntilIdle()
-
-            vm.setDeadlineDone(42, true)
-            advanceUntilIdle()
-
-            assertEquals(42L to true, deadlines.doneCalls.single())
-            assertEquals(listOf(42L), scheduler.cancelled)
-        }
-
     private fun viewModel(
         online: Boolean = true,
         course: FakeCourseRepository = FakeCourseRepository(mapOf(1L to listOf(schedule("Algoritma", 540)))),
         deadlines: FakeDeadlineRepository = FakeDeadlineRepository(emptyMap()),
-        scheduler: FakeReminderScheduler = FakeReminderScheduler(),
         profile: ProfileEntity? = null,
     ) = BerandaViewModel(
         semesterRepository = FakeSemesterRepository(active),
@@ -165,7 +148,6 @@ class BerandaViewModelTest {
         announcementRepository = FakeAnnouncementRepository(),
         profileRepository = FakeProfileRepository(profile),
         connectivityObserver = FakeConnectivity(online),
-        reminderScheduler = scheduler,
         nowProvider = { now },
         zone = ZoneId.of("Asia/Jakarta"),
     )
@@ -221,12 +203,9 @@ private class FakeDeadlineRepository(
     deadlines: Map<Long, List<DeadlineEntity>>,
 ) : DeadlineRepository {
     private val data = deadlines.mapValues { (_, list) -> MutableStateFlow(list) }.toMutableMap()
-    val doneCalls = mutableListOf<Pair<Long, Boolean>>()
 
     override fun observeDeadlines(semesterId: Long): Flow<List<DeadlineEntity>> = data[semesterId] ?: flowOf(emptyList())
-    override suspend fun setDone(deadlineId: Long, done: Boolean) {
-        doneCalls += deadlineId to done
-    }
+    override suspend fun setDone(deadlineId: Long, done: Boolean) = Unit
 }
 
 private class FakeAnnouncementRepository : AnnouncementRepository {
@@ -245,11 +224,3 @@ private class FakeConnectivity(private val online: Boolean) : ConnectivityObserv
     override val isOnline: Flow<Boolean> = flowOf(online)
 }
 
-private class FakeReminderScheduler : ReminderScheduler {
-    val cancelled = mutableListOf<Long>()
-    override fun rebuildAll() = Unit
-    override fun scheduleForDeadline(deadline: DeadlineEntity, now: Long) = Unit
-    override fun cancelForDeadline(deadlineId: Long) {
-        cancelled += deadlineId
-    }
-}

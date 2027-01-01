@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -68,7 +67,6 @@ fun BerandaRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     BerandaScreen(
         state = state,
-        onMarkDone = viewModel::setDeadlineDone,
         onRefresh = viewModel::refresh,
         onOpenSettings = onOpenSettings,
         onOpenJadwal = onOpenJadwal,
@@ -84,7 +82,6 @@ fun BerandaRoute(
 @Composable
 fun BerandaScreen(
     state: BerandaUiState,
-    onMarkDone: (Long, Boolean) -> Unit,
     onRefresh: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenJadwal: () -> Unit,
@@ -325,21 +322,6 @@ fun BerandaScreen(
                                 style = design.type.calloutMedium,
                                 color = deadlineInk.copy(alpha = 0.85f),
                             )
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End,
-                        ) {
-                            TextButton(
-                                onClick = { onMarkDone(deadline.id, true) },
-                                shape = RoundedCornerShape(design.radius.segment),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.beranda_mark_done).uppercase(),
-                                    style = design.type.micro,
-                                    color = deadlineInk,
-                                )
-                            }
                         }
                     }
                     if (state.openDeadlineCount > 0) {

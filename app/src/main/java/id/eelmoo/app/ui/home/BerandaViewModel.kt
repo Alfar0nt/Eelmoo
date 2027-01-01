@@ -7,7 +7,6 @@ import id.eelmoo.app.AppContainer
 import id.eelmoo.app.core.feedback.Feedback
 import id.eelmoo.app.core.feedback.FeedbackBus
 import id.eelmoo.app.core.network.ConnectivityObserver
-import id.eelmoo.app.core.notifications.ReminderScheduler
 import id.eelmoo.app.data.entity.AnnouncementEntity
 import id.eelmoo.app.data.entity.DeadlineEntity
 import id.eelmoo.app.data.entity.ProfileEntity
@@ -41,7 +40,6 @@ class BerandaViewModel(
     private val announcementRepository: AnnouncementRepository,
     private val profileRepository: ProfileRepository,
     private val connectivityObserver: ConnectivityObserver,
-    private val reminderScheduler: ReminderScheduler,
     private val nowProvider: () -> Long = { System.currentTimeMillis() },
     private val zone: ZoneId = ZoneId.systemDefault(),
     private val refreshRemote: suspend () -> Unit = {},
@@ -114,25 +112,6 @@ class BerandaViewModel(
         started = SharingStarted.Eagerly,
         initialValue = BerandaUiState(loading = LoadingState(isInitialLoading = true)),
     )
-
-    fun setDeadlineDone(deadlineId: Long, done: Boolean) {
-        viewModelScope.launch {
-            runCatching {
-                deadlineRepository.setDone(deadlineId, done)
-                if (done) reminderScheduler.cancelForDeadline(deadlineId) else reminderScheduler.rebuildAll()
-            }.onSuccess {
-                feedback.success(
-                    if (done) "Tenggat ditandai selesai" else "Tenggat dibuka kembali",
-                )
-            }.onFailure {
-                feedback.error(
-                    "Gagal memperbarui tenggat",
-                    retryLabel = "Coba lagi",
-                    onRetry = { setDeadlineDone(deadlineId, done) },
-                )
-            }
-        }
-    }
 
     fun refresh() {
         if (refreshing.value) return
@@ -227,7 +206,6 @@ class BerandaViewModel(
                 announcementRepository = container.announcementRepository,
                 profileRepository = container.profileRepository,
                 connectivityObserver = container.connectivityObserver,
-                reminderScheduler = container.reminderScheduler,
                 refreshRemote = { container.remoteSyncRepository.refresh() },
             ) as T
         }

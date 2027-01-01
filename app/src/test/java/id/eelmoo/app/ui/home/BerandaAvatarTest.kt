@@ -26,7 +26,6 @@ class BerandaAvatarTest {
             EelmooTheme(mode = ThemeMode.DARK, dynamicColor = false) {
                 BerandaScreen(
                     state = BerandaUiState(profileName = "Sari Uji"),
-                    onMarkDone = { _, _ -> },
                     onRefresh = {},
                     onOpenSettings = {},
                     onOpenJadwal = {},
