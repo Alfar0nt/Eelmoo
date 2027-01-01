@@ -178,12 +178,6 @@ private fun WelcomePage() {
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            text = stringResource(R.string.onboarding_eyebrow),
-            style = design.type.micro,
-            color = colors.accentText,
-        )
-        Spacer(Modifier.height(design.spacing.tight))
-        Text(
             text = stringResource(R.string.onboarding_title_welcome),
             style = design.type.largeTitle,
             color = colors.ink,

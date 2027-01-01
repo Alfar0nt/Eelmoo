@@ -60,7 +60,7 @@ class OnboardingScreenTest {
         setOnboarding(onFinish = {})
 
         composeRule.onNodeWithText("Selamat datang di Eelmoo").assertIsDisplayed()
-        composeRule.onAllNodesWithText("EELMOO").assertCountEquals(1)
+        composeRule.onAllNodesWithText("EELMOO").assertCountEquals(0)
     }
 
     @Test

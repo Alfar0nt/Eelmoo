@@ -12,6 +12,7 @@ class ReminderWorker(
 ) : CoroutineWorker(appContext, params) {
     override suspend fun doWork(): Result {
         val container = (applicationContext as? EelmooApp)?.container ?: return Result.success()
+        if (!container.settingsRepository.notificationsEnabled.first()) return Result.success()
         val type = inputData.getString(WorkManagerReminderScheduler.KEY_TYPE) ?: return Result.success()
         val id = inputData.getLong(WorkManagerReminderScheduler.KEY_ID, -1L)
         if (id < 0) return Result.success()

@@ -43,7 +43,7 @@ class RemoteSyncRepository(
             val dto = client.fetchAnnouncements()
             val entities = dto.announcements.mapNotNull { it.toEntity() }
             val fresh = announcementRepository.upsertFromRemote(entities, now)
-            fresh.forEach { notifier.notify(it) }
+            if (settings.notificationsEnabled.first()) fresh.forEach { notifier.notify(it) }
             settings.setLastAnnouncementCheckAt(now)
             fresh
         }.getOrDefault(emptyList())

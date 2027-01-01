@@ -42,6 +42,8 @@ class SettingsViewModel(
     private val credentialStore: SecureCredentialStore,
     private val feedback: FeedbackBus = Feedback.bus,
     private val wipeAllData: suspend () -> Unit = {},
+    private val onNotificationsChanged: (Boolean) -> Unit = {},
+    private val onReminderOffsetSaved: () -> Unit = {},
 ) : ViewModel() {
     private val draft = MutableStateFlow<Int?>(null)
     private val loaded = MutableStateFlow(false)
@@ -117,7 +119,10 @@ class SettingsViewModel(
     }
 
     fun setNotificationsEnabled(enabled: Boolean) {
-        viewModelScope.launch { settingsRepository.setNotificationsEnabled(enabled) }
+        viewModelScope.launch {
+            settingsRepository.setNotificationsEnabled(enabled)
+            onNotificationsChanged(enabled)
+        }
     }
 
     fun setReminderOffsetDraft(minutes: Int) {
@@ -129,6 +134,7 @@ class SettingsViewModel(
         draft.value = value
         viewModelScope.launch {
             settingsRepository.setClassReminderOffsetMinutes(value)
+            onReminderOffsetSaved()
             feedback.success("Pengingat kelas disimpan")
         }
     }
@@ -227,6 +233,11 @@ class SettingsViewModel(
                 settingsRepository = container.settingsRepository,
                 credentialStore = container.credentialStore,
                 wipeAllData = { container.wipeAllData.wipeAllData() },
+                onNotificationsChanged = { enabled ->
+                    if (enabled) container.reminderScheduler.rebuildAll()
+                    else container.reminderScheduler.cancelAll()
+                },
+                onReminderOffsetSaved = { container.reminderScheduler.rebuildAll() },
             ) as T
         }
     }

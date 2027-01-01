@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 
 interface ReminderScheduler {
     fun rebuildAll()
+    fun cancelAll()
     fun scheduleForDeadline(deadline: DeadlineEntity, now: Long)
     fun cancelForDeadline(deadlineId: Long)
 }
@@ -25,6 +26,12 @@ class WorkManagerReminderScheduler(private val context: Context) : ReminderSched
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    override fun cancelAll() {
+        val workManager = WorkManager.getInstance(appContext)
+        workManager.cancelAllWorkByTag(TAG_CLASS)
+        workManager.cancelAllWorkByTag(TAG_DEADLINE)
+    }
+
     override fun rebuildAll() {
         scope.launch {
             val container = (appContext as? EelmooApp)?.container ?: return@launch
@@ -32,6 +39,7 @@ class WorkManagerReminderScheduler(private val context: Context) : ReminderSched
             val workManager = runCatching { WorkManager.getInstance(appContext) }.getOrNull() ?: return@launch
             workManager.cancelAllWorkByTag(TAG_CLASS)
             workManager.cancelAllWorkByTag(TAG_DEADLINE)
+            if (!container.settingsRepository.notificationsEnabled.first()) return@launch
             val now = System.currentTimeMillis()
 
             val schedule = container.courseRepository.observeWeeklySchedule(active.id).first()
@@ -48,6 +56,7 @@ class WorkManagerReminderScheduler(private val context: Context) : ReminderSched
 
     private suspend fun scheduleForSlotInternal(slot: ScheduleItem, now: Long) {
         val container = (appContext as? EelmooApp)?.container ?: return
+        if (!container.settingsRepository.notificationsEnabled.first()) return
         val offset = container.settingsRepository.classReminderOffsetMinutes.first()
         val trigger = ReminderPlanner.nextClassReminder(now, slot, offset) ?: return
         enqueueReminder(
@@ -61,6 +70,21 @@ class WorkManagerReminderScheduler(private val context: Context) : ReminderSched
     }
 
     override fun scheduleForDeadline(deadline: DeadlineEntity, now: Long) {
+        val container = (appContext as? EelmooApp)?.container
+        if (container != null) {
+            scope.launch {
+                if (!container.settingsRepository.notificationsEnabled.first()) {
+                    cancelForDeadline(deadline.id)
+                } else {
+                    scheduleForDeadlineInternal(deadline, now)
+                }
+            }
+            return
+        }
+        scheduleForDeadlineInternal(deadline, now)
+    }
+
+    private fun scheduleForDeadlineInternal(deadline: DeadlineEntity, now: Long) {
         if (deadline.isDone) {
             cancelForDeadline(deadline.id)
             return
