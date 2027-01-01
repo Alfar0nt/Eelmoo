@@ -1464,3 +1464,30 @@ Worker 1 and Worker 2 reviewed the draft; no code was changed. Apply these decis
 - **#4 Settings order:** “Aktifkan notifikasi” before “Pengingat kelas”; when notifications off, class-reminder slider is muted/disabled and non-interactive.
 - **#8/#9 theme & Figma parity:** selected Schedule day and Apple light segments use readable ink; Neo dark shadow `#0A0B0D`, light shadow `#0D0D0D`, dark onAccent `#12140A`; Beranda deadline card uses orange error fill (`#FF5A1F` light / `#D97757` dark) with readable ink; ongoing schedule card uses accent highlight; next nearest class gets distinct secondary highlight; audit owned normal screens for Neo light/dark color/layout parity with Figma.
 - Verify: test/build/lint; report in pane; no commit/push; no device collision (Worker 1 owns device).
+
+## Phase 9 — Legal, Data Wipe, Settings Order, README Stats (2027-01-01)
+
+Decisions (user): #7 analytics = **Option A** (zero-backend; GitHub Releases downloads + repo stars only, no user data). Legal step after welcome = 2 required checkboxes. Delete-data requires typing `yakin` then `yakin banget`. Developer mode section moves to the very bottom of Settings. Beranda deadline card loses `Tandai selesai`.
+
+### Task 35 — Legal acceptance + data wipe (Worker 1, worktree `../Eelmoo-wt-worker-1`, branch `worker/9-core`)
+**Files:** Create `ui/legal/LegalTexts.kt`, `ui/legal/LegalScreen.kt`; Modify `ui/onboarding/OnboardingScreen.kt`, `ui/app/AppViewModel.kt`, `ui/app/AppUiState.kt` (if separate), `ui/app/EelmooApp.kt`, `data/prefs/SettingsRepository.kt` + proto `settings.proto` (field `legal_accepted = 12`), `data/AppDatabase.kt` (or new `data/WipeAllData.kt`), `ui/settings/SettingsViewModel.kt`, `ui/settings/SettingsScreen.kt` (only the `developer` item move + `Hapus data` item), `res/values/strings.xml`; Test `LegalAcceptanceTest`, `WipeAllDataTest`, `SettingsViewModelTest`, fakes updated.
+**Interfaces:**
+- Produces: `SettingsRepository.legalAccepted: Flow<Boolean>`, `suspend fun setLegalAccepted(Boolean)`; `class WipeAllData(db: AppDatabase, credentialStore: SecureCredentialStore, draftStores: List<DraftStore>, dataStoreCleanup: suspend () -> Unit)` with `suspend fun wipeAllData()` (Room `clearAllTables`, credential `clear()`, drafts `clear()`, WebView cookies/cache via injected lambda); `LegalDocument { PRIVACY_POLICY, TERMS_OF_SERVICE }` + `legalTitleRes(doc)`, `legalBodyRes(doc)`; `EelmooDestinations.LEGAL = "legal/{doc}"`.
+- Consumes: `SettingsRepository.onboardingSeen/setOnboardingSeen`, `FeedbackBus`.
+**Steps (TDD):**
+1. Write failing tests: `OnboardingScreenTest.mulaiDisabledUntilBothChecked` (tap `Mulai` with none/one checked → `completeOnboarding()` not called; both → called once); `WipeAllDataTest.wipeClearsRoomCredentialAndDrafts`; `SettingsViewModelTest.confirmWipeRequiresBothPhrases` (`yakin` only → no wipe; `yakin`+`yakin banget` → wipe called once and feedback `Data aplikasi dihapus`).
+2. Implement: onboarding page 5 after welcome: two checkboxes `Saya membaca dan menyetujui Kebijakan Privasi` + `Syarat & Layanan` (each title is a link opening `EelmooDestinations.LEGAL`); `Mulai` enabled iff both; `completeOnboarding()` also sets `legalAccepted=true`. Existing users (`onboardingSeen && !legalAccepted`) see the legal page once on launch.
+3. `LegalTexts.kt` (Bahasa Indonesia): privacy = data lokal (Room/DataStore), kredensial SIAMIK terenkripsi Tink/Keystore, tidak ada server/analytics, tidak mengirim data ke pengembang, hanya koneksi ke domain UPNVJT + raw.githubusercontent.com; terms = tidak resmi UPNVJT, tanpa jaminan, CAPTCHA manual, pengguna bertanggung jawab, dilarang menyalahgunakan. Keep each ≤ 12 paragraphs, plain language.
+4. `WipeAllData.wipeAllData()` + `SettingsViewModel` state `wipeStep: 0|1|2`, `wipeInput`, `confirmWipePhrase()`; dialog 1: warning + field `Ketik yakin`; dialog 2: field `Ketik yakin banget` + `Hapus permanen`; on success feedback success and app returns to onboarding (onboardingSeen=false, legalAccepted=false).
+5. Settings: move `developer` section to the last item (after `about`); add `Hapus data aplikasi` item (destructive style) inside `about` section above `Tentang Eelmoo` link.
+6. `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug` → BUILD SUCCESSFUL; `node --check` n/a. Device smoke (exclusive): fresh install → welcome → legal page (Mulai disabled until both) → Beranda; Settings → Hapus data → type both phrases → back to onboarding; developer mode last.
+**DoD:** tests above pass; lint 0 errors; status block updated; no commit/push by worker.
+
+### Task 36 — Beranda compact + README stats (Worker 2, worktree `../Eelmoo-wt-worker-2`, branch `worker/9-ui`)
+**Files:** Modify `ui/home/BerandaScreen.kt`, `ui/home/BerandaViewModel.kt` (remove `setDeadlineDone` wiring only if unused elsewhere; keep repository API), `res/values/strings.xml` (remove `beranda_mark_done` if unused), `README.md` (Planner owns docs — Worker 2 provides the README snippet in its status block instead of editing README); Test `BerandaScreenTest` (update any assertion on `Tandai selesai`).
+**Steps:**
+1. Update `BerandaScreenTest`: assert no node with text `TANDAI SELESAI` exists and that `Pengumuman` section header is visible without scrolling on a 390×844 viewport when 2 deadlines exist.
+2. Remove the `Tandai selesai` button + its string; deadline card keeps title, course, due, overdue color.
+3. Draft README section `## Statistik` in the status block: GitHub release-download badge (`https://img.shields.io/github/downloads/Alfar0nt/Eelmoo/total`), stars badge, and Star History chart (`https://api.star-history.com/svg?repos=Alfar0nt/Eelmoo&type=Date`) with a note that no user analytics exist by design. Planner pastes it.
+4. `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug` → BUILD SUCCESSFUL. No device access (Worker 1 owns device).
+**DoD:** tests pass; no `beranda_mark_done` reference remains; lint 0 errors; status block updated with README snippet.
