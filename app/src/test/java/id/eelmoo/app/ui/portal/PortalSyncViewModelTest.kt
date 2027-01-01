@@ -316,6 +316,176 @@ class PortalSyncViewModelTest {
     }
 
     @Test
+    fun confirmLoginPromptStopsProgressAndResumesAfterLogin() = runTest(mainDispatcher.testDispatcher) {
+        val vm = viewModel()
+
+        vm.syncBoth()
+        vm.onPayload(
+            payload(
+                "ILMU2_AUTH_REQUIRED",
+                "{}",
+                "https://ilmu2.upnjatim.ac.id/login/index.php",
+            ),
+        )
+        advanceUntilIdle()
+        var state = vm.uiState.value
+        assertTrue(state.showLoginPrompt)
+        assertFalse(state.isSyncing)
+
+        vm.confirmLoginPrompt()
+        state = vm.uiState.value
+        assertTrue(state.showWebView)
+        assertFalse(state.showLoginPrompt)
+        assertFalse(state.isSyncing)
+        assertEquals(PortalTab.ILMU2, state.pendingSyncTab)
+
+        vm.onPageVisited("https://accounts.google.com/signin")
+        assertFalse(vm.uiState.value.isSyncing)
+        vm.onPageVisited("https://ilmu2.upnjatim.ac.id/login/index.php")
+        assertFalse(vm.uiState.value.isSyncing)
+
+        vm.onPageVisited("https://ilmu2.upnjatim.ac.id/my/courses.php")
+        state = vm.uiState.value
+        assertTrue(state.isSyncing)
+        assertFalse(state.showWebView)
+        assertNull(state.pendingSyncTab)
+        assertEquals(PortalRequest.SYNC, state.request)
+
+        vm.onPayload(
+            payload(
+                "ILMU2_COURSES",
+                """{"courses":[{"id":10,"title":"Sistem Informasi"}]}""",
+                "https://ilmu2.upnjatim.ac.id/my/courses.php",
+            ),
+        )
+        vm.onPayload(
+            payload(
+                "ILMU2_DEADLINES",
+                """{"deadlines":[]}""",
+                "https://ilmu2.upnjatim.ac.id/my/courses.php",
+            ),
+        )
+        advanceUntilIdle()
+        state = vm.uiState.value
+        assertEquals(PortalRequest.SYNC_SIAMIK, state.request)
+        assertTrue(state.isSyncing)
+
+        vm.onPayload(payload("SIAMIK_AUTH_REQUIRED", "{}", mainUrl))
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.showLoginPrompt)
+        assertFalse(vm.uiState.value.isSyncing)
+
+        vm.confirmLoginPrompt()
+        state = vm.uiState.value
+        assertFalse(state.isSyncing)
+        assertTrue(state.showWebView)
+        assertEquals(PortalTab.SIAMIK, state.pendingSyncTab)
+
+        vm.onPageVisited(PortalUrls.SIAMIK_LOGIN)
+        assertFalse(vm.uiState.value.isSyncing)
+        vm.onPageVisited(mainUrl)
+        state = vm.uiState.value
+        assertTrue(state.isSyncing)
+        assertFalse(state.showWebView)
+        assertNull(state.pendingSyncTab)
+        assertEquals(PortalRequest.SYNC_SIAMIK, state.request)
+
+        vm.onPayload(payload("SIAMIK_SYNC", fullPayloadJson, mainUrl))
+        advanceUntilIdle()
+        state = vm.uiState.value
+        assertFalse(state.isSyncing)
+        assertTrue(state.syncResult != null)
+    }
+
+    @Test
+    fun applyBothSavesProfileAndKrsAndSemester() = runTest(mainDispatcher.testDispatcher) {
+        val profileRepo = FakeProfileRepository()
+        val courseRepo = FakeCourseRepository()
+        val semesterRepo = FakeSemesterRepository()
+        val vm = viewModel(
+            initialRequest = PortalRequest.SYNC_SIAMIK,
+            profileRepo = profileRepo,
+            courseRepo = courseRepo,
+            semesterRepo = semesterRepo,
+        )
+        val json = """
+            {
+              "profile": {"nama":"Mahasiswa Contoh","npm":"21083010001","prodi":"Informatika"},
+              "krs": [{"kode":"SI231110","nama":"Sistem Informasi","sks":3,"kelas":"A","ruang":"G215"}],
+              "transkrip": [
+                {"semester":"1","kode":"SI100","nama":"Dasar","sks":3,"nilai":"A"},
+                {"semester":"2","kode":"SI200","nama":"Lanjut","sks":3,"nilai":"B"}
+              ]
+            }
+        """.trimIndent()
+
+        vm.onPayload(payload("SIAMIK_SYNC", json, mainUrl))
+        advanceUntilIdle()
+
+        val result = vm.uiState.value.syncResult
+        assertTrue(result != null)
+        assertTrue(result!!.canApplyProfile)
+        assertEquals(3, result.detectedSemester)
+        assertEquals(1, result.currentSemester)
+        assertEquals(0, profileRepo.saves)
+        assertEquals(0, courseRepo.imports.size)
+
+        vm.applySiamikSync()
+        advanceUntilIdle()
+
+        assertEquals(1, profileRepo.saves)
+        assertEquals("Mahasiswa Contoh", profileRepo.saved.single().nama)
+        assertEquals("21083010001", profileRepo.saved.single().npm)
+        assertEquals("Informatika", profileRepo.saved.single().prodi)
+        assertNull(profileRepo.draftStore.profileDraft.draft.value)
+        assertEquals(1, courseRepo.imports.size)
+        assertEquals(1L, courseRepo.imports.single().first)
+        assertEquals(1, courseRepo.imports.single().second.size)
+        assertNull(courseRepo.imports.single().second.single().dayOfWeek)
+        assertNull(profileRepo.draftStore.krsDraft.draft.value)
+        assertEquals(listOf(3), semesterRepo.updates)
+        assertNull(vm.uiState.value.syncResult)
+    }
+
+    @Test
+    fun semesterDetectionFromTranscriptProfileAndInactiveTranscript() =
+        runTest(mainDispatcher.testDispatcher) {
+            val transcriptVm = viewModel(initialRequest = PortalRequest.SYNC_SIAMIK)
+            transcriptVm.onPayload(
+                payload(
+                    "SIAMIK_SYNC",
+                    """{"profile":{"nama":"A","npm":"1","prodi":"SI"},"transkrip":[{"semester":"1","nama":"A"},{"semester":"2","nama":"B"}]}""",
+                    mainUrl,
+                ),
+            )
+            advanceUntilIdle()
+            assertEquals(3, transcriptVm.uiState.value.syncResult?.detectedSemester)
+
+            val profileVm = viewModel(initialRequest = PortalRequest.SYNC_SIAMIK)
+            profileVm.onPayload(
+                payload(
+                    "SIAMIK_SYNC",
+                    """{"profile":{"nama":"A","npm":"1","prodi":"SI","semester":4},"transkrip":[{"semester":"2","nama":"B"}]}""",
+                    mainUrl,
+                ),
+            )
+            advanceUntilIdle()
+            assertEquals(4, profileVm.uiState.value.syncResult?.detectedSemester)
+
+            val inactiveVm = viewModel(initialRequest = PortalRequest.SYNC_SIAMIK)
+            inactiveVm.onPayload(
+                payload(
+                    "SIAMIK_SYNC",
+                    """{"profile":{"nama":"A","npm":"1","prodi":"SI"},"transkrip":[{"semester":"-","nama":"A","nilai":"A"}]}""",
+                    mainUrl,
+                ),
+            )
+            advanceUntilIdle()
+            assertEquals(0, inactiveVm.uiState.value.syncResult?.krsCount)
+            assertNull(inactiveVm.uiState.value.syncResult?.detectedSemester)
+        }
+
+    @Test
     fun landingSyncRunsHiddenAndPromptsLoginOnlyWhenNeeded() =
         runTest(mainDispatcher.testDispatcher) {
             val vm = viewModel()
@@ -373,11 +543,13 @@ class PortalSyncViewModelTest {
     private fun viewModel(
         initialRequest: PortalRequest = PortalRequest.NONE,
         profileRepo: FakeProfileRepository = FakeProfileRepository(),
+        courseRepo: FakeCourseRepository = FakeCourseRepository(),
+        semesterRepo: FakeSemesterRepository = FakeSemesterRepository(),
     ): PortalViewModel = PortalViewModel(
         settingsRepository = FakeSettingsRepository(),
         credentialStore = FakeCredentialStore(),
-        courseRepository = FakeCourseRepository(),
-        semesterRepository = FakeSemesterRepository(),
+        courseRepository = courseRepo,
+        semesterRepository = semesterRepo,
         ilmu2SyncRepository = FakeIlmu2SyncRepository(),
         krsDraftStore = profileRepo.draftStore.krsDraft,
         profileDraftStore = profileRepo.draftStore.draft,
@@ -392,11 +564,13 @@ private class FakeProfileRepository(
     private val stored: ProfileEntity? = null,
 ) : ProfileRepository {
     var saves = 0
+    val saved = mutableListOf<ProfileEntity>()
     val academic = FakeSiamikAcademicRepository()
     val draftStore = DraftStoresBundle()
     override fun observeProfile(): Flow<ProfileEntity?> = flowOf(stored)
     override suspend fun saveProfile(profile: ProfileEntity) {
         saves++
+        saved += profile
     }
 }
 
@@ -510,9 +684,13 @@ private class FakeCredentialStore : SecureCredentialStore {
 }
 
 private class FakeCourseRepository : CourseRepository {
+    val imports = mutableListOf<Pair<Long, List<KrsCourseRow>>>()
     override fun observeCourses(semesterId: Long): Flow<List<CourseEntity>> = flowOf(emptyList())
     override fun observeWeeklySchedule(semesterId: Long): Flow<List<ScheduleItem>> = flowOf(emptyList())
-    override suspend fun importCourses(semesterId: Long, rows: List<KrsCourseRow>) = KrsImportResult(0, 0)
+    override suspend fun importCourses(semesterId: Long, rows: List<KrsCourseRow>): KrsImportResult {
+        imports += semesterId to rows
+        return KrsImportResult(rows.size, 0)
+    }
     override suspend fun addCourse(semesterId: Long, row: KrsCourseRow) = 0L
     override suspend fun updateCourse(courseId: Long, row: KrsCourseRow) = Unit
     override suspend fun deleteCourse(courseId: Long) = Unit
@@ -523,12 +701,16 @@ private class FakeCourseRepository : CourseRepository {
 }
 
 private class FakeSemesterRepository : SemesterRepository {
-    private val active = SemesterEntity(1, "2026/2027", id.eelmoo.app.domain.model.Term.GANJIL, 1, true, 1L)
+    var active = SemesterEntity(1, "2026/2027", id.eelmoo.app.domain.model.Term.GANJIL, 1, true, 1L)
+    val updates = mutableListOf<Int>()
     override fun observeActive(): Flow<SemesterEntity?> = flowOf(active)
     override fun observeArchived(): Flow<List<SemesterEntity>> = flowOf(emptyList())
     override suspend fun getActive(): SemesterEntity = active
     override suspend fun ensureInitial(now: Long): SemesterEntity = active
-    override suspend fun updateActiveNumber(number: Int) = Unit
+    override suspend fun updateActiveNumber(number: Int) {
+        updates += number
+        active = active.copy(number = number)
+    }
     override suspend fun rollover(target: RolloverTarget, now: Long): RolloverResult = error("unused")
 }
 

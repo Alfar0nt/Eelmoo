@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import id.eelmoo.app.AppContainer
 import id.eelmoo.app.core.debug.DebugLog
+import id.eelmoo.app.data.entity.ProfileEntity
 import id.eelmoo.app.data.krs.LecturerExtractor
 import id.eelmoo.app.data.prefs.SecureCredentialStore
 import id.eelmoo.app.data.prefs.SettingsRepository
@@ -51,6 +52,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 class PortalViewModel(
     private val settingsRepository: SettingsRepository,
@@ -121,6 +125,7 @@ class PortalViewModel(
                 showWebView = false,
                 showLoginPrompt = false,
                 request = if (it.isSyncing) it.request else PortalRequest.NONE,
+                pendingSyncTab = if (it.isSyncing) it.pendingSyncTab else null,
                 error = if (it.isSyncing) it.error else null,
             )
         }
@@ -143,6 +148,7 @@ class PortalViewModel(
                 showConsent = it.showConsent || (tab == PortalTab.SIAMIK && !it.consentAccepted),
                 showWebView = true,
                 showLoginPrompt = false,
+                pendingSyncTab = null,
                 isSyncing = false,
                 error = null,
             )
@@ -163,19 +169,20 @@ class PortalViewModel(
 
     private fun startIlmu2Sync() {
         DebugLog.record("ILMU2", "sync start hidden=$hiddenSync")
-        _uiState.update {
-            it.copy(
-                tab = PortalTab.ILMU2,
-                request = PortalRequest.SYNC,
-                startUrl = PortalUrls.ILMU2_HOME,
-                urlToken = it.urlToken + 1,
-                showWebView = !hiddenSync,
-                showLoginPrompt = false,
-                error = null,
-                isSyncing = true,
-                ilmu2EmptyDismissed = false,
-            )
-        }
+            _uiState.update {
+                it.copy(
+                    tab = PortalTab.ILMU2,
+                    request = PortalRequest.SYNC,
+                    startUrl = PortalUrls.ILMU2_HOME,
+                    urlToken = it.urlToken + 1,
+                    showWebView = !hiddenSync,
+                    showLoginPrompt = false,
+                    pendingSyncTab = null,
+                    error = null,
+                    isSyncing = true,
+                    ilmu2EmptyDismissed = false,
+                )
+            }
     }
 
     fun openIlmu2() {
@@ -189,6 +196,7 @@ class PortalViewModel(
                 urlToken = it.urlToken + 1,
                 showWebView = true,
                 showLoginPrompt = false,
+                pendingSyncTab = null,
                 error = null,
             )
         }
@@ -205,6 +213,7 @@ class PortalViewModel(
                 urlToken = it.urlToken + 1,
                 showWebView = true,
                 showLoginPrompt = false,
+                pendingSyncTab = null,
                 showConsent = it.showConsent || !it.consentAccepted,
                 error = null,
             )
@@ -219,6 +228,7 @@ class PortalViewModel(
                 showWebView = false,
                 showLoginPrompt = false,
                 request = PortalRequest.NONE,
+                pendingSyncTab = null,
                 isSyncing = false,
                 error = null,
             )
@@ -226,7 +236,7 @@ class PortalViewModel(
     }
 
     fun dismissLoginPrompt() {
-        _uiState.update { it.copy(showLoginPrompt = false) }
+        _uiState.update { it.copy(showLoginPrompt = false, pendingSyncTab = null) }
     }
 
     /** Opens the login page in the WebView for the tab that blocked the last sync. */
@@ -241,7 +251,8 @@ class PortalViewModel(
                 showLoginPrompt = false,
                 startUrl = loginUrl,
                 urlToken = it.urlToken + 1,
-                isSyncing = true,
+                isSyncing = false,
+                pendingSyncTab = tab,
                 error = null,
                 showConsent = it.showConsent || (tab == PortalTab.SIAMIK && !it.consentAccepted),
             )
@@ -279,6 +290,7 @@ class PortalViewModel(
                 showWebView = !hiddenSync,
                 showLoginPrompt = false,
                 isSyncing = isSiamikSync || request == PortalRequest.SYNC,
+                pendingSyncTab = null,
                 syncResult = null,
                 error = null,
             )
@@ -313,6 +325,63 @@ class PortalViewModel(
         if (!canOpen) return
         _uiState.update {
             it.copy(profileReady = true, syncResult = null, request = PortalRequest.NONE)
+        }
+    }
+
+    fun applySiamikSync() {
+        val result = _uiState.value.syncResult ?: return
+        viewModelScope.launch {
+            runCatching {
+                val now = nowProvider()
+                val semester = semesterRepository.getActive()
+                    ?: semesterRepository.ensureInitial(now)
+                val draft = profileDraftStore.draft.value
+                if (draft != null && draft.nama.isNotBlank() && draft.npm.isNotBlank() && draft.prodi.isNotBlank()) {
+                    val normalized = draft.copy(
+                        nama = draft.nama.trim().replace(Regex("\\s+"), " "),
+                        npm = draft.npm.trim(),
+                        prodi = draft.prodi.trim().replace(Regex("\\s+"), " "),
+                    )
+                    val saved = profileRepository.observeProfile().first()
+                    val same = saved != null &&
+                        canonicalText(saved.nama) == canonicalText(normalized.nama) &&
+                        saved.npm.trim() == normalized.npm &&
+                        canonicalText(saved.prodi) == canonicalText(normalized.prodi)
+                    if (!same) {
+                        profileRepository.saveProfile(
+                            ProfileEntity(
+                                nama = normalized.nama,
+                                npm = normalized.npm,
+                                prodi = normalized.prodi,
+                                updatedAt = now,
+                            ),
+                        )
+                    }
+                    profileDraftStore.clear()
+                }
+                val krsDraft = krsDraftStore.draft.value
+                val krsRows = krsDraft?.rows.orEmpty().filter { it.nama.isNotBlank() }
+                if (krsRows.isNotEmpty()) {
+                    courseRepository.importCourses(semester.id, krsRows)
+                }
+                if (krsDraft != null) krsDraftStore.clear()
+                val detected = result.detectedSemester
+                if (detected != null && detected != semester.number) {
+                    semesterRepository.updateActiveNumber(detected)
+                }
+                DebugLog.record(
+                    "SIAMIK",
+                    "apply both profile=${draft != null} krs=${krsRows.size} semester=$detected",
+                )
+                Feedback.bus.success("Data SIAMIK diterapkan")
+                _uiState.update {
+                    it.copy(syncResult = null, error = null, request = PortalRequest.NONE)
+                }
+            }.onFailure {
+                DebugLog.record("SIAMIK", "apply failed")
+                Feedback.bus.error("Gagal menerapkan data SIAMIK")
+                _uiState.update { it.copy(error = "Gagal menerapkan data SIAMIK.") }
+            }
         }
     }
 
@@ -386,6 +455,7 @@ class PortalViewModel(
 
     fun onPageVisited(url: String?) {
         if (url == null) return
+        resumePendingSync(url)
         val state = _uiState.value
         val isSiamikRequest = state.request == PortalRequest.SYNC_SIAMIK ||
             state.request == PortalRequest.KRS ||
@@ -404,6 +474,30 @@ class PortalViewModel(
         }
         if (PortalOriginGuard.isSiamik(url)) {
             _uiState.update { it.copy(error = null, showLoginPrompt = false) }
+        }
+    }
+
+    private fun resumePendingSync(url: String) {
+        val state = _uiState.value
+        val pending = state.pendingSyncTab ?: return
+        val authenticated = when (pending) {
+            PortalTab.ILMU2 -> PortalOriginGuard.isIlmu2(url) && !url.contains("/login/", ignoreCase = true)
+            PortalTab.SIAMIK -> PortalOriginGuard.isSiamik(url) && !PortalOriginGuard.isSiamikLogin(url)
+        }
+        if (!authenticated) return
+        val request = state.request
+        DebugLog.record("PORTAL", "resume sync after login tab=${pending.name} request=${request.name}")
+        _uiState.update { it.copy(pendingSyncTab = null) }
+        when (request) {
+            PortalRequest.SYNC -> {
+                hiddenSync = true
+                startIlmu2Sync()
+            }
+            PortalRequest.SYNC_SIAMIK, PortalRequest.KRS, PortalRequest.PROFILE -> {
+                hiddenSync = true
+                selectRequest(request)
+            }
+            PortalRequest.NONE -> Unit
         }
     }
 
@@ -551,6 +645,7 @@ class PortalViewModel(
                     request = PortalRequest.NONE,
                     showWebView = false,
                     showLoginPrompt = false,
+                    pendingSyncTab = null,
                 )
             }
         }
@@ -705,18 +800,39 @@ class PortalViewModel(
             val hasProfile = sync.profile != null ||
                 profileDraftStore.draft.value != null ||
                 profileRepository.observeProfile().first() != null
+            val canApplyProfile = profileDraftStore.draft.value != null
             val krsCount = if (sync.krs != null) sync.krs.size else krsDraftStore.draft.value?.rows?.size ?: 0
             val presensiCount = siamikAcademicRepository.observePresensi().first().size
             val transcriptCount = siamikAcademicRepository.observeTranscript().first().size
+            val profileSemester = runCatching {
+                json.parseToJsonElement(payload.json)
+                    .jsonObject["profile"]
+                    ?.jsonObject
+                    ?.get("semester")
+                    ?.jsonPrimitive
+                    ?.contentOrNull
+                    ?.trim()
+                    ?.toIntOrNull()
+                    ?.takeIf { it in 1..14 }
+            }.getOrNull()
+            val transcriptMax = sync.transkrip.orEmpty().mapNotNull { row ->
+                Regex("\\d+").find(row.semester)?.value?.toIntOrNull()
+            }.maxOrNull()
+            val detectedSemester = profileSemester
+                ?: transcriptMax?.let { (it + 1).coerceIn(1, 8) }
+            val activeSemester = semesterRepository.getActive() ?: semesterRepository.ensureInitial(now)
             val summary = SiamikSyncResultUi(
                 hasProfile = hasProfile,
+                canApplyProfile = canApplyProfile,
                 krsCount = krsCount,
                 presensiCount = presensiCount,
                 transcriptCount = transcriptCount,
+                detectedSemester = detectedSemester,
+                currentSemester = activeSemester.number,
             )
             DebugLog.record(
                 "SIAMIK",
-                "sync result profile=$hasProfile krs=$krsCount presensi=$presensiCount transkrip=$transcriptCount",
+                "sync result profile=$hasProfile applyProfile=$canApplyProfile krs=$krsCount presensi=$presensiCount transkrip=$transcriptCount semester=$detectedSemester/${activeSemester.number}",
             )
             val request = _uiState.value.request
             val shortcutFulfilled = when (request) {
@@ -735,6 +851,7 @@ class PortalViewModel(
                     syncResult = if (shortcutFulfilled) null else summary,
                     showWebView = false,
                     showLoginPrompt = false,
+                    pendingSyncTab = null,
                 )
             }
             if (fromSyncBoth && hasProfile && profileDraftStore.draft.value == null) {

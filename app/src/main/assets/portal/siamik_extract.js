@@ -179,7 +179,13 @@
     var prodi = valueAfterLabel(['program studi', 'prodi']) || findPair('program studi') ||
       findPair('prodi') || findLine(/^(?:Program Studi|Prodi)\s*[:=]\s*(.+)$/i);
     if (!nama || !npm || !prodi) return null;
-    return { nama: nama, npm: npm, prodi: prodi };
+    var semesterRaw = valueAfterLabel(['semester', 'semester aktif']) ||
+      findPair('semester aktif') || findPair('semester') ||
+      findLine(/^(?:Semester(?:\s+Aktif)?)\s*[:=]\s*(.+)$/i);
+    var semesterMatch = String(semesterRaw || '').match(/\d+/);
+    var profile = { nama: nama, npm: npm, prodi: prodi };
+    if (semesterMatch) profile.semester = Number(semesterMatch[0]);
+    return profile;
   }
 
   function parsePresensi(doc) {

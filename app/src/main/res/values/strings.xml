@@ -358,4 +358,6 @@
     <string name="about_saweria">Saweria</string>
     <string name="about_license_title">Lisensi</string>
     <string name="about_license_body">MIT License. Lihat berkas LICENSE di repositori.</string>
+    <string name="portal_sync_apply_both">Terapkan keduanya</string>
+    <string name="portal_sync_result_semester">Semester terdeteksi: %1$d · semester aktif: %2$d</string>
 </resources>

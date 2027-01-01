@@ -9,9 +9,12 @@ enum class Ilmu2SyncState { IDLE, AUTH_REQUIRED, EMPTY, SYNCED }
 
 data class SiamikSyncResultUi(
     val hasProfile: Boolean,
+    val canApplyProfile: Boolean = false,
     val krsCount: Int,
     val presensiCount: Int,
     val transcriptCount: Int,
+    val detectedSemester: Int? = null,
+    val currentSemester: Int? = null,
 )
 
 object PortalUrls {
@@ -28,6 +31,7 @@ data class PortalUiState(
     val showWebView: Boolean = false,
     val showLoginPrompt: Boolean = false,
     val loginPromptTab: PortalTab = PortalTab.SIAMIK,
+    val pendingSyncTab: PortalTab? = null,
     val request: PortalRequest = PortalRequest.NONE,
     val startUrl: String = PortalUrls.ILMU2_HOME,
     val urlToken: Int = 0,

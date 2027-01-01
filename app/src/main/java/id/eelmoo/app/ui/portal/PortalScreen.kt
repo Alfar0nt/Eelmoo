@@ -82,6 +82,7 @@ fun PortalRoute(
         onConfirmLogin = viewModel::confirmLoginPrompt,
         onSyncOpenKrs = viewModel::confirmSyncKrs,
         onSyncOpenProfile = viewModel::checkSyncProfile,
+        onApplySync = viewModel::applySiamikSync,
         onDismissSyncResult = viewModel::dismissSyncResult,
         onRequestKrs = viewModel::requestKrs,
         onRequestProfile = viewModel::requestProfile,
@@ -128,6 +129,7 @@ fun PortalScreen(
     onSyncSiamik: () -> Unit = {},
     onSyncOpenKrs: () -> Unit = {},
     onSyncOpenProfile: () -> Unit = {},
+    onApplySync: () -> Unit = {},
     onDismissSyncResult: () -> Unit = {},
     onSyncBoth: () -> Unit = {},
     onOpenSiamik: () -> Unit = {},
@@ -164,6 +166,7 @@ fun PortalScreen(
             result = result,
             onOpenKrs = onSyncOpenKrs,
             onOpenProfile = onSyncOpenProfile,
+            onApplyBoth = onApplySync,
             onDismiss = onDismissSyncResult,
         )
     }
@@ -551,12 +554,29 @@ private fun SyncResultDialog(
     result: SiamikSyncResultUi,
     onOpenKrs: () -> Unit,
     onOpenProfile: () -> Unit,
+    onApplyBoth: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val design = LocalEelmooDesign.current; val colors = design.colors
     val profileLabel = stringResource(
         if (result.hasProfile) R.string.portal_sync_result_yes else R.string.portal_sync_result_no,
     )
+    val semesterNote = if (
+        result.detectedSemester != null &&
+        result.currentSemester != null &&
+        result.detectedSemester != result.currentSemester
+    ) {
+        "\n\n" + stringResource(
+            R.string.portal_sync_result_semester,
+            result.detectedSemester,
+            result.currentSemester,
+        )
+    } else {
+        ""
+    }
+    val canApply = result.canApplyProfile ||
+        result.krsCount > 0 ||
+        (result.detectedSemester != null && result.detectedSemester != result.currentSemester)
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = MaterialTheme.shapes.extraLarge,
@@ -574,29 +594,40 @@ private fun SyncResultDialog(
                     result.krsCount,
                     result.presensiCount,
                     result.transcriptCount,
-                ),
+                ) + semesterNote,
                 style = design.type.body,
                 color = colors.muted,
             )
         },
         confirmButton = {
-            Row {
-                if (result.hasProfile) {
-                    TextButton(onClick = onOpenProfile, shape = MaterialTheme.shapes.small) {
+            Column(horizontalAlignment = Alignment.End) {
+                if (canApply) {
+                    TextButton(onClick = onApplyBoth, shape = MaterialTheme.shapes.small) {
                         Text(
-                            text = stringResource(R.string.portal_sync_check_profile),
+                            text = stringResource(R.string.portal_sync_apply_both),
                             style = design.type.calloutMedium,
                             color = if (design.isNeo) colors.ink else colors.accentInk,
                         )
                     }
                 }
-                if (result.krsCount > 0) {
-                    TextButton(onClick = onOpenKrs, shape = MaterialTheme.shapes.small) {
-                        Text(
-                            text = stringResource(R.string.portal_sync_check_krs),
-                            style = design.type.calloutMedium,
-                            color = if (design.isNeo) colors.ink else colors.accentInk,
-                        )
+                Row {
+                    if (result.hasProfile) {
+                        TextButton(onClick = onOpenProfile, shape = MaterialTheme.shapes.small) {
+                            Text(
+                                text = stringResource(R.string.portal_sync_check_profile),
+                                style = design.type.calloutMedium,
+                                color = if (design.isNeo) colors.ink else colors.accentInk,
+                            )
+                        }
+                    }
+                    if (result.krsCount > 0) {
+                        TextButton(onClick = onOpenKrs, shape = MaterialTheme.shapes.small) {
+                            Text(
+                                text = stringResource(R.string.portal_sync_check_krs),
+                                style = design.type.calloutMedium,
+                                color = if (design.isNeo) colors.ink else colors.accentInk,
+                            )
+                        }
                     }
                 }
             }
