@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
@@ -55,7 +56,7 @@ import id.eelmoo.app.ui.theme.rememberReducedMotion
 const val EELMOO_REPO_URL = "https://github.com/Alfar0nt/Eelmoo"
 const val EELMOO_INSTAGRAM_URL = "https://instagram.com/dhiarharianto"
 const val EELMOO_SAWERIA_URL = "https://saweria.co/"
-const val ONBOARDING_PAGE_COUNT = 5
+const val ONBOARDING_PAGE_COUNT = 4
 
 /**
  * Five-page first-run welcome ending with the legal consent page. Persistence
@@ -143,24 +144,44 @@ fun OnboardingScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(design.spacing.tight),
         ) {
-            if (!legalPage) {
-                EelmooTextButton(
-                    text = stringResource(R.string.onboarding_skip),
-                    onClick = { page = ONBOARDING_PAGE_COUNT - 1 },
-                    modifier = Modifier.weight(1f),
-                )
-                EelmooPrimaryButton(
-                    text = stringResource(R.string.onboarding_next),
-                    onClick = { page += 1 },
-                    modifier = Modifier.weight(1f),
-                )
-            } else {
-                EelmooPrimaryButton(
-                    text = stringResource(R.string.onboarding_start),
-                    onClick = onFinish,
-                    enabled = privacyAccepted && termsAccepted,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+            when {
+                legalPage -> {
+                    EelmooSecondaryButton(
+                        text = stringResource(R.string.common_back),
+                        onClick = { page -= 1 },
+                        modifier = Modifier.weight(1f),
+                    )
+                    EelmooPrimaryButton(
+                        text = stringResource(R.string.onboarding_start),
+                        onClick = onFinish,
+                        enabled = privacyAccepted && termsAccepted,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                page == 0 -> {
+                    EelmooTextButton(
+                        text = stringResource(R.string.onboarding_skip),
+                        onClick = { page = ONBOARDING_PAGE_COUNT - 1 },
+                        modifier = Modifier.weight(1f),
+                    )
+                    EelmooPrimaryButton(
+                        text = stringResource(R.string.onboarding_next),
+                        onClick = { page += 1 },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                else -> {
+                    EelmooSecondaryButton(
+                        text = stringResource(R.string.common_back),
+                        onClick = { page -= 1 },
+                        modifier = Modifier.weight(1f),
+                    )
+                    EelmooPrimaryButton(
+                        text = stringResource(R.string.onboarding_next),
+                        onClick = { page += 1 },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
     }
@@ -186,9 +207,7 @@ private fun WelcomePage() {
         Spacer(Modifier.height(design.spacing.section))
         OnboardingIllustration(
             page = 0,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(140.dp),
+            modifier = Modifier.size(160.dp),
         )
         Spacer(Modifier.height(design.spacing.section))
         Text(
@@ -220,7 +239,6 @@ private fun OnboardingDetailPage(
                 when (page) {
                     1 -> R.string.onboarding_title_features
                     2 -> R.string.onboarding_title_creator
-                    3 -> R.string.onboarding_title_disclaimer
                     else -> R.string.onboarding_title_legal
                 },
             ),
@@ -234,65 +252,78 @@ private fun OnboardingDetailPage(
             contentAlignment = if (legalPage) Alignment.Center else Alignment.TopStart,
         ) {
             EelmooCard {
-                OnboardingIllustration(
-                    page = page,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(if (legalPage) 84.dp else 104.dp),
-                )
-                Spacer(Modifier.height(design.spacing.contentGap))
-                Text(
-                    text = stringResource(
-                        when (page) {
-                            1 -> R.string.onboarding_body_features
-                            2 -> R.string.onboarding_body_creator
-                            3 -> R.string.onboarding_body_disclaimer
-                            else -> R.string.onboarding_body_legal
-                        },
-                    ),
-                    style = design.type.body,
-                    color = colors.ink,
-                )
-                if (legalPage) {
-                    Spacer(Modifier.height(design.spacing.contentGap))
-                    LegalConsentRow(
-                        checked = privacyAccepted,
-                        onCheckedChange = onPrivacyChange,
-                        title = stringResource(R.string.legal_privacy_title),
-                        large = true,
-                        onOpenLegal = { onOpenLegal(LegalDocument.PRIVACY_POLICY) },
-                    )
-                    LegalConsentRow(
-                        checked = termsAccepted,
-                        onCheckedChange = onTermsChange,
-                        title = stringResource(R.string.legal_terms_title),
-                        large = true,
-                        onOpenLegal = { onOpenLegal(LegalDocument.TERMS_OF_SERVICE) },
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    OnboardingIllustration(
+                        page = page,
+                        modifier = Modifier.size(if (legalPage) 96.dp else 120.dp),
                     )
                 }
-                if (page == 2 || page == 3) {
-                    Spacer(Modifier.height(design.spacing.contentGap))
-                    Column(verticalArrangement = Arrangement.spacedBy(design.spacing.tight)) {
-                        EelmooSecondaryButton(
-                            text = stringResource(R.string.onboarding_repo),
-                            onClick = { openUrl(EELMOO_REPO_URL) },
-                            modifier = if (page == 2) {
-                                Modifier
+                Spacer(Modifier.height(design.spacing.contentGap))
+                when (page) {
+                    1 -> Text(
+                        text = stringResource(R.string.onboarding_body_features),
+                        style = design.type.body,
+                        color = colors.ink,
+                    )
+                    2 -> {
+                        Text(
+                            text = stringResource(R.string.onboarding_body_creator),
+                            style = design.type.body,
+                            color = colors.ink,
+                        )
+                        Spacer(Modifier.height(design.spacing.contentGap))
+                        Text(
+                            text = stringResource(R.string.onboarding_title_disclaimer),
+                            style = design.type.headline,
+                            color = colors.ink,
+                        )
+                        Spacer(Modifier.height(design.spacing.micro))
+                        Text(
+                            text = stringResource(R.string.onboarding_body_disclaimer),
+                            style = design.type.callout,
+                            color = colors.muted,
+                        )
+                        Spacer(Modifier.height(design.spacing.contentGap))
+                        Column(verticalArrangement = Arrangement.spacedBy(design.spacing.tight)) {
+                            EelmooSecondaryButton(
+                                text = stringResource(R.string.onboarding_repo),
+                                onClick = { openUrl(EELMOO_REPO_URL) },
+                                modifier = Modifier
                                     .fillMaxWidth()
-                                    .semantics { contentDescription = repoDescription }
-                            } else {
-                                Modifier.fillMaxWidth()
-                            },
+                                    .semantics { contentDescription = repoDescription },
+                            )
+                            EelmooSecondaryButton(
+                                text = stringResource(R.string.onboarding_instagram),
+                                onClick = { openUrl(EELMOO_INSTAGRAM_URL) },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            EelmooSecondaryButton(
+                                text = stringResource(R.string.onboarding_saweria),
+                                onClick = { openUrl(EELMOO_SAWERIA_URL) },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                    else -> {
+                        Text(
+                            text = stringResource(R.string.onboarding_body_legal),
+                            style = design.type.body,
+                            color = colors.ink,
                         )
-                        EelmooSecondaryButton(
-                            text = stringResource(R.string.onboarding_instagram),
-                            onClick = { openUrl(EELMOO_INSTAGRAM_URL) },
-                            modifier = Modifier.fillMaxWidth(),
+                        Spacer(Modifier.height(design.spacing.contentGap))
+                        LegalConsentRow(
+                            checked = privacyAccepted,
+                            onCheckedChange = onPrivacyChange,
+                            title = stringResource(R.string.legal_privacy_title),
+                            large = true,
+                            onOpenLegal = { onOpenLegal(LegalDocument.PRIVACY_POLICY) },
                         )
-                        EelmooSecondaryButton(
-                            text = stringResource(R.string.onboarding_saweria),
-                            onClick = { openUrl(EELMOO_SAWERIA_URL) },
-                            modifier = Modifier.fillMaxWidth(),
+                        LegalConsentRow(
+                            checked = termsAccepted,
+                            onCheckedChange = onTermsChange,
+                            title = stringResource(R.string.legal_terms_title),
+                            large = true,
+                            onOpenLegal = { onOpenLegal(LegalDocument.TERMS_OF_SERVICE) },
                         )
                     }
                 }
@@ -355,7 +386,6 @@ private fun OnboardingIllustration(page: Int, modifier: Modifier = Modifier) {
     val design = LocalEelmooDesign.current
     val colors = design.colors
     val accent = colors.accentFill
-    val accentText = colors.accentText
     val ink = colors.ink
     val muted = colors.muted
     val elevated = colors.elevated
@@ -445,37 +475,6 @@ private fun OnboardingIllustration(page: Int, modifier: Modifier = Modifier) {
                 }
             }
             2 -> {
-                drawCircle(
-                    color = accent,
-                    radius = cardW * 0.2f,
-                    center = Offset(cx, top + cardH * 0.3f),
-                )
-                drawCircle(
-                    color = ink,
-                    radius = stroke,
-                    center = Offset(cx, top + cardH * 0.3f),
-                    style = Stroke(stroke),
-                )
-                drawRoundRect(
-                    color = elevated,
-                    topLeft = Offset(cx - cardW * 0.32f, top + cardH * 0.58f),
-                    size = Size(cardW * 0.64f, cardH * 0.34f),
-                    cornerRadius = radius,
-                )
-                drawRoundRect(
-                    color = ink,
-                    topLeft = Offset(cx - cardW * 0.32f, top + cardH * 0.58f),
-                    size = Size(cardW * 0.64f, cardH * 0.34f),
-                    cornerRadius = radius,
-                    style = Stroke(stroke),
-                )
-                drawCircle(
-                    color = accentText,
-                    radius = stroke * 1.2f,
-                    center = Offset(cx + cardW * 0.48f, top + cardH * 0.2f),
-                )
-            }
-            3 -> {
                 val triangle = Path().apply {
                     moveTo(cx, top + cardH * 0.06f)
                     lineTo(left + cardW, top + cardH * 0.86f)

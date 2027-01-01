@@ -142,8 +142,19 @@ Planner writes task ordering and integration notes. Workers edit only their own 
 - [x] Task 11 — Akademik: profile, semester wizard/archive, announcements, updates, roadmap
 - [x] Task 36 — Beranda compact (remove `Tandai selesai`) + README `## Statistik` snippet
 - [x] Task 38 — Setup checklist "Mulai dari sini" on Beranda
+- [x] Task 40 — Onboarding 4 pages + fixed-size illustrations + Kembali/Lewati variants
 
 **Notes:** Task 0 complete; user rejected the first prototype and selected direction **B — Malam** with a complete light mode. Final reference: `design/eelmoo-ui-b/eelmoo-ui-b.figcraft` (pages `B — Malam` + `B — Terang`, 9 frames each, 390×844), `design/eelmoo-ui-b/screens/*.png` (18 exports), `design/eelmoo-ui-b/tokens.md`, `design/eelmoo-ui-b/README.md`. Screens: Beranda, Jadwal, Portal, Akademik, Profil, Impor KRS, Semester Wizard, Pengumuman popup, Pengaturan & Izin. Uses Android system font Roboto, dark true-black + amber accent, light system-gray + darker amber accent, grouped surfaces, sentence-case section labels, no UI wiring. Earlier `design/eelmoo-ui-prototype/` and `design/eelmoo-ui-options/` remain historical only. No Compose/code files changed. Remaining risk: visual reference only; motion/translucency notes in tokens are implementation guidance, not wired.
+
+**Task 40 complete (2027-01-01, `worker/11-ui`, no commit/push, no device access).**
+
+- RED: `./gradlew :app:testDebugUnitTest --tests 'id.eelmoo.app.ui.onboarding.OnboardingScreenTest'` failed on `pageCounterCountsFourPages`, `skipAndNextOnlyOnFirstPageWhileBackAppearsFromSecondPage`, `creatorDisclaimerAndLinksShareOnePage`, `pagesAdvanceAndFinishWithMulaiOnLegalPage` (5-page flow still in place).
+- GREEN scoped: `OnboardingScreenTest` **8 tests**, 0 failures.
+- `ONBOARDING_PAGE_COUNT = 4`: 0 welcome, 1 fitur, 2 kreator + `Catatan penting` + GitHub/Instagram/Saweria (single page, no duplicated creator copy), 3 legal. Creator page title stays the large title; disclaimer reuses `onboarding_title_disclaimer` + `onboarding_body_disclaimer` as a subhead/body inside the same card. Legal page no longer shows support links.
+- Bottom row: page 0 `Lewati` (jumps to legal) + `Lanjut`; pages 1–2 `Kembali` (`common_back`) + `Lanjut`; legal `Kembali` + gated `Mulai`. Legal card stays vertically centred (`contentAlignment = Center`), checkboxes keep the 1.3× scale.
+- Illustration: every `OnboardingIllustration` now sits in a `Box(fillMaxWidth, Center)` with a fixed square `Modifier.size(160.dp)` (welcome) / `size(96.dp legal, 120.dp otherwise)`, so the Canvas art is never stretched. `Crossfade` reduced-motion handling unchanged. Canvas branch renumbered: 0 split doc, 1 grid, 2 warning triangle (merged creator/disclaimer page), `else` legal doc; the unused person drawing and its `accentText` local were deleted.
+- `res/values/strings.xml` unchanged: no new key was needed (`common_back` reused), so nothing was appended.
+- Verification: `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug` → `BUILD SUCCESSFUL`; **205 tests, 0 failures/errors/skipped**; lint 0 errors, 87 warnings, 1 hint. Device smoke left to Planner (illustration geometry is not assertable in unit tests; only page flow, labels and gating are covered).
 
 **Task 38 complete (2027-01-01, `worker/10-ui`, no commit/push, no device access).**
 

@@ -52,7 +52,7 @@ class OnboardingScreenTest {
     }
 
     private fun advanceToLegalPage() {
-        repeat(4) { composeRule.onNodeWithText("Lanjut").performClick() }
+        repeat(ONBOARDING_PAGE_COUNT - 1) { composeRule.onNodeWithText("Lanjut").performClick() }
     }
 
     @Test
@@ -77,25 +77,53 @@ class OnboardingScreenTest {
     }
 
     @Test
-    fun pagesAdvanceShowCreatorRepoAndFinishWithMulai() {
-        var finished = false
-        var openedUrl: String? = null
-        setOnboarding(
-            onFinish = { finished = true },
-            onOpenRepo = { openedUrl = it },
-        )
+    fun pageCounterCountsFourPages() {
+        setOnboarding(onFinish = {})
+
+        composeRule.onNodeWithText("01 / 04").assertIsDisplayed()
+        composeRule.onNodeWithText("Lanjut").performClick()
+        composeRule.onNodeWithText("02 / 04").assertIsDisplayed()
+    }
+
+    @Test
+    fun skipAndNextOnlyOnFirstPageWhileBackAppearsFromSecondPage() {
+        setOnboarding(onFinish = {})
+
+        composeRule.onNodeWithText("Lewati").assertIsDisplayed()
+        composeRule.onNodeWithText("Kembali").assertDoesNotExist()
 
         composeRule.onNodeWithText("Lanjut").performClick()
         composeRule.onNodeWithText("Semua kuliah dalam satu tempat").assertIsDisplayed()
+        composeRule.onNodeWithText("Lewati").assertDoesNotExist()
+        composeRule.onNodeWithText("Kembali").assertIsDisplayed()
 
-        composeRule.onNodeWithText("Lanjut").performClick()
+        composeRule.onNodeWithText("Kembali").performClick()
+        composeRule.onNodeWithText("Selamat datang di Eelmoo").assertIsDisplayed()
+    }
+
+    @Test
+    fun creatorDisclaimerAndLinksShareOnePage() {
+        var openedUrl: String? = null
+        setOnboarding(onFinish = {}, onOpenRepo = { openedUrl = it })
+
+        repeat(2) { composeRule.onNodeWithText("Lanjut").performClick() }
+
+        composeRule.onNodeWithText("03 / 04").assertIsDisplayed()
         composeRule.onNodeWithText("Dibuat oleh Dhiar Harianto · SIFO 25").assertIsDisplayed()
+        composeRule.onNodeWithText("Catatan penting").assertIsDisplayed()
         composeRule.onNodeWithText("Buka repositori GitHub").performClick()
         assertEquals(EELMOO_REPO_URL, openedUrl)
+        composeRule.onNodeWithText("Kembali").assertIsDisplayed()
+    }
 
-        composeRule.onNodeWithText("Lanjut").performClick()
-        composeRule.onNodeWithText("Catatan penting").assertIsDisplayed()
-        composeRule.onNodeWithText("Lanjut").performClick()
+    @Test
+    fun pagesAdvanceAndFinishWithMulaiOnLegalPage() {
+        var finished = false
+        setOnboarding(onFinish = { finished = true })
+
+        advanceToLegalPage()
+        composeRule.onNodeWithText("04 / 04").assertIsDisplayed()
+        composeRule.onNodeWithText("Kembali").assertIsDisplayed()
         composeRule.onNodeWithText("Mulai").assertIsNotEnabled()
 
         composeRule.onAllNodes(isToggleable())[0].performClick()
