@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.activity.compose.BackHandler
+import android.webkit.WebView
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -140,6 +142,18 @@ fun PortalScreen(
     val design = LocalEelmooDesign.current; val colors = design.colors
     var menuExpanded by remember { mutableStateOf(false) }
     var neverAgain by remember { mutableStateOf(false) }
+    var webViewRef by remember { mutableStateOf<WebView?>(null) }
+
+    BackHandler(enabled = state.showWebView) {
+        val webView = webViewRef
+        val canGoBack = webView != null &&
+            webView.copyBackForwardList().currentIndex > 0
+        if (canGoBack) {
+            webView!!.evaluateJavascript("history.back()", null)
+        } else {
+            onBackToPortal()
+        }
+    }
 
     if (state.showConsent) {
         ConsentDialog(
@@ -164,8 +178,6 @@ fun PortalScreen(
     state.syncResult?.let { result ->
         SyncResultDialog(
             result = result,
-            onOpenKrs = onSyncOpenKrs,
-            onOpenProfile = onSyncOpenProfile,
             onApplyBoth = onApplySync,
             onDismiss = onDismissSyncResult,
         )
@@ -244,6 +256,12 @@ fun PortalScreen(
                             tint = colors.accentInk,
                             onClick = onRefresh,
                         )
+                        EelmooIconButton(
+                            icon = EelmooIcon.SYNC,
+                            contentDescription = stringResource(R.string.portal_sync_desc),
+                            tint = colors.accentInk,
+                            onClick = if (state.tab == PortalTab.ILMU2) onSyncIlmu2 else onSyncSiamik,
+                        )
                     }
                     Box {
                         EelmooIconButton(
@@ -316,10 +334,10 @@ fun PortalScreen(
                     title = "Portal SIAMIK",
                     urlLabel = "SIAMIK.UPNJATIM.AC.ID",
                     description = "Profil, KRS, presensi, dan transkrip.",
-                    accentCard = design.isNeo,
+                    accentCard = false,
                     primaryLabel = "Buka SIAMIK →",
-                    primaryBackground = if (design.isNeo) colors.surface else colors.accentFill,
-                    primaryContent = if (design.isNeo) colors.ink else colors.onAccent,
+                    primaryBackground = colors.accentFill,
+                    primaryContent = colors.onAccent,
                     syncLabel = "Sinkronkan",
                     syncing = state.syncingSiamik,
                     anySyncing = state.isSyncing,
@@ -366,6 +384,7 @@ fun PortalScreen(
                 onWebError = onWebError,
                 autofillScriptFor = autofillScriptFor,
                 autofillEnabled = state.autofillEnabled,
+                onWebViewReady = { webViewRef = it },
                 modifier = Modifier.fillMaxWidth().weight(1f),
             )
         }
@@ -552,8 +571,6 @@ private fun PortalSmallButton(
 @Composable
 private fun SyncResultDialog(
     result: SiamikSyncResultUi,
-    onOpenKrs: () -> Unit,
-    onOpenProfile: () -> Unit,
     onApplyBoth: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -561,15 +578,10 @@ private fun SyncResultDialog(
     val profileLabel = stringResource(
         if (result.hasProfile) R.string.portal_sync_result_yes else R.string.portal_sync_result_no,
     )
-    val semesterNote = if (
-        result.detectedSemester != null &&
-        result.currentSemester != null &&
-        result.detectedSemester != result.currentSemester
-    ) {
+    val semesterNote = if (result.detectedSemester != null) {
         "\n\n" + stringResource(
             R.string.portal_sync_result_semester,
             result.detectedSemester,
-            result.currentSemester,
         )
     } else {
         ""
@@ -600,35 +612,13 @@ private fun SyncResultDialog(
             )
         },
         confirmButton = {
-            Column(horizontalAlignment = Alignment.End) {
-                if (canApply) {
-                    TextButton(onClick = onApplyBoth, shape = MaterialTheme.shapes.small) {
-                        Text(
-                            text = stringResource(R.string.portal_sync_apply_both),
-                            style = design.type.calloutMedium,
-                            color = if (design.isNeo) colors.ink else colors.accentInk,
-                        )
-                    }
-                }
-                Row {
-                    if (result.hasProfile) {
-                        TextButton(onClick = onOpenProfile, shape = MaterialTheme.shapes.small) {
-                            Text(
-                                text = stringResource(R.string.portal_sync_check_profile),
-                                style = design.type.calloutMedium,
-                                color = if (design.isNeo) colors.ink else colors.accentInk,
-                            )
-                        }
-                    }
-                    if (result.krsCount > 0) {
-                        TextButton(onClick = onOpenKrs, shape = MaterialTheme.shapes.small) {
-                            Text(
-                                text = stringResource(R.string.portal_sync_check_krs),
-                                style = design.type.calloutMedium,
-                                color = if (design.isNeo) colors.ink else colors.accentInk,
-                            )
-                        }
-                    }
+            if (canApply) {
+                TextButton(onClick = onApplyBoth, shape = MaterialTheme.shapes.small) {
+                    Text(
+                        text = stringResource(R.string.portal_sync_apply_both),
+                        style = design.type.calloutMedium,
+                        color = if (design.isNeo) colors.ink else colors.accentInk,
+                    )
                 }
             }
         },

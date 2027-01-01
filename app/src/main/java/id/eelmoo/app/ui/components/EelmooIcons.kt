@@ -24,6 +24,7 @@ enum class EelmooIcon {
     BACK,
     SETTINGS,
     REFRESH,
+    SYNC,
     HOME,
     CALENDAR,
     PORTAL,
@@ -116,6 +117,30 @@ fun EelmooIcon(
                 )
                 drawLine(tint, Offset(w * 0.55f, h * 0.16f), Offset(w * 0.7f, h * 0.3f), sw, cap = StrokeCap.Round)
                 drawLine(tint, Offset(w * 0.7f, h * 0.3f), Offset(w * 0.52f, h * 0.34f), sw, cap = StrokeCap.Round)
+            }
+            EelmooIcon.SYNC -> {
+                drawArc(
+                    color = tint,
+                    startAngle = 200f,
+                    sweepAngle = 140f,
+                    useCenter = false,
+                    topLeft = Offset(w * 0.2f, h * 0.24f),
+                    size = Size(w * 0.6f, h * 0.52f),
+                    style = stroke,
+                )
+                drawArc(
+                    color = tint,
+                    startAngle = 20f,
+                    sweepAngle = 140f,
+                    useCenter = false,
+                    topLeft = Offset(w * 0.2f, h * 0.24f),
+                    size = Size(w * 0.6f, h * 0.52f),
+                    style = stroke,
+                )
+                drawLine(tint, Offset(w * 0.68f, h * 0.18f), Offset(w * 0.8f, h * 0.3f), sw, cap = StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.8f, h * 0.3f), Offset(w * 0.64f, h * 0.34f), sw, cap = StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.32f, h * 0.82f), Offset(w * 0.2f, h * 0.7f), sw, cap = StrokeCap.Round)
+                drawLine(tint, Offset(w * 0.2f, h * 0.7f), Offset(w * 0.36f, h * 0.66f), sw, cap = StrokeCap.Round)
             }
             EelmooIcon.HOME -> {
                 val roof = Path().apply {

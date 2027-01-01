@@ -165,7 +165,7 @@
       index: 0,
       methodname: 'core_calendar_get_action_events_by_timesort',
       args: {
-        limitnum: 100,
+        limitnum: 50,
         timesortfrom: from,
         timesortto: to,
         aftereventid: 0,
@@ -202,7 +202,12 @@
       var course = ev.course || {};
       var action = ev.action || (ev.event && ev.event.action) || null;
       var submitted = null;
-      if (action && typeof action.actionable === 'boolean') {
+      var actionName = action && action.name ? String(action.name).toLowerCase() : '';
+      if (/\badd submission\b/.test(actionName)) {
+        submitted = false;
+      } else if (/(edit|remove|resubmit) submission\b/.test(actionName)) {
+        submitted = true;
+      } else if (action && typeof action.actionable === 'boolean') {
         submitted = action.actionable === false;
       }
       byId.set(id, {

@@ -58,6 +58,7 @@ fun PortalWebView(
     url: String,
     urlToken: Int,
     reloadSignal: Int,
+    onWebViewReady: (WebView) -> Unit = {},
     tab: PortalTab,
     request: PortalRequest,
     onPayload: (PortalPayload) -> Unit,
@@ -78,6 +79,7 @@ fun PortalWebView(
     val currentOnPayload = rememberUpdatedState(onPayload)
     val currentOnPageVisited = rememberUpdatedState(onPageVisited)
     val currentOnWebError = rememberUpdatedState(onWebError)
+    val currentOnWebViewReady = rememberUpdatedState(onWebViewReady)
     val currentAutofill = rememberUpdatedState(autofillScriptFor)
     val currentAutofillEnabled = rememberUpdatedState(autofillEnabled)
 
@@ -299,6 +301,10 @@ fun PortalWebView(
 
     LaunchedEffect(reloadSignal) {
         if (reloadSignal > 0) webView.reload()
+    }
+
+    LaunchedEffect(webView) {
+        currentOnWebViewReady.value(webView)
     }
 
     LaunchedEffect(design.colors.background) {

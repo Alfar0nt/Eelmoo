@@ -26,6 +26,7 @@
     <string name="onboarding_body_welcome">Aplikasi Penunjang Akademik Mahasigma UPNVJT yang seharusnya disediakan oleh kampus.</string>
     <string name="onboarding_title_features">Semua kuliah dalam satu tempat</string>
     <string name="onboarding_body_features">Eelmoo menyatukan Ilmu2 dan SIAMIK dalam satu aplikasi. Layanan kampus lain belum tersedia, tapi akan terus dikembangkan. Stay tuned.</string>
+    <string name="onboarding_title_notice">Notice</string>
     <string name="onboarding_title_creator">Dibuat oleh Dhiar Harianto · SIFO 25</string>
     <string name="onboarding_body_creator">Aplikasi ini hanya dibuat oleh 1 orang, jadi support dari kalian akan sangat membantu.</string>
     <string name="onboarding_repo">Buka repositori GitHub</string>
@@ -120,6 +121,7 @@
     <string name="portal_tab_ilmu2">Ilmu2</string>
     <string name="portal_tab_siamik">SIAMIK</string>
     <string name="portal_refresh_desc">Muat ulang halaman</string>
+    <string name="portal_sync_desc">Sinkronkan data</string>
     <string name="portal_menu_desc">Menu portal</string>
     <string name="portal_sync_ilmu2">Sinkronkan Ilmu2</string>
     <string name="portal_syncing_ilmu2">Menyinkronkan Ilmu2…</string>
@@ -359,5 +361,5 @@
     <string name="about_license_title">Lisensi</string>
     <string name="about_license_body">MIT License. Lihat berkas LICENSE di repositori.</string>
     <string name="portal_sync_apply_both">Terapkan keduanya</string>
-    <string name="portal_sync_result_semester">Semester terdeteksi: %1$d · semester aktif: %2$d</string>
+    <string name="portal_sync_result_semester">Semester terdeteksi: %1$d · akan diperbarui saat diterapkan</string>
 </resources>

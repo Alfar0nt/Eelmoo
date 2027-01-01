@@ -110,7 +110,7 @@ class OnboardingScreenTest {
 
         composeRule.onNodeWithText("03 / 04").assertIsDisplayed()
         composeRule.onNodeWithText("Dibuat oleh Dhiar Harianto · SIFO 25").assertIsDisplayed()
-        composeRule.onNodeWithText("Catatan penting").assertIsDisplayed()
+        composeRule.onNodeWithText("Notice", ignoreCase = true).assertIsDisplayed()
         composeRule.onNodeWithText("Buka repositori GitHub").performClick()
         assertEquals(EELMOO_REPO_URL, openedUrl)
         composeRule.onNodeWithText("Kembali").assertIsDisplayed()

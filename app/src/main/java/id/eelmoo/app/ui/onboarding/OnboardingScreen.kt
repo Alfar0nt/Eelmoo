@@ -238,18 +238,19 @@ private fun OnboardingDetailPage(
             title = stringResource(
                 when (page) {
                     1 -> R.string.onboarding_title_features
-                    2 -> R.string.onboarding_title_creator
+                    2 -> R.string.onboarding_title_notice
                     else -> R.string.onboarding_title_legal
                 },
             ),
             eyebrow = stringResource(R.string.onboarding_eyebrow),
         )
-        Box(
+        Column(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
                 .padding(top = design.spacing.tight),
-            contentAlignment = if (legalPage) Alignment.Center else Alignment.TopStart,
+            verticalArrangement = if (legalPage) Arrangement.Center else Arrangement.Top,
+            horizontalAlignment = if (legalPage) Alignment.CenterHorizontally else Alignment.Start,
         ) {
             EelmooCard {
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -267,19 +268,13 @@ private fun OnboardingDetailPage(
                     )
                     2 -> {
                         Text(
-                            text = stringResource(R.string.onboarding_body_creator),
+                            text = stringResource(R.string.onboarding_body_disclaimer),
                             style = design.type.body,
                             color = colors.ink,
                         )
-                        Spacer(Modifier.height(design.spacing.contentGap))
+                        Spacer(Modifier.height(design.spacing.row))
                         Text(
-                            text = stringResource(R.string.onboarding_title_disclaimer),
-                            style = design.type.headline,
-                            color = colors.ink,
-                        )
-                        Spacer(Modifier.height(design.spacing.micro))
-                        Text(
-                            text = stringResource(R.string.onboarding_body_disclaimer),
+                            text = stringResource(R.string.onboarding_body_creator),
                             style = design.type.callout,
                             color = colors.muted,
                         )
@@ -327,6 +322,16 @@ private fun OnboardingDetailPage(
                         )
                     }
                 }
+            }
+            if (page == 2) {
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = stringResource(R.string.onboarding_title_creator),
+                    style = design.type.subhead,
+                    color = colors.muted,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(top = design.spacing.row),
+                )
             }
         }
     }

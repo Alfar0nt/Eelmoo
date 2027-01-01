@@ -7,6 +7,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -89,6 +91,8 @@ fun EelmooApp(
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .background(LocalEelmooDesign.current.colors.background)
+                                    .statusBarsPadding()
+                                    .navigationBarsPadding()
                                     .pointerInput(Unit) { detectTapGestures { } },
                             )
                         }
