@@ -252,6 +252,70 @@ class PortalSyncViewModelTest {
     }
 
     @Test
+    fun syncBothShowsProfileAndKrsActions() = runTest(mainDispatcher.testDispatcher) {
+        val saved = ProfileEntity(
+            nama = "Mahasiswa Contoh",
+            npm = "21083010001",
+            prodi = "Informatika",
+            updatedAt = 1L,
+        )
+        val profileRepo = FakeProfileRepository(saved)
+        val vm = viewModel(profileRepo = profileRepo)
+        runSyncBoth(vm)
+
+        var state = vm.uiState.value
+        val result = state.syncResult
+        assertTrue(result != null)
+        assertTrue(result!!.hasProfile)
+        assertEquals(1, result.krsCount)
+        assertNull(profileRepo.draftStore.profileDraft.draft.value)
+
+        vm.checkSyncProfile()
+        advanceUntilIdle()
+        state = vm.uiState.value
+        assertTrue(state.profileReady)
+        assertNull(state.syncResult)
+        vm.consumeProfileReady()
+
+        val draftRepo = FakeProfileRepository()
+        val krsVm = viewModel(profileRepo = draftRepo)
+        runSyncBoth(krsVm)
+        assertTrue(krsVm.uiState.value.syncResult != null)
+        assertEquals(
+            1,
+            draftRepo.draftStore.krsDraft.draft.value?.rows?.size,
+        )
+
+        krsVm.confirmSyncKrs()
+        advanceUntilIdle()
+        state = krsVm.uiState.value
+        assertTrue(state.krsReady)
+        assertNull(state.syncResult)
+    }
+
+    private suspend fun kotlinx.coroutines.test.TestScope.runSyncBoth(vm: PortalViewModel) {
+        vm.syncBoth()
+        vm.onPayload(
+            payload(
+                "ILMU2_COURSES",
+                """{"courses":[{"id":10,"title":"Sistem Informasi"}]}""",
+                "https://ilmu2.upnjatim.ac.id/my/courses.php",
+            ),
+        )
+        vm.onPayload(
+            payload(
+                "ILMU2_DEADLINES",
+                """{"deadlines":[]}""",
+                "https://ilmu2.upnjatim.ac.id/my/courses.php",
+            ),
+        )
+        advanceUntilIdle()
+        assertEquals(PortalRequest.SYNC_SIAMIK, vm.uiState.value.request)
+        vm.onPayload(payload("SIAMIK_SYNC", fullPayloadJson, mainUrl))
+        advanceUntilIdle()
+    }
+
+    @Test
     fun landingSyncRunsHiddenAndPromptsLoginOnlyWhenNeeded() =
         runTest(mainDispatcher.testDispatcher) {
             val vm = viewModel()

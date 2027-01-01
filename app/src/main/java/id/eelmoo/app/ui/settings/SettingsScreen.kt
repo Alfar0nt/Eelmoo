@@ -363,19 +363,6 @@ fun SettingsScreen(
                         style = design.type.callout,
                         color = colors.muted,
                     )
-                    Spacer(Modifier.height(design.spacing.tight))
-                    TextButton(
-                        onClick = onWipeStart,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(design.radius.button),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.settings_wipe_title),
-                            style = design.type.calloutMedium,
-                            color = colors.errorInk,
-                        )
-                    }
-                    Spacer(Modifier.height(design.spacing.tight))
                     EelmooSecondaryButton(
                         text = stringResource(R.string.settings_about_button),
                         onClick = onOpenAbout,
@@ -447,6 +434,31 @@ fun SettingsScreen(
                             text = stringResource(R.string.settings_clear_debug_log),
                             onClick = onClearDebugLog,
                             modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+        }
+
+        item(key = "wipe", contentType = "section") {
+            Column(verticalArrangement = Arrangement.spacedBy(design.spacing.tight)) {
+                SectionHeader(title = stringResource(R.string.settings_section_data))
+                EelmooCard {
+                    Text(
+                        text = stringResource(R.string.settings_wipe_hint),
+                        style = design.type.callout,
+                        color = colors.muted,
+                    )
+                    Spacer(Modifier.height(design.spacing.tight))
+                    TextButton(
+                        onClick = onWipeStart,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(design.radius.button),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_wipe_title),
+                            style = design.type.calloutMedium,
+                            color = colors.errorInk,
                         )
                     }
                 }

@@ -1,10 +1,12 @@
 package id.eelmoo.app.ui.onboarding
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import id.eelmoo.app.domain.model.ThemeMode
@@ -51,6 +53,14 @@ class OnboardingScreenTest {
 
     private fun advanceToLegalPage() {
         repeat(4) { composeRule.onNodeWithText("Lanjut").performClick() }
+    }
+
+    @Test
+    fun wordmarkRemovedSoNoDuplicateEelmooOnPageOne() {
+        setOnboarding(onFinish = {})
+
+        composeRule.onNodeWithText("Selamat datang di Eelmoo").assertIsDisplayed()
+        composeRule.onAllNodesWithText("EELMOO").assertCountEquals(1)
     }
 
     @Test

@@ -55,6 +55,17 @@
 
   function isLoginDocument(doc, url) {
     if (url && /\/login\//i.test(String(url))) return true;
+    var body = doc && doc.body;
+    if (body && body.classList && body.classList.contains('logged-out')) return true;
+    var bodyText = body ? (body.textContent || '') : '';
+    if (/guest access|you are not enrolled|not logged in/i.test(bodyText)) return true;
+    if (doc && doc.querySelector) {
+      var loginInfo = doc.querySelector('.logininfo');
+      if (loginInfo && loginInfo.querySelector('a[href*="login"]') &&
+          !loginInfo.querySelector('a[href*="logout"]')) {
+        return true;
+      }
+    }
     var title = doc.querySelector ? (doc.querySelector('title') || {}).textContent || '' : '';
     if (/log in to the site/i.test(title)) return true;
     return !!(doc.querySelector && doc.querySelector('form#login, input[name="username"], input[name="password"]'));

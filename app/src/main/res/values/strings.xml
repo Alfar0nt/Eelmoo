@@ -141,8 +141,8 @@
     <string name="portal_sync_result_body">Profil: %1$s · KRS: %2$d MK · Presensi: %3$d MK · Transkrip: %4$d baris</string>
     <string name="portal_sync_result_yes">ya</string>
     <string name="portal_sync_result_no">belum</string>
-    <string name="portal_sync_confirm_krs">Konfirmasi KRS</string>
-    <string name="portal_sync_check_profile">Periksa Profil</string>
+    <string name="portal_sync_check_krs">Periksa KRS</string>
+    <string name="portal_sync_check_profile">Periksa profil</string>
     <string name="krs_title">Impor KRS</string>
     <string name="krs_back_desc">Kembali ke jadwal</string>
     <string name="krs_empty_title">Belum ada data KRS</string>
@@ -333,6 +333,8 @@
     <string name="settings_section_about">Tentang</string>
     <string name="settings_about_hint">Tentang Eelmoo, pembuat, dan tautan komunitas.</string>
     <string name="settings_about_button">Tentang Eelmoo</string>
+    <string name="settings_section_data">Data aplikasi</string>
+    <string name="settings_wipe_hint">Hapus semua data lokal Eelmoo di perangkat ini.</string>
     <string name="settings_wipe_title">Hapus data aplikasi</string>
     <string name="settings_wipe_dialog_title">Hapus data aplikasi?</string>
     <string name="settings_wipe_dialog_body">Semua data lokal Eelmoo akan dihapus permanen: jadwal, mata kuliah, tenggat, pengumuman, profil, kredensial tersimpan, dan sesi Portal. Tindakan ini tidak dapat dibatalkan.</string>
