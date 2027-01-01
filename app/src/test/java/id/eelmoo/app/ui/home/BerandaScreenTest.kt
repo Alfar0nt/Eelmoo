@@ -1,12 +1,15 @@
 package id.eelmoo.app.ui.home
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import id.eelmoo.app.domain.model.ThemeMode
 import id.eelmoo.app.domain.model.VisualStyle
 import id.eelmoo.app.ui.components.LoadingState
 import id.eelmoo.app.ui.theme.EelmooTheme
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,7 +38,59 @@ class BerandaScreenTest {
         composeRule.onNodeWithText("Pengumuman").assertIsDisplayed()
     }
 
-    private fun setBeranda(openDeadlineCount: Int) {
+    @Test
+    fun setupChecklistCardSitsAboveAnnouncementsAndRoutesByItem() {
+        var openedPortal = false
+        var openedJadwal = false
+        setBeranda(
+            openDeadlineCount = 1,
+            setup = listOf(
+                setupItem(SetupChecklist.SIAMIK_LOGIN_SYNC),
+                setupItem(SetupChecklist.SCHEDULE),
+            ),
+            onOpenPortal = { openedPortal = true },
+            onOpenJadwal = { openedJadwal = true },
+        )
+
+        composeRule.onNodeWithText("Mulai dari sini").assertIsDisplayed()
+        composeRule.onNodeWithText(SetupChecklist.SCHEDULE_HINT).assertIsDisplayed()
+
+        composeRule.onNodeWithText("Login & sinkron SIAMIK").performClick()
+        assertTrue(openedPortal)
+        composeRule.onNodeWithText("Atur jadwal kuliah").performClick()
+        assertTrue(openedJadwal)
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w390dp-h1600dp")
+    fun setupChecklistCardRendersAboveAnnouncementsSection() {
+        setBeranda(openDeadlineCount = 1, setup = listOf(setupItem(SetupChecklist.SCHEDULE)))
+
+        val cardTop = composeRule.onNodeWithText("Mulai dari sini").getUnclippedBoundsInRoot().top
+        val announcementsTop = composeRule.onNodeWithText("Pengumuman").getUnclippedBoundsInRoot().top
+        assertTrue(cardTop < announcementsTop)
+    }
+
+    @Test
+    fun setupChecklistCardHiddenWhenComplete() {
+        setBeranda(openDeadlineCount = 1, setup = emptyList())
+
+        composeRule.onNodeWithText("Mulai dari sini").assertDoesNotExist()
+    }
+
+    private fun setupItem(key: String) = when (key) {
+        SetupChecklist.SIAMIK_LOGIN_SYNC ->
+            SetupItem(key, "Login & sinkron SIAMIK", done = false)
+        else ->
+            SetupItem(key, "Atur jadwal kuliah", done = false, hint = SetupChecklist.SCHEDULE_HINT)
+    }
+
+    private fun setBeranda(
+        openDeadlineCount: Int,
+        setup: List<SetupItem> = emptyList(),
+        onOpenPortal: () -> Unit = {},
+        onOpenJadwal: () -> Unit = {},
+    ) {
         composeRule.setContent {
             EelmooTheme(
                 style = VisualStyle.APPLE_LIKE,
@@ -65,12 +120,14 @@ class BerandaScreenTest {
                         ),
                         profileName = "Sari Uji",
                         profilePrompt = false,
+                        setup = setup,
                         loading = LoadingState(isInitialLoading = false),
                     ),
                     onRefresh = {},
                     onOpenSettings = {},
-                    onOpenJadwal = {},
+                    onOpenJadwal = onOpenJadwal,
                     onOpenAkademik = {},
+                    onOpenPortal = onOpenPortal,
                 )
             }
         }

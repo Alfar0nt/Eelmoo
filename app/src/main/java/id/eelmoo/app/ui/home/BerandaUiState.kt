@@ -39,6 +39,7 @@ data class BerandaUiState(
     val offline: Boolean = false,
     val profileName: String = "",
     val profilePrompt: Boolean = true,
+    val setup: List<SetupItem> = emptyList(),
     val isRefreshing: Boolean = false,
     val loading: LoadingState = LoadingState(),
     val nextClassEmptyMessage: String = "Tidak ada kelas hari ini",

@@ -414,6 +414,7 @@ fun EelmooRoot(
                             navController.navigate(EelmooRoutes.taskWebView(url, title))
                         },
                         onOpenAkademik = { navController.navigateTopLevel(EelmooDestinations.AKADEMIK) },
+                        onOpenPortal = { navController.navigateTopLevel(EelmooDestinations.PORTAL) },
                         onOpenAnnouncement = onOpenAnnouncementDetail,
                         onOpenProfile = { navController.navigate(EelmooRoutes.PROFILE) },
                     )

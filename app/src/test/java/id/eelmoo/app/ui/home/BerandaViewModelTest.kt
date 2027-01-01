@@ -2,14 +2,18 @@ package id.eelmoo.app.ui.home
 
 import id.eelmoo.app.core.network.ConnectivityObserver
 import id.eelmoo.app.data.entity.AnnouncementEntity
+import id.eelmoo.app.data.entity.CourseEntity
 import id.eelmoo.app.data.entity.DeadlineEntity
 import id.eelmoo.app.data.entity.ProfileEntity
 import id.eelmoo.app.data.entity.SemesterEntity
 import id.eelmoo.app.data.repository.AnnouncementRepository
 import id.eelmoo.app.data.repository.CourseRepository
 import id.eelmoo.app.data.repository.DeadlineRepository
+import id.eelmoo.app.data.repository.Ilmu2SyncRepository
 import id.eelmoo.app.data.repository.ProfileRepository
 import id.eelmoo.app.data.repository.SemesterRepository
+import id.eelmoo.app.domain.model.Ilmu2CoursePayload
+import id.eelmoo.app.domain.model.Ilmu2DeadlinePayload
 import id.eelmoo.app.domain.model.PromptState
 import id.eelmoo.app.domain.model.ScheduleItem
 import id.eelmoo.app.domain.model.Term
@@ -136,17 +140,46 @@ class BerandaViewModelTest {
         assertTrue(!state.profilePrompt)
     }
 
+    @Test
+    fun setupChecklistReflectsActiveCoursesIlmu2CacheAndProfile() =
+        runTest(mainDispatcher.testDispatcher) {
+            val course = CourseEntity(
+                id = 5,
+                semesterId = 1,
+                identityKey = "BASIS DATA",
+                nama = "Basis Data",
+                createdAt = 0,
+                updatedAt = 0,
+            )
+            val vm = viewModel(
+                course = FakeCourseRepository(
+                    schedules = mapOf(1L to emptyList()),
+                    courses = mapOf(1L to listOf(course)),
+                ),
+                ilmu2Courses = 2,
+            )
+            advanceUntilIdle()
+
+            val setup = vm.uiState.value.setup
+            assertEquals(listOf("profile", "schedule"), setup.map { it.key })
+            assertEquals(SetupChecklist.SCHEDULE_HINT, setup.last().hint)
+        }
+
     private fun viewModel(
         online: Boolean = true,
         course: FakeCourseRepository = FakeCourseRepository(mapOf(1L to listOf(schedule("Algoritma", 540)))),
         deadlines: FakeDeadlineRepository = FakeDeadlineRepository(emptyMap()),
         profile: ProfileEntity? = null,
+        ilmu2Courses: Int = 0,
     ) = BerandaViewModel(
         semesterRepository = FakeSemesterRepository(active),
         courseRepository = course,
         deadlineRepository = deadlines,
         announcementRepository = FakeAnnouncementRepository(),
         profileRepository = FakeProfileRepository(profile),
+        ilmu2SyncRepository = FakeIlmu2SyncRepository(
+            List(ilmu2Courses) { Ilmu2CoursePayload(courseId = it.toLong(), title = "Ilmu2 ${it + 1}") },
+        ),
         connectivityObserver = FakeConnectivity(online),
         nowProvider = { now },
         zone = ZoneId.of("Asia/Jakarta"),
@@ -186,8 +219,9 @@ private class FakeSemesterRepository(private val active: SemesterEntity?) : Seme
 
 private class FakeCourseRepository(
     private val schedules: Map<Long, List<ScheduleItem>>,
+    private val courses: Map<Long, List<CourseEntity>> = emptyMap(),
 ) : CourseRepository {
-    override fun observeCourses(semesterId: Long): Flow<List<id.eelmoo.app.data.entity.CourseEntity>> = flowOf(emptyList())
+    override fun observeCourses(semesterId: Long): Flow<List<CourseEntity>> = flowOf(courses[semesterId].orEmpty())
     override fun observeWeeklySchedule(semesterId: Long): Flow<List<ScheduleItem>> = flowOf(schedules[semesterId].orEmpty())
     override suspend fun importCourses(semesterId: Long, rows: List<id.eelmoo.app.domain.model.KrsCourseRow>) = error("not used")
     override suspend fun addCourse(semesterId: Long, row: id.eelmoo.app.domain.model.KrsCourseRow): Long = error("not used")
@@ -206,6 +240,14 @@ private class FakeDeadlineRepository(
 
     override fun observeDeadlines(semesterId: Long): Flow<List<DeadlineEntity>> = data[semesterId] ?: flowOf(emptyList())
     override suspend fun setDone(deadlineId: Long, done: Boolean) = Unit
+}
+
+private class FakeIlmu2SyncRepository(
+    private val cached: List<Ilmu2CoursePayload>,
+) : Ilmu2SyncRepository {
+    override fun observeCachedCourses(): Flow<List<Ilmu2CoursePayload>> = flowOf(cached)
+    override suspend fun applyCourses(semesterId: Long, courses: List<Ilmu2CoursePayload>): Int = error("not used")
+    override suspend fun applyDeadlines(semesterId: Long, deadlines: List<Ilmu2DeadlinePayload>): Int = error("not used")
 }
 
 private class FakeAnnouncementRepository : AnnouncementRepository {

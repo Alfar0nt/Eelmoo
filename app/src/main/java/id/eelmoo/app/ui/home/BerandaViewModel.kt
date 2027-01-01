@@ -13,6 +13,7 @@ import id.eelmoo.app.data.entity.ProfileEntity
 import id.eelmoo.app.data.repository.AnnouncementRepository
 import id.eelmoo.app.data.repository.CourseRepository
 import id.eelmoo.app.data.repository.DeadlineRepository
+import id.eelmoo.app.data.repository.Ilmu2SyncRepository
 import id.eelmoo.app.data.repository.ProfileRepository
 import id.eelmoo.app.data.repository.SemesterRepository
 import id.eelmoo.app.domain.model.ScheduleItem
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -39,6 +41,7 @@ class BerandaViewModel(
     private val deadlineRepository: DeadlineRepository,
     private val announcementRepository: AnnouncementRepository,
     private val profileRepository: ProfileRepository,
+    private val ilmu2SyncRepository: Ilmu2SyncRepository,
     private val connectivityObserver: ConnectivityObserver,
     private val nowProvider: () -> Long = { System.currentTimeMillis() },
     private val zone: ZoneId = ZoneId.systemDefault(),
@@ -52,7 +55,8 @@ class BerandaViewModel(
     private val content: Flow<Content> = semesterRepository.observeActive().flatMapLatest { semester ->
         val announcements = announcementRepository.observeVisible(now)
         val profile = profileRepository.observeProfile()
-        if (semester == null) {
+        val courses = semester?.let { courseRepository.observeCourses(it.id) } ?: flowOf(emptyList())
+        val base = if (semester == null) {
             combine(announcements, profile) { items, user ->
                 Content(emptyList(), 0, null, 0, items, user)
             }
@@ -71,8 +75,20 @@ class BerandaViewModel(
                     openDeadlines = deadlines.count { !it.isDone },
                     announcements = items,
                     profile = user,
+                    schedule = schedule,
                 )
             }
+        }
+        combine(base, courses, ilmu2SyncRepository.observeCachedCourses()) { core, courseList, ilmu2Courses ->
+            core.copy(
+                setup = SetupChecklist.from(
+                    profile = core.profile,
+                    courses = courseList,
+                    slots = core.schedule,
+                    ilmu2Courses = ilmu2Courses.size,
+                    siamikKrs = courseList.size,
+                ),
+            )
         }
     }
 
@@ -98,6 +114,7 @@ class BerandaViewModel(
             offline = !online,
             profileName = base.profile?.nama.orEmpty(),
             profilePrompt = base.profile == null,
+            setup = base.setup,
             isRefreshing = refreshingNow,
             loading = LoadingState(
                 isInitialLoading = !isLoaded,
@@ -191,6 +208,8 @@ class BerandaViewModel(
         val openDeadlines: Int,
         val announcements: List<AnnouncementEntity>,
         val profile: ProfileEntity?,
+        val schedule: List<ScheduleItem> = emptyList(),
+        val setup: List<SetupItem> = emptyList(),
     )
 
     companion object {
@@ -205,6 +224,7 @@ class BerandaViewModel(
                 deadlineRepository = container.deadlineRepository,
                 announcementRepository = container.announcementRepository,
                 profileRepository = container.profileRepository,
+                ilmu2SyncRepository = container.ilmu2SyncRepository,
                 connectivityObserver = container.connectivityObserver,
                 refreshRemote = { container.remoteSyncRepository.refresh() },
             ) as T

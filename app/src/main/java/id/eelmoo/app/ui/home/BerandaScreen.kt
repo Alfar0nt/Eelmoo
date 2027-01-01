@@ -60,6 +60,7 @@ fun BerandaRoute(
     onOpenAkademik: () -> Unit,
     onOpenAnnouncement: (String) -> Unit = {},
     onOpenProfile: () -> Unit = {},
+    onOpenPortal: () -> Unit = {},
     onOpenTasks: () -> Unit = onOpenJadwal,
     onOpenTaskUrl: (String, String) -> Unit = { _, _ -> },
     viewModel: BerandaViewModel = viewModel(factory = BerandaViewModel.factory(container)),
@@ -73,6 +74,7 @@ fun BerandaRoute(
         onOpenAkademik = onOpenAkademik,
         onOpenAnnouncement = onOpenAnnouncement,
         onOpenProfile = onOpenProfile,
+        onOpenPortal = onOpenPortal,
         onOpenTasks = onOpenTasks,
         onOpenTaskUrl = onOpenTaskUrl,
     )
@@ -88,6 +90,7 @@ fun BerandaScreen(
     onOpenAkademik: () -> Unit,
     onOpenAnnouncement: (String) -> Unit = {},
     onOpenProfile: () -> Unit = {},
+    onOpenPortal: () -> Unit = {},
     onOpenTasks: () -> Unit = onOpenJadwal,
     onOpenTaskUrl: (String, String) -> Unit = { _, _ -> },
 ) {
@@ -343,6 +346,17 @@ fun BerandaScreen(
                 }
             }
 
+            if (state.setup.isNotEmpty()) {
+                item(key = "setup_checklist", contentType = "setup") {
+                    SetupChecklistCard(
+                        items = state.setup,
+                        onOpenPortal = onOpenPortal,
+                        onOpenProfile = onOpenProfile,
+                        onOpenJadwal = onOpenJadwal,
+                    )
+                }
+            }
+
             item(key = "announcements_header", contentType = "section") {
                 SectionHeader(title = stringResource(R.string.beranda_announcements))
             }
@@ -374,6 +388,54 @@ fun BerandaScreen(
                 }
             }
         }
+        }
+    }
+}
+
+@Composable
+private fun SetupChecklistCard(
+    items: List<SetupItem>,
+    onOpenPortal: () -> Unit,
+    onOpenProfile: () -> Unit,
+    onOpenJadwal: () -> Unit,
+) {
+    val design = LocalEelmooDesign.current
+    val colors = design.colors
+    EelmooCard {
+        Text(
+            text = stringResource(R.string.beranda_setup_title),
+            style = design.type.headline,
+            color = colors.ink,
+        )
+        Spacer(Modifier.height(design.spacing.tight))
+        items.forEach { item ->
+            val open = when (item.key) {
+                SetupChecklist.SIAMIK_LOGIN_SYNC, SetupChecklist.ILMU2_LOGIN_SYNC -> onOpenPortal
+                SetupChecklist.PROFILE -> onOpenProfile
+                else -> onOpenJadwal
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(design.radius.segment))
+                    .clickable(onClick = open)
+                    .padding(vertical = design.spacing.tight),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(design.spacing.tight),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = item.title, style = design.type.calloutMedium, color = colors.ink)
+                    item.hint?.let { hint ->
+                        Text(
+                            text = hint,
+                            style = design.type.callout,
+                            color = colors.muted,
+                            modifier = Modifier.padding(top = design.spacing.micro),
+                        )
+                    }
+                }
+                EelmooIcon(icon = EelmooIcon.CHEVRON_RIGHT, tint = colors.muted)
+            }
         }
     }
 }

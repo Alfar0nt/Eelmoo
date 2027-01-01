@@ -63,6 +63,7 @@
     <string name="beranda_nearest_deadline">Tenggat terdekat</string>
     <string name="beranda_no_deadline">Belum ada tenggat</string>
     <string name="beranda_overdue">Terlambat</string>
+    <string name="beranda_setup_title">Mulai dari sini</string>
     <string name="beranda_announcements">Pengumuman</string>
     <string name="beranda_no_announcements">Belum ada pengumuman</string>
     <string name="beranda_profile_prompt_title">Lengkapi profilmu</string>
