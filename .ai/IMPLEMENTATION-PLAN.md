@@ -1491,3 +1491,29 @@ Decisions (user): #7 analytics = **Option A** (zero-backend; GitHub Releases dow
 3. Draft README section `## Statistik` in the status block: GitHub release-download badge (`https://img.shields.io/github/downloads/Alfar0nt/Eelmoo/total`), stars badge, and Star History chart (`https://api.star-history.com/svg?repos=Alfar0nt/Eelmoo&type=Date`) with a note that no user analytics exist by design. Planner pastes it.
 4. `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug` → BUILD SUCCESSFUL. No device access (Worker 1 owns device).
 **DoD:** tests pass; no `beranda_mark_done` reference remains; lint 0 errors; status block updated with README snippet.
+
+## Phase 10 — Onboarding polish, sync-both result, Ilmu2 guest detection, setup checklist, QA sweep (2027-01-01)
+
+Decisions (user): sync-both result = dialog with two buttons (Periksa profil / Periksa KRS). Setup checklist lives at the top of Beranda `Pengumuman` area and auto-hides when every item is done; item "jadwal" stays unchecked when courses exist without slots and shows hint text. Delete-data gets its own section below developer mode.
+
+### Task 37 — Ilmu2 guest detection + sync-both result + onboarding/legal/Settings layout (Worker 1, `../Eelmoo-wt-worker-1`, `worker/10-core`)
+**Files:** Modify `assets/portal/ilmu2_extract.js`, `ui/portal/PortalViewModel.kt`, `ui/portal/PortalScreen.kt` (result dialog), `ui/onboarding/OnboardingScreen.kt`, `ui/legal/LegalScreen.kt`, `ui/settings/SettingsScreen.kt`, `res/values/strings.xml`; Test `PortalViewModelTest` (sync-both result → two actions), `OnboardingScreenTest`.
+**Steps:**
+1. `ilmu2_extract.js`: extend `isLoginDocument` → also true when `document.body.classList.contains('logged-out')`, or `body.textContent` matches `/guest access|you are not enrolled|not logged in/i`, or `.logininfo a[href*="login"]` exists and `.logininfo a[href*="logout"]` does not. Guest on `/my/courses.php` must send `ILMU2_AUTH_REQUIRED`. Add `node --check` + a JS unit fixture if a JS test harness exists; otherwise unit-test the Kotlin side and document manual check.
+2. `PortalViewModel`: after SIAMIK success inside sync-both, result dialog exposes `onOpenProfile` and `onOpenKrs` (KRS opens `krs/confirm` even when the draft was just written); toast `Buka` routes to KRS when profile already saved. Test: `syncBothShowsProfileAndKrsActions`.
+3. Onboarding: remove top-left wordmark on all pages; legal page content vertically centered (`Arrangement.Center`) with larger checkboxes; welcome page centered with lightweight vector illustration per page drawn via Compose `Canvas` (no assets), page transition `Crossfade` at `MotionTokens.STANDARD_MS`, respects reduced motion. Update `OnboardingScreenTest` (no duplicate `EELMOO` node on page 1; `Mulai` gating unchanged).
+4. Settings: `Hapus data aplikasi` moved to its own last section below `Pengembang` (delete-data section after developer). `SettingsViewModelTest` unchanged.
+5. `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug` → BUILD SUCCESSFUL; `node --check app/src/main/assets/portal/ilmu2_extract.js`. Device smoke (exclusive): fresh install → onboarding visuals → legal centered; Settings bottom order: Pengembang → Hapus data; logout Ilmu2 (clear WebView cookies for ilmu2 host via debug build step or `adb` if available) → Sinkronkan Ilmu2 → `Perlu login` prompt appears; sync-both after SIAMIK login → dialog with two buttons.
+**DoD:** tests + node check pass; lint 0 errors; status block updated; no commit/push.
+
+### Task 38 — Setup checklist on Beranda (Worker 2, `../Eelmoo-wt-worker-2`, `worker/10-ui`)
+**Files:** Create `ui/home/SetupChecklist.kt` (pure reducer: `SetupChecklist.from(profile: ProfileEntity?, courses: List<CourseEntity>, slots: List<ScheduleItem>, ilmu2Courses: Int, siamikKrs: Int): List<SetupItem>`), Modify `ui/home/BerandaViewModel.kt`, `BerandaUiState.kt`, `BerandaScreen.kt`, `res/values/strings.xml`; Test `SetupChecklistTest`.
+**Interface:** `SetupItem(key: String, title: String, done: Boolean, hint: String?)` keys: `siamik_login_sync` (done when SIAMIK KRS count > 0 or profile from SIAMIK exists), `ilmu2_login_sync` (done when ilmu2 course count > 0), `profile` (profile != null && name/npm/prodi non-blank), `schedule` (done when every course has ≥1 slot; if courses exist and some lack slots → `done=false`, hint = "Ada mata kuliah yang belum punya jadwal. Buka Jadwal lalu pilih Atur jadwal."). Items are tappable: siamik/ilmu2 → Portal tab; profile → profile screen; schedule → Jadwal tab.
+**Steps:**
+1. Failing test `SetupChecklistTest`: all-empty → 4 items unchecked; courses without slots → schedule unchecked + hint; all done → empty list (checklist hidden); course with slots + profile + synced data → empty list.
+2. Implement reducer + wire into BerandaViewModel (observe profile, courses, slots for active semester, ilmu2 course count, siamik KRS count). Checklist card rendered above `Pengumuman` only when list non-empty, titled `Mulai dari sini`; whole card disappears when complete.
+3. `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug` → BUILD SUCCESSFUL. No device access.
+**DoD:** tests pass; lint 0 errors; status block updated; no commit/push.
+
+### Task 39 — QA sweep: flows, notifications, announcements/update (Planner, after merge)
+Checklist on device `TOGQ9PRWPVGMDIL7` (fresh install → onboarding → legal → setup checklist → SIAMIK login+sync → profile save → KRS confirm → schedule slot add → Ilmu2 login+sync → deadlines; background sync; airplane mode banner; notification: class reminder fires with offset, deadline reminder, new announcement → local notification, update dialog from `updates.json`; `start_new_semester` announcement → wizard). Each finding recorded in `.ai/STATUS.md` as `QA-##` with severity; blocking bugs fixed in a follow-up task, minor ones listed for user.
