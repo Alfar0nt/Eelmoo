@@ -6,7 +6,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-class KrsDraftStore {
+interface DraftStore {
+    fun clear()
+}
+
+class KrsDraftStore : DraftStore {
     private val _draft = MutableStateFlow<KrsImportDraft?>(null)
     val draft: StateFlow<KrsImportDraft?> = _draft.asStateFlow()
 
@@ -14,12 +18,12 @@ class KrsDraftStore {
         _draft.value = draft
     }
 
-    fun clear() {
+    override fun clear() {
         _draft.value = null
     }
 }
 
-class ProfileDraftStore {
+class ProfileDraftStore : DraftStore {
     private val _draft = MutableStateFlow<SiamikProfilePayload?>(null)
     val draft: StateFlow<SiamikProfilePayload?> = _draft.asStateFlow()
 
@@ -27,7 +31,7 @@ class ProfileDraftStore {
         _draft.value = draft
     }
 
-    fun clear() {
+    override fun clear() {
         _draft.value = null
     }
 }

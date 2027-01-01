@@ -6,4 +6,5 @@ object EelmooDestinations {
     const val JADWAL = "jadwal"
     const val PORTAL = "portal"
     const val AKADEMIK = "akademik"
+    const val LEGAL = "legal/{doc}"
 }

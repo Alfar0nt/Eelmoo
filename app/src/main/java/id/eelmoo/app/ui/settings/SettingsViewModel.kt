@@ -33,15 +33,19 @@ data class SettingsUiState(
     val hasCredentials: Boolean = false,
     val consentNeverShowAgain: Boolean = false,
     val loading: LoadingState = LoadingState(),
+    val wipeStep: Int = 0,
+    val wipeInput: String = "",
 )
 
 class SettingsViewModel(
     private val settingsRepository: SettingsRepository,
     private val credentialStore: SecureCredentialStore,
     private val feedback: FeedbackBus = Feedback.bus,
+    private val wipeAllData: suspend () -> Unit = {},
 ) : ViewModel() {
     private val draft = MutableStateFlow<Int?>(null)
     private val loaded = MutableStateFlow(false)
+    private val wipe = MutableStateFlow(WipeState())
 
     private val settingsState: Flow<BaseSettings> = combine(
         settingsRepository.visualStyle,
@@ -67,7 +71,8 @@ class SettingsViewModel(
         settingsRepository.siamikAutofillEnabled,
         metaState,
         loaded,
-    ) { base, autofill, meta, isLoaded ->
+        wipe,
+    ) { base, autofill, meta, isLoaded, wipeState ->
         SettingsUiState(
             visualStyle = base.visualStyle,
             developerMode = meta.developerMode,
@@ -80,6 +85,8 @@ class SettingsViewModel(
             hasCredentials = meta.hasCredentials,
             consentNeverShowAgain = meta.consentNeverShowAgain,
             loading = LoadingState(isInitialLoading = !isLoaded),
+            wipeStep = wipeState.step,
+            wipeInput = wipeState.input,
         )
     }.onEach {
         loaded.value = true
@@ -151,6 +158,36 @@ class SettingsViewModel(
         feedback.info("Log debug dibersihkan")
     }
 
+    fun startWipe() {
+        wipe.value = WipeState(step = 1, input = "")
+    }
+
+    fun setWipeInput(value: String) {
+        wipe.value = wipe.value.copy(input = value)
+    }
+
+    fun cancelWipe() {
+        wipe.value = WipeState()
+    }
+
+    fun confirmWipePhrase() {
+        val current = wipe.value
+        when (current.step) {
+            1 -> if (current.input.trim() == WIPE_PHRASE_1) {
+                wipe.value = WipeState(step = 2, input = "")
+            }
+            2 -> if (current.input.trim() == WIPE_PHRASE_2) {
+                viewModelScope.launch {
+                    wipeAllData()
+                    settingsRepository.setOnboardingSeen(false)
+                    settingsRepository.setLegalAccepted(false)
+                    wipe.value = WipeState()
+                    feedback.success("Data aplikasi dihapus")
+                }
+            }
+        }
+    }
+
     fun saveCredentials(npm: String, password: String, consentAccepted: Boolean) {
         if (!consentAccepted || npm.isBlank() || password.isBlank()) return
         viewModelScope.launch {
@@ -175,12 +212,21 @@ class SettingsViewModel(
         val draftOffset: Int?,
     )
 
+    private data class WipeState(
+        val step: Int = 0,
+        val input: String = "",
+    )
+
     companion object {
+        private const val WIPE_PHRASE_1 = "yakin"
+        private const val WIPE_PHRASE_2 = "yakin banget"
+
         fun factory(container: AppContainer): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T = SettingsViewModel(
                 settingsRepository = container.settingsRepository,
                 credentialStore = container.credentialStore,
+                wipeAllData = { container.wipeAllData.wipeAllData() },
             ) as T
         }
     }

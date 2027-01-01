@@ -16,9 +16,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -80,6 +84,10 @@ fun SettingsRoute(
         onNotificationsChange = viewModel::setNotificationsEnabled,
         onAutofillChange = viewModel::setAutofillEnabled,
         onConsentNeverShowAgain = viewModel::setConsentNeverShowAgain,
+        onWipeStart = viewModel::startWipe,
+        onWipeInputChange = viewModel::setWipeInput,
+        onWipeCancel = viewModel::cancelWipe,
+        onWipeConfirm = viewModel::confirmWipePhrase,
     )
 }
 
@@ -99,6 +107,10 @@ fun SettingsScreen(
     onNotificationsChange: (Boolean) -> Unit,
     onAutofillChange: (Boolean, Boolean) -> Unit,
     onConsentNeverShowAgain: (Boolean) -> Unit,
+    onWipeStart: () -> Unit = {},
+    onWipeInputChange: (String) -> Unit = {},
+    onWipeCancel: () -> Unit = {},
+    onWipeConfirm: () -> Unit = {},
 ) {
     val design = LocalEelmooDesign.current
     val colors = design.colors
@@ -205,74 +217,6 @@ fun SettingsScreen(
                         onCheckedChange = onDynamicColorChange,
                         enabled = dynamicAvailable,
                     )
-                }
-            }
-        }
-
-        item(key = "developer", contentType = "section") {
-            Column(verticalArrangement = Arrangement.spacedBy(design.spacing.tight)) {
-                SectionHeader(title = stringResource(R.string.settings_section_developer))
-                EelmooCard {
-                    EelmooSwitchRow(
-                        title = stringResource(R.string.settings_developer_mode),
-                        hint = stringResource(R.string.settings_developer_mode_hint),
-                        checked = state.developerMode,
-                        onCheckedChange = onDeveloperModeChange,
-                    )
-                    if (state.developerMode) {
-                        val styleLabel = stringResource(
-                            if (state.visualStyle == VisualStyle.NEO_BRUTALISM) {
-                                R.string.settings_style_neo
-                            } else {
-                                R.string.settings_style_apple
-                            },
-                        )
-                        val modeLabel = stringResource(
-                            when (state.themeMode) {
-                                ThemeMode.DARK -> R.string.settings_theme_dark
-                                ThemeMode.LIGHT -> R.string.settings_theme_light
-                                ThemeMode.SYSTEM -> R.string.settings_theme_system
-                            },
-                        )
-                        val deviceLabel = "${Build.MANUFACTURER} ${Build.MODEL}".trim()
-                        Spacer(Modifier.height(design.spacing.tight))
-                        Text(
-                            text = stringResource(R.string.settings_developer_version, BuildConfig.VERSION_NAME),
-                            style = design.type.subhead,
-                            color = colors.muted,
-                        )
-                        Text(
-                            text = stringResource(R.string.settings_developer_sdk, Build.VERSION.SDK_INT),
-                            style = design.type.subhead,
-                            color = colors.muted,
-                        )
-                        Text(
-                            text = stringResource(R.string.settings_developer_device, deviceLabel),
-                            style = design.type.subhead,
-                            color = colors.muted,
-                        )
-                        Text(
-                            text = stringResource(
-                                R.string.settings_developer_style,
-                                styleLabel,
-                                modeLabel,
-                            ),
-                            style = design.type.subhead,
-                            color = colors.muted,
-                        )
-                        Spacer(Modifier.height(design.spacing.tight))
-                        EelmooPrimaryButton(
-                            text = stringResource(R.string.settings_open_debug_log),
-                            onClick = onOpenDebugLog,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        Spacer(Modifier.height(design.spacing.tight))
-                        EelmooSecondaryButton(
-                            text = stringResource(R.string.settings_clear_debug_log),
-                            onClick = onClearDebugLog,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
                 }
             }
         }
@@ -420,11 +364,91 @@ fun SettingsScreen(
                         color = colors.muted,
                     )
                     Spacer(Modifier.height(design.spacing.tight))
+                    TextButton(
+                        onClick = onWipeStart,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(design.radius.button),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_wipe_title),
+                            style = design.type.calloutMedium,
+                            color = colors.errorInk,
+                        )
+                    }
+                    Spacer(Modifier.height(design.spacing.tight))
                     EelmooSecondaryButton(
                         text = stringResource(R.string.settings_about_button),
                         onClick = onOpenAbout,
                         modifier = Modifier.fillMaxWidth(),
                     )
+                }
+            }
+        }
+
+        item(key = "developer", contentType = "section") {
+            Column(verticalArrangement = Arrangement.spacedBy(design.spacing.tight)) {
+                SectionHeader(title = stringResource(R.string.settings_section_developer))
+                EelmooCard {
+                    EelmooSwitchRow(
+                        title = stringResource(R.string.settings_developer_mode),
+                        hint = stringResource(R.string.settings_developer_mode_hint),
+                        checked = state.developerMode,
+                        onCheckedChange = onDeveloperModeChange,
+                    )
+                    if (state.developerMode) {
+                        val styleLabel = stringResource(
+                            if (state.visualStyle == VisualStyle.NEO_BRUTALISM) {
+                                R.string.settings_style_neo
+                            } else {
+                                R.string.settings_style_apple
+                            },
+                        )
+                        val modeLabel = stringResource(
+                            when (state.themeMode) {
+                                ThemeMode.DARK -> R.string.settings_theme_dark
+                                ThemeMode.LIGHT -> R.string.settings_theme_light
+                                ThemeMode.SYSTEM -> R.string.settings_theme_system
+                            },
+                        )
+                        val deviceLabel = "${Build.MANUFACTURER} ${Build.MODEL}".trim()
+                        Spacer(Modifier.height(design.spacing.tight))
+                        Text(
+                            text = stringResource(R.string.settings_developer_version, BuildConfig.VERSION_NAME),
+                            style = design.type.subhead,
+                            color = colors.muted,
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_developer_sdk, Build.VERSION.SDK_INT),
+                            style = design.type.subhead,
+                            color = colors.muted,
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_developer_device, deviceLabel),
+                            style = design.type.subhead,
+                            color = colors.muted,
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.settings_developer_style,
+                                styleLabel,
+                                modeLabel,
+                            ),
+                            style = design.type.subhead,
+                            color = colors.muted,
+                        )
+                        Spacer(Modifier.height(design.spacing.tight))
+                        EelmooPrimaryButton(
+                            text = stringResource(R.string.settings_open_debug_log),
+                            onClick = onOpenDebugLog,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Spacer(Modifier.height(design.spacing.tight))
+                        EelmooSecondaryButton(
+                            text = stringResource(R.string.settings_clear_debug_log),
+                            onClick = onClearDebugLog,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
             }
         }
@@ -442,4 +466,112 @@ fun SettingsScreen(
             },
         )
     }
+
+    when (state.wipeStep) {
+        1, 2 -> WipeConfirmDialog(
+            step = state.wipeStep,
+            input = state.wipeInput,
+            onInputChange = onWipeInputChange,
+            onDismiss = onWipeCancel,
+            onConfirm = onWipeConfirm,
+        )
+    }
+}
+
+@Composable
+private fun WipeConfirmDialog(
+    step: Int,
+    input: String,
+    onInputChange: (String) -> Unit,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    val design = LocalEelmooDesign.current
+    val colors = design.colors
+    val required = if (step == 1) "yakin" else "yakin banget"
+    val firstStep = step == 1
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(design.radius.modal),
+        containerColor = colors.surface,
+        titleContentColor = colors.ink,
+        textContentColor = colors.muted,
+        title = {
+            Text(
+                text = stringResource(
+                    if (firstStep) R.string.settings_wipe_dialog_title
+                    else R.string.settings_wipe_dialog2_title,
+                ),
+                style = design.type.title,
+            )
+        },
+        text = {
+            Column {
+                Text(
+                    text = stringResource(
+                        if (firstStep) R.string.settings_wipe_dialog_body
+                        else R.string.settings_wipe_dialog2_body,
+                    ),
+                    style = design.type.body,
+                    color = colors.muted,
+                )
+                Spacer(Modifier.height(design.spacing.row))
+                OutlinedTextField(
+                    value = input,
+                    onValueChange = onInputChange,
+                    label = {
+                        Text(
+                            text = stringResource(
+                                if (firstStep) R.string.settings_wipe_hint_1
+                                else R.string.settings_wipe_hint_2,
+                            ),
+                            style = design.type.subhead,
+                            color = colors.muted,
+                        )
+                    },
+                    singleLine = true,
+                    textStyle = design.type.body,
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(design.radius.segment),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = colors.accentInk,
+                        unfocusedBorderColor = colors.separator,
+                        focusedLabelColor = colors.accentInk,
+                        unfocusedLabelColor = colors.muted,
+                        cursorColor = colors.accentInk,
+                        focusedTextColor = colors.ink,
+                        unfocusedTextColor = colors.ink,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                enabled = input.trim() == required,
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(design.radius.segment),
+            ) {
+                Text(
+                    text = stringResource(
+                        if (firstStep) R.string.settings_wipe_confirm_1
+                        else R.string.settings_wipe_confirm_2,
+                    ),
+                    style = design.type.calloutMedium,
+                    color = if (input.trim() == required) colors.errorInk else colors.muted,
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(design.radius.segment),
+            ) {
+                Text(
+                    text = stringResource(R.string.common_cancel),
+                    style = design.type.calloutMedium,
+                    color = colors.muted,
+                )
+            }
+        },
+    )
 }

@@ -7,7 +7,11 @@ import id.eelmoo.app.core.notifications.NotificationPublisher
 import id.eelmoo.app.core.notifications.ReminderScheduler
 import id.eelmoo.app.core.notifications.WorkManagerReminderScheduler
 import id.eelmoo.app.core.security.TinkCredentialCipher
+import android.webkit.CookieManager
+import android.webkit.WebStorage
+import android.webkit.WebView
 import id.eelmoo.app.data.AppDatabase
+import id.eelmoo.app.data.WipeAllData
 import id.eelmoo.app.data.krs.AndroidKrsOcrExtractor
 import id.eelmoo.app.data.krs.KrsOcrExtractor
 import id.eelmoo.app.data.repository.AnnouncementRepository
@@ -73,6 +77,21 @@ class AppContainer(context: Context) {
                 .followRedirects(false)
                 .build(),
             baseUrl = id.eelmoo.app.data.remote.RemoteConfig.BASE_URL,
+        )
+    }
+    val wipeAllData: WipeAllData by lazy {
+        WipeAllData(
+            db = database,
+            credentialStore = credentialStore,
+            draftStores = listOf(krsDraftStore, profileDraftStore),
+            dataStoreCleanup = {
+                runCatching {
+                    CookieManager.getInstance().removeAllCookies(null)
+                    CookieManager.getInstance().flush()
+                    WebStorage.getInstance().deleteAllData()
+                    WebView(appContext).clearCache(true)
+                }
+            },
         )
     }
     val remoteSyncRepository: RemoteSyncRepository by lazy {

@@ -26,6 +26,7 @@ data class AppUiState(
     val themeMode: ThemeMode = ThemeMode.DARK,
     val dynamicColor: Boolean = true,
     val onboardingSeen: Boolean = false,
+    val legalAccepted: Boolean = false,
     val onboardingResolved: Boolean = false,
     val offline: Boolean = false,
     val updateCheck: UpdateCheck = UpdateCheck.None,
@@ -36,6 +37,7 @@ private data class SettingsSnapshot(
     val themeMode: ThemeMode = ThemeMode.DARK,
     val dynamicColor: Boolean = true,
     val onboardingSeen: Boolean = false,
+    val legalAccepted: Boolean = false,
 )
 
 class AppViewModel(
@@ -51,12 +53,14 @@ class AppViewModel(
         settingsRepository.themeMode,
         settingsRepository.dynamicColor,
         settingsRepository.onboardingSeen,
-    ) { visualStyle, theme, dynamicColor, onboardingSeen ->
+        settingsRepository.legalAccepted,
+    ) { visualStyle, theme, dynamicColor, onboardingSeen, legalAccepted ->
         SettingsSnapshot(
             visualStyle = visualStyle,
             themeMode = theme,
             dynamicColor = dynamicColor,
             onboardingSeen = onboardingSeen,
+            legalAccepted = legalAccepted,
         )
     }
 
@@ -70,6 +74,7 @@ class AppViewModel(
             themeMode = snapshot.themeMode,
             dynamicColor = snapshot.dynamicColor,
             onboardingSeen = snapshot.onboardingSeen,
+            legalAccepted = snapshot.legalAccepted,
             onboardingResolved = true,
             offline = !online,
             updateCheck = updateCheck,
@@ -83,6 +88,7 @@ class AppViewModel(
     fun completeOnboarding() {
         viewModelScope.launch {
             settingsRepository.setOnboardingSeen(true)
+            settingsRepository.setLegalAccepted(true)
         }
     }
 
