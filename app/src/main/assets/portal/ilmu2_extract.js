@@ -155,6 +155,71 @@
     return await loadCoursesFromAjax();
   }
 
+  async function loadActionEvents() {
+    var sesskey = window.M && window.M.cfg && window.M.cfg.sesskey;
+    if (!sesskey) return [];
+    var now = Math.floor(Date.now() / 1000);
+    var from = now - 180 * 24 * 60 * 60;
+    var to = now + 180 * 24 * 60 * 60;
+    var body = JSON.stringify([{
+      index: 0,
+      methodname: 'core_calendar_get_action_events_by_timesort',
+      args: {
+        limitnum: 100,
+        timesortfrom: from,
+        timesortto: to,
+        aftereventid: 0,
+      },
+    }]);
+    var url = '/lib/ajax/service.php?sesskey=' + encodeURIComponent(sesskey) +
+      '&info=core_calendar_get_action_events_by_timesort';
+    var response = await fetch(url, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: body,
+    });
+    if (!response.ok) return [];
+    var payload = await response.json();
+    if (!Array.isArray(payload) || !payload.length) return [];
+    var entry = payload[0] || {};
+    if (entry.error) return [];
+    var data = entry.data || entry;
+    var events = data.events || entry.events || [];
+    if (!Array.isArray(events)) return [];
+    var byId = new Map();
+    events.forEach(function (ev) {
+      if (!ev) return;
+      var component = ev.component || ev.modname || ev.modulename || '';
+      if (!component) return;
+      if (component.indexOf('mod_') !== 0) component = 'mod_' + component;
+      var eventtype = ev.eventtype || 'due';
+      var timestart = Number(ev.timestart || ev.timesort || 0);
+      if (timestart > 0 && timestart < 100000000000) timestart = timestart * 1000;
+      if (!timestart) return;
+      var id = String(ev.id || ev.eventid || '');
+      if (!id || byId.has(id)) return;
+      var course = ev.course || {};
+      var action = ev.action || (ev.event && ev.event.action) || null;
+      var submitted = null;
+      if (action && typeof action.actionable === 'boolean') {
+        submitted = action.actionable === false;
+      }
+      byId.set(id, {
+        id: id,
+        title: String(ev.name || ev.title || 'Tugas'),
+        timestart: timestart,
+        url: ev.url || (action && action.url) || null,
+        component: component,
+        eventtype: eventtype,
+        courseId: course.id || ev.courseid || ev.courseId || null,
+        courseName: course.fullname || course.shortname || ev.coursename || null,
+        submitted: submitted,
+      });
+    });
+    return Array.from(byId.values());
+  }
+
   function monthStarts() {
     var now = new Date();
     return [
@@ -300,8 +365,16 @@
         return;
       }
       send('ILMU2_COURSES', { courses: courses });
-      var eventIds = await collectEventIds();
-      var deadlines = await loadDeadlines(eventIds);
+      var deadlines = [];
+      try {
+        deadlines = await loadActionEvents();
+      } catch (_) {
+        deadlines = [];
+      }
+      if (!deadlines.length) {
+        var eventIds = await collectEventIds();
+        deadlines = await loadDeadlines(eventIds);
+      }
       deadlines = await enrichSubmissionStates(deadlines);
       send('ILMU2_DEADLINES', { deadlines: deadlines });
     } catch (error) {
