@@ -2,7 +2,7 @@
 
 Pendamping akademik offline-first untuk mahasiswa UPNVJT (Ilmu2 & SIAMIK).
 
-**Status:** V1 + Phase 2–8 review fixes complete (Android native, Kotlin + Jetpack Compose + Material 3, `minSdk = 26`). Repo: `https://github.com/Alfar0nt/Eelmoo`. Belum ada APK release; masih pengembangan aktif.
+**Status:** V1 + Phase 2–12 review fixes complete (Android native, Kotlin + Jetpack Compose + Material 3, `minSdk = 26`). Repo: `https://github.com/Alfar0nt/Eelmoo`. Belum ada APK release; masih pengembangan aktif.
 
 ## Build & install
 
@@ -23,16 +23,16 @@ Run checks:
 
 - **Offline-first** Room-backed schedule, courses, deadlines/tasks, announcements, profile, KRS, presensi, transkrip, and semester archive.
 - **Tabs:** Beranda, Jadwal, Portal, Akademik; initials avatar top-right on all four tabs.
-  - Beranda: `Jadwal Hari Ini` (maks. 2 kelas: sedang berlangsung + berikutnya, `Lihat semua` bila lebih), `Tenggat Terdekat`, `Pengumuman`.
+  - Beranda: `Jadwal Hari Ini` (maks. 2 kelas: sedang berlangsung + berikutnya, `Lihat semua` bila lebih), `Tenggat Terdekat`, checklist `Mulai dari sini` (login/sync SIAMIK & Ilmu 2, lengkapi profil, atur jadwal; hilang otomatis saat selesai), `Pengumuman`.
   - Jadwal: `Jadwal Kuliah` | `Tugas` segmented; bottom-nav label `Jadwal` berubah jadi `< Tugas >` saat tab Jadwal aktif; selector 5 hari kerja (Sen–Jum); validasi bentrok jadwal (dialog konfirmasi tetap tambah / ubah) dan toast error di atas layar.
-  - Portal: landing dua kartu SIAMIK & Ilmu 2 (`Buka`, `Sinkronkan`, plus `Sinkronkan keduanya`) → WebView per situs; sinkron berjalan di latar dengan progress bar; bila sesi belum ada/kedaluwarsa muncul dialog `Perlu login` lalu lanjut otomatis setelah login.
+  - Portal: landing dua kartu SIAMIK & Ilmu 2 (`Buka`, `Sinkronkan`, plus `Sinkronkan keduanya`) → WebView per situs; sinkron berjalan di latar dengan progress bar; bila sesi belum ada/kedaluwarsa muncul dialog `Perlu login` lalu lanjut otomatis setelah login. Di dalam WebView header berubah jadi `[←]` + `Reload` + `Sinkron` (profil & menu setelan disembunyikan); tombol Back sistem mengikuti riwayat halaman web sebelum kembali ke landing.
   - Akademik: ringkasan IPK/SKS/kehadiran, Riwayat Akademik (KHS/Transkrip/Presensi), roadmap Magang/PKL/KKN, arsip semester read-only, wizard semester.
 - **Design system:** dua gaya (Neo-Brutalism default + Apple-like) × Gelap/Terang; font Space Grotesk/Space Mono; dynamic color hanya pada Apple-like.
 - **Tema WebView:** CSS/JS injeksi Neo-Brutalism (dark/light) untuk SIAMIK dan Ilmu 2, termasuk halaman login SIAMIK custom, skeleton loading native, dan ganti style/tema tanpa reload.
-- **Sinkronisasi SIAMIK:** profil, KRS, presensi, transkrip (KHS/IPS/IPK diturunkan); KRS & profil selalu lewat layar konfirmasi; sesi memakai cookie `ASPSESSIONID` yang tersimpan di WebView.
-- **Ilmu 2:** sync mata kuliah + tugas (status selesai dari `Edit/Remove submission` vs `Add submission`), membuka tugas langsung ke halaman Moodle-nya, multi-tab prompt Moodle dijawab otomatis dengan "Cancel".
+- **Sinkronisasi SIAMIK:** profil, KRS, presensi, transkrip (KHS/IPS/IPK diturunkan); hasil sync memakai dialog `Terapkan keduanya` (simpan profil + impor KRS + update semester aktif), semester aktif dideteksi dari transkrip (`max + 1`) dan hanya diterapkan lewat dialog; sesi memakai cookie `ASPSESSIONID` yang tersimpan di WebView.
+- **Ilmu 2:** sync mata kuliah + tugas lewat AJAX `core_calendar_get_action_events_by_timesort` (±180 hari) dengan fallback kalender (status selesai dari `Edit/Remove submission` vs `Add submission`), deteksi guest (`guest access`/tidak terdaftar → minta login), membuka tugas langsung ke halaman Moodle-nya, multi-tab prompt Moodle dijawab otomatis dengan "Cancel".
 - **Impor KRS:** SIAMIK utama; upload PDF/foto (OCR ML Kit) sekunder; edit manual terakhir.
-- **Lain-lain:** onboarding 4 halaman + persetujuan Kebijakan Privasi & Syarat & Layanan (2 ceklis wajib) sekali-tampil, `Hapus data aplikasi` dengan konfirmasi ketik `yakin` lalu `yakin banget`, Tentang Eelmoo (creator, GitHub, Instagram, Saweria placeholder, lisensi MIT), developer mode + log debug in-app (tanpa credential/cookie), notifikasi/WorkManager, widget Glance, remote JSON static (updates/announcements/peta akademik), feedback toast global.
+- **Lain-lain:** onboarding 4 halaman (`Lewati` hanya halaman 1, `Kembali` di halaman berikutnya, halaman `Notice` dengan kredit `Dibuat oleh Dhiar Harianto · SIFO 25`) + persetujuan Kebijakan Privasi & Syarat & Layanan (2 ceklis wajib) sekali-tampil; `Hapus data aplikasi` di section paling bawah (di bawah `Mode pengembang`) dengan konfirmasi ketik `yakin` lalu `yakin banget`; Tentang Eelmoo (creator, GitHub, Instagram, Saweria placeholder, lisensi MIT); developer mode + log debug in-app (tanpa credential/cookie); toggle notifikasi menonaktifkan pengingat kelas/tenggat/pengumuman; WorkManager, widget Glance, remote JSON static (updates/announcements/peta akademik), feedback toast global.
 
 ## Static JSON data
 

@@ -392,3 +392,9 @@ No page-error/HTTP-error events occurred during login; no credentials or cookies
 - Portal: system Back in WebView uses `history.back()` while back-forward list `currentIndex > 0`, otherwise returns to Portal landing; added `Sinkronkan data` icon button beside reload in WebView top bar; SIAMIK card uses same gray surface as Ilmu2 with yellow Buka SIAMIK button.
 - Onboarding page 3: title `Notice`; disclaimer + support copy + links in card; credit `Dibuat oleh Dhiar Harianto · SIFO 25` as footer. Legal screen overlay gets status/navigation bar insets.
 - Verification: `./gradlew :app:testDebugUnitTest :app:assembleDebug :app:lintDebug` → BUILD SUCCESSFUL (208 tests, 0 failures/errors; lint 0 errors). Device `TOGQ9PRWPVGMDIL7`: Ilmu2 sync → 9 tugas; WebView back after course click returns to `/my/courses.php`, second back returns to Portal landing; back at homepage returns Portal landing; task AJAX live API verified via WebView CDP (`limitnum=50`, 9 events). SIAMIK sync dialog live not re-verified because SIAMIK session expired on device.
+
+**Phase 12 portal WebView header (2027-01-01, local):**
+- `PortalWebHeader` (internal, testable): in WebView mode, back icon alone on the left, tab title, and labeled `Reload` / `Sinkron` action chips on the right (`Sinkron…` + disabled while syncing). Profile avatar and settings menu (including dropdown) are hidden in WebView mode; both remain on Portal landing.
+- New strings `portal_back_desc`, `portal_reload_label`, `portal_sync_label`, `portal_syncing_label`; new test `PortalWebHeaderTest` (2 tests).
+- Verification: portal tests + `assembleDebug` + `lintDebug` → BUILD SUCCESSFUL; full `testDebugUnitTest` → BUILD SUCCESSFUL; device `TOGQ9PRWPVGMDIL7` WebView header dump shows only `Kembali ke Portal`, `Muat ulang halaman`, `Sinkronkan data`; landing unchanged; crash buffer 0.
+- Commit `f691e44`. Pushed to `origin/main` after README/STATUS update.
