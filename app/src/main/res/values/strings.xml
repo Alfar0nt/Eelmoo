@@ -123,6 +123,10 @@
     <string name="portal_refresh_desc">Muat ulang halaman</string>
     <string name="portal_sync_desc">Sinkronkan data</string>
     <string name="portal_menu_desc">Menu portal</string>
+    <string name="portal_back_desc">Kembali ke Portal</string>
+    <string name="portal_reload_label">Reload</string>
+    <string name="portal_sync_label">Sinkron</string>
+    <string name="portal_syncing_label">Sinkron…</string>
     <string name="portal_sync_ilmu2">Sinkronkan Ilmu2</string>
     <string name="portal_syncing_ilmu2">Menyinkronkan Ilmu2…</string>
     <string name="portal_take_profile">Ambil Profil</string>

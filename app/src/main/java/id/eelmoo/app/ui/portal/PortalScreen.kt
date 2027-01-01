@@ -41,6 +41,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -61,6 +63,7 @@ import id.eelmoo.app.ui.theme.EelmooSpacing
 import id.eelmoo.app.ui.theme.EelmooType
 import id.eelmoo.app.ui.theme.LocalEelmooDesign
 import id.eelmoo.app.ui.theme.eelmooHardShadow
+import id.eelmoo.app.ui.theme.eelmooSurface
 
 @Composable
 fun PortalRoute(
@@ -226,94 +229,76 @@ fun PortalScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = design.spacing.screen, vertical = design.spacing.tight),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(design.spacing.micro),
-        ) {
-            EelmooLargeTitle(
-                title = if (state.showWebView) {
-                    if (state.tab == PortalTab.ILMU2) {
-                        stringResource(R.string.portal_tab_ilmu2)
-                    } else {
-                        stringResource(R.string.portal_tab_siamik)
-                    }
-                } else {
-                    stringResource(R.string.portal_title)
-                },
-                modifier = Modifier.weight(1f),
-                trailing = {
-                    if (state.showWebView) {
-                        EelmooIconButton(
-                            icon = EelmooIcon.BACK,
-                            contentDescription = "Kembali ke Portal",
-                            tint = colors.accentInk,
-                            onClick = onBackToPortal,
-                        )
-                        EelmooIconButton(
-                            icon = EelmooIcon.REFRESH,
-                            contentDescription = stringResource(R.string.portal_refresh_desc),
-                            tint = colors.accentInk,
-                            onClick = onRefresh,
-                        )
-                        EelmooIconButton(
-                            icon = EelmooIcon.SYNC,
-                            contentDescription = stringResource(R.string.portal_sync_desc),
-                            tint = colors.accentInk,
-                            onClick = if (state.tab == PortalTab.ILMU2) onSyncIlmu2 else onSyncSiamik,
-                        )
-                    }
-                    Box {
-                        EelmooIconButton(
-                            icon = EelmooIcon.SETTINGS,
-                            contentDescription = stringResource(R.string.portal_menu_desc),
-                            tint = colors.accentInk,
-                            onClick = { menuExpanded = true },
-                        )
-                        DropdownMenu(
-                            expanded = menuExpanded,
-                            onDismissRequest = { menuExpanded = false },
-                            shape = MaterialTheme.shapes.small,
-                            containerColor = colors.elevated,
-                        ) {
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = if (state.autofillEnabled) {
-                                            stringResource(R.string.portal_forget_credentials)
-                                        } else {
-                                            stringResource(R.string.portal_remember_credentials)
-                                        },
-                                        style = design.type.callout,
-                                        color = colors.ink,
-                                    )
-                                },
-                                onClick = {
-                                    menuExpanded = false
-                                    onRememberClick()
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = stringResource(R.string.settings_title),
-                                        style = design.type.callout,
-                                        color = colors.ink,
-                                    )
-                                },
-                                onClick = {
-                                    menuExpanded = false
-                                    onOpenSettings()
-                                },
-                            )
-                        }
-                    }
-                    ProfileAvatarButton(
-                        name = state.profileName,
-                        onClick = onOpenProfile,
-                    )
-                },
+        if (state.showWebView) {
+            PortalWebHeader(
+                tab = state.tab,
+                syncing = if (state.tab == PortalTab.ILMU2) state.syncingIlmu2 else state.syncingSiamik,
+                onBack = onBackToPortal,
+                onReload = onRefresh,
+                onSync = if (state.tab == PortalTab.ILMU2) onSyncIlmu2 else onSyncSiamik,
             )
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = design.spacing.screen, vertical = design.spacing.tight),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(design.spacing.micro),
+            ) {
+                EelmooLargeTitle(
+                    title = stringResource(R.string.portal_title),
+                    modifier = Modifier.weight(1f),
+                    trailing = {
+                        Box {
+                            EelmooIconButton(
+                                icon = EelmooIcon.SETTINGS,
+                                contentDescription = stringResource(R.string.portal_menu_desc),
+                                tint = colors.accentInk,
+                                onClick = { menuExpanded = true },
+                            )
+                            DropdownMenu(
+                                expanded = menuExpanded,
+                                onDismissRequest = { menuExpanded = false },
+                                shape = MaterialTheme.shapes.small,
+                                containerColor = colors.elevated,
+                            ) {
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = if (state.autofillEnabled) {
+                                                stringResource(R.string.portal_forget_credentials)
+                                            } else {
+                                                stringResource(R.string.portal_remember_credentials)
+                                            },
+                                            style = design.type.callout,
+                                            color = colors.ink,
+                                        )
+                                    },
+                                    onClick = {
+                                        menuExpanded = false
+                                        onRememberClick()
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = stringResource(R.string.settings_title),
+                                            style = design.type.callout,
+                                            color = colors.ink,
+                                        )
+                                    },
+                                    onClick = {
+                                        menuExpanded = false
+                                        onOpenSettings()
+                                    },
+                                )
+                            }
+                        }
+                        ProfileAvatarButton(
+                            name = state.profileName,
+                            onClick = onOpenProfile,
+                        )
+                    },
+                )
+            }
         }
         if (!state.showWebView) {
             Column(
@@ -714,6 +699,88 @@ private fun CredentialDialog(
             }
         },
     )
+}
+
+@Composable
+internal fun PortalWebHeader(
+    tab: PortalTab,
+    syncing: Boolean,
+    onBack: () -> Unit,
+    onReload: () -> Unit,
+    onSync: () -> Unit,
+) {
+    val design = LocalEelmooDesign.current
+    val colors = design.colors
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = design.spacing.screen, vertical = design.spacing.tight),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(design.spacing.micro),
+    ) {
+        EelmooIconButton(
+            icon = EelmooIcon.BACK,
+            contentDescription = stringResource(R.string.portal_back_desc),
+            tint = colors.accentInk,
+            onClick = onBack,
+        )
+        Text(
+            text = if (tab == PortalTab.ILMU2) {
+                stringResource(R.string.portal_tab_ilmu2)
+            } else {
+                stringResource(R.string.portal_tab_siamik)
+            },
+            style = design.type.title,
+            color = colors.ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        PortalWebActionChip(
+            icon = EelmooIcon.REFRESH,
+            label = stringResource(R.string.portal_reload_label),
+            contentDescription = stringResource(R.string.portal_refresh_desc),
+            enabled = true,
+            onClick = onReload,
+        )
+        PortalWebActionChip(
+            icon = EelmooIcon.SYNC,
+            label = if (syncing) {
+                stringResource(R.string.portal_syncing_label)
+            } else {
+                stringResource(R.string.portal_sync_label)
+            },
+            contentDescription = stringResource(R.string.portal_sync_desc),
+            enabled = !syncing,
+            onClick = onSync,
+        )
+    }
+}
+
+@Composable
+private fun PortalWebActionChip(
+    icon: EelmooIcon,
+    label: String,
+    contentDescription: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val design = LocalEelmooDesign.current
+    val colors = design.colors
+    val shape = RoundedCornerShape(design.radius.button)
+    val contentColor = if (enabled) colors.ink else colors.muted
+    Row(
+        modifier = Modifier
+            .clip(shape)
+            .eelmooSurface(design, colors.surface, shape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { this.contentDescription = contentDescription }
+            .defaultMinSize(minHeight = EelmooSize.touch)
+            .padding(horizontal = design.spacing.tight, vertical = design.spacing.hairline),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(design.spacing.hairline),
+    ) {
+        EelmooIcon(icon = icon, tint = contentColor)
+        Text(text = label, style = design.type.calloutMedium, color = contentColor, maxLines = 1)
+    }
 }
 
 @Composable
