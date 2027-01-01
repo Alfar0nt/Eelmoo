@@ -32,7 +32,7 @@ Run checks:
 - **Sinkronisasi SIAMIK:** profil, KRS, presensi, transkrip (KHS/IPS/IPK diturunkan); KRS & profil selalu lewat layar konfirmasi; sesi memakai cookie `ASPSESSIONID` yang tersimpan di WebView.
 - **Ilmu 2:** sync mata kuliah + tugas (status selesai dari `Edit/Remove submission` vs `Add submission`), membuka tugas langsung ke halaman Moodle-nya, multi-tab prompt Moodle dijawab otomatis dengan "Cancel".
 - **Impor KRS:** SIAMIK utama; upload PDF/foto (OCR ML Kit) sekunder; edit manual terakhir.
-- **Lain-lain:** onboarding 4 halaman sekali-tampil, Tentang Eelmoo (creator, GitHub, Instagram, Saweria placeholder, lisensi MIT), developer mode + log debug in-app (tanpa credential/cookie), notifikasi/WorkManager, widget Glance, remote JSON static (updates/announcements/peta akademik), feedback toast global.
+- **Lain-lain:** onboarding 4 halaman + persetujuan Kebijakan Privasi & Syarat & Layanan (2 ceklis wajib) sekali-tampil, `Hapus data aplikasi` dengan konfirmasi ketik `yakin` lalu `yakin banget`, Tentang Eelmoo (creator, GitHub, Instagram, Saweria placeholder, lisensi MIT), developer mode + log debug in-app (tanpa credential/cookie), notifikasi/WorkManager, widget Glance, remote JSON static (updates/announcements/peta akademik), feedback toast global.
 
 ## Static JSON data
 
@@ -43,6 +43,15 @@ The app polls static files from `data/` on `Alfar0nt/Eelmoo`:
 - `data/academic_roadmap.json` — per-prodi semester roadmap
 
 Remote config: `https://raw.githubusercontent.com/Alfar0nt/Eelmoo/main/data`.
+
+## Statistik
+
+[![Unduhan rilis](https://img.shields.io/github/downloads/Alfar0nt/Eelmoo/total)](https://github.com/Alfar0nt/Eelmoo/releases)
+[![Bintang](https://img.shields.io/github/stars/Alfar0nt/Eelmoo)](https://github.com/Alfar0nt/Eelmoo/stargazers)
+
+[![Star History Chart](https://api.star-history.com/svg?repos=Alfar0nt/Eelmoo&type=Date)](https://star-history.com/#Alfar0nt/Eelmoo&Date)
+
+Eelmoo tidak mengumpulkan analytics pengguna: tidak ada server, tidak ada telemetri, dan tidak ada data yang dikirim ke pengembang. Angka di atas hanya berasal dari GitHub (unduhan rilis publik dan bintang repositori), bukan statistik pemakaian aplikasi.
 
 ## Security
 
