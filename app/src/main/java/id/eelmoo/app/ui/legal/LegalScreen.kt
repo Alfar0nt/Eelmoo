@@ -1,9 +1,14 @@
 package id.eelmoo.app.ui.legal
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -21,20 +26,25 @@ fun LegalScreen(
 ) {
     val design = LocalEelmooDesign.current
     val colors = design.colors
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = design.screenPadding(),
-        verticalArrangement = Arrangement.spacedBy(design.spacing.contentGap),
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(design.screenPadding()),
     ) {
-        item(key = "header", contentType = "header") {
-            EelmooPushedHeader(
-                title = stringResource(legalTitleRes(document)),
-                backContentDescription = stringResource(R.string.legal_back_desc),
-                eyebrow = stringResource(R.string.legal_eyebrow),
-                onBack = onBack,
-            )
-        }
-        item(key = "body", contentType = "section") {
+        EelmooPushedHeader(
+            title = stringResource(legalTitleRes(document)),
+            backContentDescription = stringResource(R.string.legal_back_desc),
+            eyebrow = stringResource(R.string.legal_eyebrow),
+            onBack = onBack,
+        )
+        Spacer(Modifier.height(design.spacing.contentGap))
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.Center,
+        ) {
             EelmooCard {
                 Text(
                     text = stringResource(legalBodyRes(document)),

@@ -80,8 +80,8 @@ fun PortalRoute(
         onBackToPortal = viewModel::backToPortal,
         onDismissLoginPrompt = viewModel::dismissLoginPrompt,
         onConfirmLogin = viewModel::confirmLoginPrompt,
-        onConfirmSyncKrs = viewModel::confirmSyncKrs,
-        onCheckSyncProfile = viewModel::checkSyncProfile,
+        onSyncOpenKrs = viewModel::confirmSyncKrs,
+        onSyncOpenProfile = viewModel::checkSyncProfile,
         onDismissSyncResult = viewModel::dismissSyncResult,
         onRequestKrs = viewModel::requestKrs,
         onRequestProfile = viewModel::requestProfile,
@@ -126,8 +126,8 @@ fun PortalScreen(
     autofillScriptFor: suspend (String?, String) -> String?,
     onOpenIlmu2: () -> Unit = {},
     onSyncSiamik: () -> Unit = {},
-    onConfirmSyncKrs: () -> Unit = {},
-    onCheckSyncProfile: () -> Unit = {},
+    onSyncOpenKrs: () -> Unit = {},
+    onSyncOpenProfile: () -> Unit = {},
     onDismissSyncResult: () -> Unit = {},
     onSyncBoth: () -> Unit = {},
     onOpenSiamik: () -> Unit = {},
@@ -162,8 +162,8 @@ fun PortalScreen(
     state.syncResult?.let { result ->
         SyncResultDialog(
             result = result,
-            onConfirmKrs = onConfirmSyncKrs,
-            onCheckProfile = onCheckSyncProfile,
+            onOpenKrs = onSyncOpenKrs,
+            onOpenProfile = onSyncOpenProfile,
             onDismiss = onDismissSyncResult,
         )
     }
@@ -549,8 +549,8 @@ private fun PortalSmallButton(
 @Composable
 private fun SyncResultDialog(
     result: SiamikSyncResultUi,
-    onConfirmKrs: () -> Unit,
-    onCheckProfile: () -> Unit,
+    onOpenKrs: () -> Unit,
+    onOpenProfile: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val design = LocalEelmooDesign.current; val colors = design.colors
@@ -582,7 +582,7 @@ private fun SyncResultDialog(
         confirmButton = {
             Row {
                 if (result.hasProfile) {
-                    TextButton(onClick = onCheckProfile, shape = MaterialTheme.shapes.small) {
+                    TextButton(onClick = onOpenProfile, shape = MaterialTheme.shapes.small) {
                         Text(
                             text = stringResource(R.string.portal_sync_check_profile),
                             style = design.type.calloutMedium,
@@ -591,9 +591,9 @@ private fun SyncResultDialog(
                     }
                 }
                 if (result.krsCount > 0) {
-                    TextButton(onClick = onConfirmKrs, shape = MaterialTheme.shapes.small) {
+                    TextButton(onClick = onOpenKrs, shape = MaterialTheme.shapes.small) {
                         Text(
-                            text = stringResource(R.string.portal_sync_confirm_krs),
+                            text = stringResource(R.string.portal_sync_check_krs),
                             style = design.type.calloutMedium,
                             color = if (design.isNeo) colors.ink else colors.accentInk,
                         )

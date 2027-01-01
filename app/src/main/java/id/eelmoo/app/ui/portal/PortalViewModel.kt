@@ -299,14 +299,18 @@ class PortalViewModel(
     }
 
     fun confirmSyncKrs() {
-        if (krsDraftStore.draft.value?.rows.isNullOrEmpty()) return
+        val hasDraft = !krsDraftStore.draft.value?.rows.isNullOrEmpty()
+        val canOpen = hasDraft || (_uiState.value.syncResult?.krsCount ?: 0) > 0
+        if (!canOpen) return
         _uiState.update {
             it.copy(krsReady = true, syncResult = null, request = PortalRequest.NONE)
         }
     }
 
     fun checkSyncProfile() {
-        if (profileDraftStore.draft.value == null) return
+        val canOpen = profileDraftStore.draft.value != null ||
+            _uiState.value.syncResult?.hasProfile == true
+        if (!canOpen) return
         _uiState.update {
             it.copy(profileReady = true, syncResult = null, request = PortalRequest.NONE)
         }
@@ -633,6 +637,7 @@ class PortalViewModel(
 
     private suspend fun handleSiamikSync(payload: PortalPayload) {
         DebugLog.record("SIAMIK", "sync start")
+        val fromSyncBoth = syncBothPending
         Feedback.bus.success("Sinkronisasi SIAMIK berhasil")
         syncMutex.withLock {
             val sync = json.decodeFromString<SiamikSyncPayload>(payload.json)
@@ -730,6 +735,17 @@ class PortalViewModel(
                     syncResult = if (shortcutFulfilled) null else summary,
                     showWebView = false,
                     showLoginPrompt = false,
+                )
+            }
+            if (fromSyncBoth && hasProfile && profileDraftStore.draft.value == null) {
+                Feedback.bus.success(
+                    text = "Sinkronisasi selesai",
+                    actionLabel = "Buka",
+                    onAction = {
+                        _uiState.update {
+                            it.copy(krsReady = true, syncResult = null, request = PortalRequest.NONE)
+                        }
+                    },
                 )
             }
         }
